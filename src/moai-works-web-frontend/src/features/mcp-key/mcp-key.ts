@@ -16,8 +16,8 @@ export const EXPIRE_NOTE_MAX = 500;
 export const MCP_SERVER_NAMES = {
   issue: 'moai-works-issue',
   project: 'moai-works-project',
-  admin: 'moai-works-admin',
-  system: 'moai-works-system',
+  admin: 'moai-works-workspace-admin',
+  system: 'moai-works-system-admin',
 } as const;
 
 /**

@@ -45,8 +45,8 @@ describe('연결 안내', () => {
     expect(mcpEntriesFor(false)).toEqual(['issue', 'project', 'admin']);
     expect(mcpEntriesFor(true)).toEqual(['system']);
     expect(mcpUrl('https://works.example.com', 'system')).toBe('https://works.example.com/mcp/system');
-    expect(claudeAddCommand('https://w/mcp/admin', 'mai-wks-x', 'admin')).toContain(' moai-works-admin https://w/mcp/admin ');
-    expect(claudeAddCommand('https://w/mcp/system', 'mai-wks-x', 'system')).toContain(' moai-works-system https://w/mcp/system ');
+    expect(claudeAddCommand('https://w/mcp/admin', 'mai-wks-x', 'admin')).toContain(' moai-works-workspace-admin https://w/mcp/admin ');
+    expect(claudeAddCommand('https://w/mcp/system', 'mai-wks-x', 'system')).toContain(' moai-works-system-admin https://w/mcp/system ');
   });
 
   it('기간은 30 · 90 · 180 · 365일, 기본 90일 (api 기본 · 최대와 같다)', () => {

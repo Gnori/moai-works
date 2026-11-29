@@ -217,7 +217,7 @@ describe('개인 설정 › 내 MCP 키', () => {
       `claude mcp add --scope user --transport http moai-works-project ${window.location.origin}/mcp/project --header "Authorization: Bearer ${RAW_KEY}"`,
     );
     expect(dialog).toHaveTextContent(
-      `claude mcp add --scope user --transport http moai-works-admin ${window.location.origin}/mcp/admin --header "Authorization: Bearer ${RAW_KEY}"`,
+      `claude mcp add --scope user --transport http moai-works-workspace-admin ${window.location.origin}/mcp/admin --header "Authorization: Bearer ${RAW_KEY}"`,
     );
 
     // 원문은 쿼리 · 뮤테이션 캐시 어디에도 없다
@@ -257,7 +257,7 @@ describe('개인 설정 › 내 MCP 키', () => {
     for (const other of ['issue', 'project', 'admin']) {
       expect(within(dialog).queryByDisplayValue(`${window.location.origin}/mcp/${other}`)).not.toBeInTheDocument();
     }
-    expect(dialog).toHaveTextContent(`claude mcp add --scope user --transport http moai-works-system ${system} --header "Authorization: Bearer ${RAW_KEY}"`);
+    expect(dialog).toHaveTextContent(`claude mcp add --scope user --transport http moai-works-system-admin ${system} --header "Authorization: Bearer ${RAW_KEY}"`);
     expect(dialog).toHaveTextContent('이 키는 시스템 관리 입구에서만 씁니다');
   });
 

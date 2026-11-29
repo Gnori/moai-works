@@ -120,7 +120,7 @@ class SystemMcpTest {
         "restore_skill_revision", "import_skill", "list_my_mcp_keys", "expire_my_mcp_key")
         .doesNotContain("create_issue", "list_projects", "create_project");
     // 연결 안내는 이 서버의 것
-    assertThat(system.initializeResult().getResponse().getContentAsString()).contains("moai-works-system");
+    assertThat(system.initializeResult().getResponse().getContentAsString()).contains("moai-works-system-admin");
   }
 
   @Test

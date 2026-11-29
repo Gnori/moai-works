@@ -35,7 +35,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 
 /**
- * 시스템 관리 MCP 도구 — 시스템 관리 입구({@code /mcp/system}, 서버 이름 moai-works-system)에만 있다(2026-11-29 ADR-031, 일감 #418 —
+ * 시스템 관리 MCP 도구 — 시스템 관리 입구({@code /mcp/system}, 서버 이름 moai-works-system-admin)에만 있다(2026-11-29 ADR-031, 일감 #418 —
  * 사용자: "시스템 어드민도 mcp 자기 키를 만들수 있게 하고" · "시스템 어드민 기능도 mcp 뽑아"). 시스템 관리 화면에서 하는 일을 Agent 도 한다:
  * 가입 정책 · 계정(승인 · 거절 · 정지 · 다시 사용 · 팀 워크스페이스 수) · 워크스페이스(목록 · 사용 중지 · 다시 사용 · 삭제 영향 · 삭제) ·
  * Agent 스킬(목록 · 원문 · 리비전 · 만들기 · 고치기 · 지우기 · 되살리기 · 옛 리비전으로 · 가져오기) · 내 MCP 키(보기 · 만료).

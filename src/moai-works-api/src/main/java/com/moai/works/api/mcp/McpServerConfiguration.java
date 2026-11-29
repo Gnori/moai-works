@@ -107,7 +107,7 @@ public class McpServerConfiguration implements DisposableBean {
   @Bean
   public RouterFunction<ServerResponse> adminMcpRouter(MoaiWorksProperties properties, ProjectMcpTools projects,
       WorkspaceAdminMcpTools workspaceAdmin, WorkspaceRecordMcpTools records) {
-    return server("moai-works-admin", properties.mcp().adminEndpoint(), instructions::admin, projects, workspaceAdmin,
+    return server("moai-works-workspace-admin", properties.mcp().adminEndpoint(), instructions::admin, projects, workspaceAdmin,
         records);
   }
 
@@ -118,7 +118,7 @@ public class McpServerConfiguration implements DisposableBean {
    */
   @Bean
   public RouterFunction<ServerResponse> systemMcpRouter(MoaiWorksProperties properties, SystemMcpTools system) {
-    return server("moai-works-system", properties.mcp().systemEndpoint(), instructions::system, system);
+    return server("moai-works-system-admin", properties.mcp().systemEndpoint(), instructions::system, system);
   }
 
   private RouterFunction<ServerResponse> server(String name, String endpoint, Supplier<String> guide,
