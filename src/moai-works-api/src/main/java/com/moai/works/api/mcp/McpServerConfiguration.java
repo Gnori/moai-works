@@ -90,9 +90,10 @@ public class McpServerConfiguration implements DisposableBean {
 
   @Bean
   public RouterFunction<ServerResponse> projectMcpRouter(MoaiWorksProperties properties, ProjectMcpTools projects,
-      TemplateMcpTools templates, ModuleMcpTools modules, ModuleManageMcpTools moduleAdmin) {
-    return server("moai-works-project", properties.mcp().projectEndpoint(), instructions::project, projects, templates,
-        modules, moduleAdmin);
+      TemplateMcpTools templates, ModuleMcpTools modules, ModuleManageMcpTools moduleAdmin,
+      ProjectManageMcpTools projectAdmin) {
+    return server("moai-works-project", properties.mcp().projectEndpoint(), instructions::project, projects, projectAdmin,
+        templates, modules, moduleAdmin);
   }
 
   private RouterFunction<ServerResponse> server(String name, String endpoint, Supplier<String> guide,

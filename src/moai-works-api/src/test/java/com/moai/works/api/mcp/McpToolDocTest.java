@@ -22,7 +22,8 @@ class McpToolDocTest {
 
   /** MCP 도구 클래스 — 두 입구({@link McpServerConfiguration})가 쓰는 것 모두 */
   private static final List<Class<?>> TOOLS = List.of(ProjectMcpTools.class, IssueMcpTools.class, ModuleMcpTools.class,
-      SkillMcpTools.class, MarkdownMcpTools.class, TemplateMcpTools.class, ModuleManageMcpTools.class);
+      SkillMcpTools.class, MarkdownMcpTools.class, TemplateMcpTools.class, ModuleManageMcpTools.class,
+      ProjectManageMcpTools.class);
 
   private static String doc() throws Exception {
     Path path = Path.of("../../docs/design/06-mcp.md");

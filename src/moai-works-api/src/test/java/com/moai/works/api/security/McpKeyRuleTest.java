@@ -430,8 +430,10 @@ class McpKeyRuleTest {
         .doesNotContain("set_module");
 
     var manage = new McpTestClient(mvc, key, McpTestClient.PROJECT);
-    assertThat(manage.tools()).containsExactlyInAnyOrder("list_workspaces", "list_projects", "list_issue_templates",
-        "set_issue_template", "reset_issue_template", "list_modules", "set_module");
+    assertThat(manage.tools()).containsExactlyInAnyOrder("list_workspaces", "list_projects", "create_project",
+        "update_project", "archive_project", "restore_project", "delete_project", "list_project_members",
+        "set_project_member_roles", "set_project_agent", "list_issue_templates", "set_issue_template", "reset_issue_template",
+        "list_modules", "set_module");
     // 프로젝트 관리 입구에서도 범위는 같은 키 주인의 권한이다
     assertThat((List<String>) read(manage.call("list_workspaces", Map.of()), "$.workspaces[*].slug")).contains(s.ws());
   }

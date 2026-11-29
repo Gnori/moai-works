@@ -54,9 +54,10 @@ public class ProjectMcpTools {
 
   @Tool(name = "list_projects", description = "이 키로 일할 수 있는 열린 프로젝트(모든 워크스페이스에서 키 주인이 읽을 수 있는 것) — "
       + "key · name · description · visibility · status · updatedAt · workspace{slug, name}. 같은 key 가 여러 워크스페이스에 있으면 다른 "
-      + "도구에 workspace 를 넣는다.")
+      + "도구에 workspace 를 넣는다. archived=true 면 보관한 프로젝트도(관리할 수 있는 것만 — 되살리기 · 지우기 전에 본다).")
   public Map<String, Object> listProjects(
       @ToolParam(required = false, description = "워크스페이스 slug — 주면 그곳의 프로젝트만") String workspace,
+      @ToolParam(required = false, description = "true 면 보관한 프로젝트도(관리할 수 있는 것만)") Boolean archived,
       ToolContext toolContext) {
     return McpScope.run(() -> {
       List<WorkspaceContext> spaces = workspace == null || workspace.isBlank() ? scope.workspaces(toolContext)
@@ -66,7 +67,7 @@ public class ProjectMcpTools {
         Map<String, Object> where = new LinkedHashMap<>();
         where.put("slug", ws.workspace().getSlug());
         where.put("name", ws.workspace().getName());
-        projects.list(ws, false).forEach(p -> items.add(project(p, where)));
+        projects.list(ws, Boolean.TRUE.equals(archived)).forEach(p -> items.add(project(p, where)));
       }
       Map<String, Object> result = new LinkedHashMap<>();
       result.put("projects", items);

@@ -24,7 +24,7 @@ moai-works 는 AI Agent 를 내장하지 않는다. 바깥 Agent(Claude Code 등
 | 호출마다 다시 | 판정을 대화 동안 기억하지 않는다. 대화 중에 독자에서 빠지면 다음 호출부터 그 프로젝트가 빠진다 |
 | 엔드포인트는 좁히기만 | 엔드포인트는 입구 + 범위의 상한이다. 권한을 주지 않는다 |
 | 같은 이름 · 같은 code | 도구의 입력 · 결과 필드 이름은 REST 와 같고(camelCase — `rowVersion` · `managerId` …), 오류 `code` 도 같은 일을 REST 로 했을 때와 같다 |
-| 되돌릴 수 없는 일은 열지 않는다 | 지우기 · 설정 · 역할 · 키 · 엔드포인트 바꾸기는 MCP 로 하지 않는다([§12](#mc-not-do)) |
+| 되돌릴 수 없는 일은 화면과 같이 두 단계로 | 사람이 화면에서 할 수 있는 관리 일은 MCP 로도 한다(2026-11-29 [ADR-031](00-key-decisions.md#adr-031)). 지우기는 보관 · 사용 중지 뒤에만 · `confirm` 에 주소 이름 다시 · 이유 필수. 키 발급만 MCP 로 하지 않는다([§12](#mc-not-do)) |
 | 기록 | 쓰기는 일감 이력과 감사에 `via = MCP` 로 남는다([§15](#mc-audit)) |
 
 ---
@@ -318,7 +318,7 @@ moai-wiki 에 맞춘 옛 설계에는 워크스페이스 명의로 일하는 **�
 
 > 사용자: "MCP 가장 먼저 필요한 건 자기가 볼 수 있는 프로젝트 목록, 아이템 검색, 아이템 관련 CRUD 등등" · "덧글, 첨부파일 포함" · "아이템 검색 기능도 아주 탄탄하게 … 다음 페이지가 있는지".
 
-지금 서버가 내놓는 도구는 일감 입구 24개 · 프로젝트 관리 입구 7개다(2026-11-24 설명 · 댓글의 Markdown 꼴 안내 `get_markdown_guide` 를 일감 입구에 더함 — [§8.26](#mc-t-markdown-guide), 일감 #217. 같은 날 작업 시간 지우기 `delete_work_log` 를 더함 — [§8.24](#mc-t-delete-work-log), 일감 #176. 같은 날 Agent 스킬 읽기 `list_skills` · `get_skill` 을 일감 입구에 더함 — [§8.23](#mc-t-skills). 2026-11-23 일감 템플릿 도구를 더함 — [§8.18](#mc-t-templates), 같은 날 `list_workspaces` 를 두 입구에 더함 — [§8.19](#mc-t-list-workspaces), 같은 날 댓글 목록 · 고치기 · 지우기를 더함 — [§8.20](#mc-t-comments), 같은 날 에이전트 세션 · 관련 모듈 인자와 모듈 도구 `list_modules`(두 입구) · `set_module`(프로젝트 관리 입구)을 더함 — [§8.21](#mc-t-modules)). 입구는 기능으로 나눈 둘이다(2026-11-23 사용자: "다른 관리 기능과 이슈 관리 기능을 서로 구분하고 싶은 거야" · "프로젝트 생성이나 삭제 등등은 관리 기능" — [ADR-028](00-key-decisions.md#adr-028)). 2026-11-23 에 돌아가는 서버의 `tools/list` 로 14개와 필수 입력을 확인했고, 도구 설명 원문도 거기서 그대로 옮겼다. 코드는 `moai-works-api` 의 `mcp/ProjectMcpTools.java` · `mcp/IssueMcpTools.java` · `mcp/TemplateMcpTools.java` · `mcp/ModuleMcpTools.java` · `mcp/ModuleManageMcpTools.java` · `mcp/SkillMcpTools.java` · `mcp/MarkdownMcpTools.java` 다.
+지금 서버가 내놓는 도구는 일감 입구 24개 · 프로젝트 관리 입구 15개다(2026-11-29 프로젝트 관리 8개 — 만들기 · 설정 · 보관 · 되살리기 · 지우기 · 멤버를 더함 — [§8.30](#mc-t-project-manage), 일감 #416. 2026-11-24 설명 · 댓글의 Markdown 꼴 안내 `get_markdown_guide` 를 일감 입구에 더함 — [§8.26](#mc-t-markdown-guide), 일감 #217. 같은 날 작업 시간 지우기 `delete_work_log` 를 더함 — [§8.24](#mc-t-delete-work-log), 일감 #176. 같은 날 Agent 스킬 읽기 `list_skills` · `get_skill` 을 일감 입구에 더함 — [§8.23](#mc-t-skills). 2026-11-23 일감 템플릿 도구를 더함 — [§8.18](#mc-t-templates), 같은 날 `list_workspaces` 를 두 입구에 더함 — [§8.19](#mc-t-list-workspaces), 같은 날 댓글 목록 · 고치기 · 지우기를 더함 — [§8.20](#mc-t-comments), 같은 날 에이전트 세션 · 관련 모듈 인자와 모듈 도구 `list_modules`(두 입구) · `set_module`(프로젝트 관리 입구)을 더함 — [§8.21](#mc-t-modules)). 입구는 기능으로 나눈 둘이다(2026-11-23 사용자: "다른 관리 기능과 이슈 관리 기능을 서로 구분하고 싶은 거야" · "프로젝트 생성이나 삭제 등등은 관리 기능" — [ADR-028](00-key-decisions.md#adr-028)). 2026-11-23 에 돌아가는 서버의 `tools/list` 로 14개와 필수 입력을 확인했고, 도구 설명 원문도 거기서 그대로 옮겼다. 코드는 `moai-works-api` 의 `mcp/ProjectMcpTools.java` · `mcp/IssueMcpTools.java` · `mcp/TemplateMcpTools.java` · `mcp/ModuleMcpTools.java` · `mcp/ModuleManageMcpTools.java` · `mcp/ProjectManageMcpTools.java` · `mcp/SkillMcpTools.java` · `mcp/MarkdownMcpTools.java` 다.
 
 - 도구 이름은 snake_case 영어이고 바꾸지 않는다.
 - 도구를 더하거나 고치면 이 절도 같은 작업에서 고친다.
@@ -334,7 +334,7 @@ moai-wiki 에 맞춘 옛 설계에는 워크스페이스 명의로 일하는 **�
 | 입구 | 도구 | 용도 |
 |---|---|---|
 | `/mcp/issue` (서버 이름 `moai-works-issue`) | `list_workspaces` · `list_projects` + 일감 도구 17개 + `get_issue_template` + `list_modules` + `list_skills` · `get_skill` + `get_markdown_guide` = 24개 | 일감 찾기 · 읽기 · 만들기 · 고치기 · 지우기 · 댓글(달기 · 목록 · 고치기 · 지우기) · 작업 시간(적기 · 지우기 — 2026-11-24) · 연결 · 첨부 · 모듈 보기 · Agent 스킬 받기(2026-11-24) · 글의 꼴 안내(2026-11-24, 일감 #217) |
-| `/mcp/project` (서버 이름 `moai-works-project`) | `list_workspaces` · `list_projects` + 일감 템플릿 관리 `list_issue_templates` · `set_issue_template` · `reset_issue_template` + 모듈 `list_modules` · `set_module` = 7개 | 프로젝트 관리 — 템플릿 관리([§8.18](#mc-t-templates)) · 모듈 관리([§8.21](#mc-t-modules)). 프로젝트 만들기 · 지우기 같은 도구는 아직 정하지 않았다([§12](#mc-not-do)) |
+| `/mcp/project` (서버 이름 `moai-works-project`) | `list_workspaces` · `list_projects` + 프로젝트 관리 8개(`create_project` · `update_project` · `archive_project` · `restore_project` · `delete_project` · `list_project_members` · `set_project_member_roles` · `set_project_agent`) + 일감 템플릿 관리 `list_issue_templates` · `set_issue_template` · `reset_issue_template` + 모듈 `list_modules` · `set_module` = 15개 | 프로젝트 관리 — 만들기 · 설정 · 보관 · 되살리기 · 지우기 · 멤버(2026-11-29 [§8.30](#mc-t-project-manage), [ADR-031](00-key-decisions.md#adr-031)) · 템플릿 관리([§8.18](#mc-t-templates)) · 모듈 관리([§8.21](#mc-t-modules)) |
 
 - **키 하나로 두 입구 모두 붙는다**("키는 권한만 있으면 어떤 mcp 엔드포인트든 연결 가능해야 해"). 키는 입구에 묶이지 않고, 할 수 있는 일은 도구마다 키 주인의 지금 권한으로 판정한다.
 - **키 하나로 모든 워크스페이스에서 일한다**(2026-11-23 — [ADR-029](00-key-decisions.md#adr-029)). 키 주인이 멤버이고 역할에 `mcp.key.issue.personal` 이 있는 워크스페이스 모두다. 워크스페이스별 입구는 없다.
@@ -368,6 +368,13 @@ moai-wiki 에 맞춘 옛 설계에는 워크스페이스 명의로 일하는 **�
 | [`set_issue_template`](#mc-t-templates) · [`reset_issue_template`](#mc-t-templates) | 템플릿 정하기 · 되돌리기(프로젝트 관리 입구) | `project.manage` · `workspace.settings.manage` | 쓰기 |
 | [`list_modules`](#mc-t-modules) | 프로젝트 모듈 목록(두 입구, 2026-11-23) | `issue.read` | 읽기 |
 | [`set_module`](#mc-t-modules) | 모듈 더하기 · 고치기(이름 · 설명 · 쓰는지 · 자리 — 프로젝트 관리 입구, 2026-11-23) | `project.manage` | 쓰기 |
+| [`create_project`](#mc-t-project-manage) | 프로젝트 만들기(프로젝트 관리 입구, 2026-11-29) | 워크스페이스의 `project.create` | 쓰기 |
+| [`update_project`](#mc-t-project-manage) | 프로젝트 이름 · 설명 · 공개 범위 고치기(준 것만) | `project.manage` | 쓰기 |
+| [`archive_project`](#mc-t-project-manage) · [`restore_project`](#mc-t-project-manage) | 보관(이유 필수) · 되살리기 | `project.delete` | 지우기 · 쓰기 |
+| [`delete_project`](#mc-t-project-manage) | 보관한 프로젝트 지우기(`confirm` 에 key 다시 · 이유 필수) | `project.delete` | 지우기 |
+| [`list_project_members`](#mc-t-project-manage) | 프로젝트 멤버 — 사람(프로젝트 역할) · 에이전트 | `issue.read` | 읽기 |
+| [`set_project_member_roles`](#mc-t-project-manage) | 한 사람의 프로젝트 역할을 원하는 것 전부로(권한 상승 방지) | `project.manage` | 쓰기 |
+| [`set_project_agent`](#mc-t-project-manage) | 에이전트 멤버 더하기 · 고치기(주인 · 설명 · 쓰는지) | `project.manage` | 쓰기 |
 | [`list_skills`](#mc-t-skills) | Agent 스킬 목록 — 이름 · 설명 · 리비전 · 고친 때(일감 입구, 2026-11-24) | 올바른 키(워크스페이스 판정 없음 — 스킬은 시스템 전체의 것) | 읽기 |
 | [`get_skill`](#mc-t-skills) | Agent 스킬 하나 — `files`(SKILL.md) · 리비전 고르기(일감 입구, 2026-11-24) | 올바른 키 | 읽기 |
 | [`get_markdown_guide`](#mc-t-markdown-guide) | 설명 · 댓글의 Markdown 꼴 — 기본 · ```` ```mermaid ```` · ```` ```chart ````(JSON) · 코드 블록, `topic` 으로 하나만(일감 입구, 2026-11-24, 일감 #217) | 멤버 — 키로 일할 수 있는 워크스페이스가 하나는 있어야 한다(일감 · 프로젝트는 읽지 않는다) | 읽기 |
@@ -457,12 +464,13 @@ list_projects → list_issue_types → search_issues → get_issue (rowVersion �
 서버가 Agent 에게 보내는 설명(원문):
 
 ```text
-이 키로 일할 수 있는 열린 프로젝트(모든 워크스페이스에서 키 주인이 읽을 수 있는 것) — key · name · description · visibility · status · updatedAt · workspace{slug, name}. 같은 key 가 여러 워크스페이스에 있으면 다른 도구에 workspace 를 넣는다.
+이 키로 일할 수 있는 열린 프로젝트(모든 워크스페이스에서 키 주인이 읽을 수 있는 것) — key · name · description · visibility · status · updatedAt · workspace{slug, name}. 같은 key 가 여러 워크스페이스에 있으면 다른 도구에 workspace 를 넣는다. archived=true 면 보관한 프로젝트도(관리할 수 있는 것만 — 되살리기 · 지우기 전에 본다).
 ```
 
 | 입력 | 필수 | 설명 |
 |---|---|---|
 | `workspace` | | 워크스페이스 주소 — 주면 그 워크스페이스의 프로젝트만(쓸 수 없는 곳이면 `WORKSPACE_NOT_FOUND`) |
+| `archived` | | `true` 면 보관한 프로젝트도 — 관리할 수 있는 것(`project.manage` · `project.delete`)만 나온다(REST `?archived=true` 와 같다, 2026-11-29 일감 #416) |
 
 - 결과: `{ "projects": [ {key, name, description, visibility, status, updatedAt, workspace: {slug, name}} ], "count" }`
 - 2026-11-23 부터 모든 쓸 수 있는 워크스페이스에 걸친다. 예전의 맨 위 `workspace` 는 없앴다 — 줄마다 붙는다.
@@ -1543,6 +1551,123 @@ MCP 키는 사람의 것이라 이력에는 키 주인 이름과 `MCP` 만 남�
 
 ---
 
+<a id="mc-t-project-manage"></a>
+### 8.30 프로젝트 관리 — 만들기 · 설정 · 보관 · 되살리기 · 지우기 · 멤버 (2026-11-29, 일감 #416)
+
+> 사용자(2026-11-29): "혹시 MCP 기능에 프로젝트 생성, 삭제, 관리 기능들 없어?" · "없으면 만들어" · "해당 mcp 키가 해당 프로젝트에 있으면 해당 프로젝트 속성도 관리 할수 있어야 하고" · "또 해당 mcp 키가 프로젝트 관리 권한도 있으면 가능하야해" · "mcp 는 사용자와 연결되어 있잖아" — [ADR-031](00-key-decisions.md#adr-031).
+
+키 주인이 화면의 프로젝트 설정에서 할 수 있는 일을 프로젝트 관리 입구에서 한다 — moai-wiki 의 위키 관리 도구(`create_wiki` · `update_wiki` · `archive_wiki` · `restore_wiki` · `delete_wiki`)와 같은 모양. REST(`ProjectController` · `ProjectRoleController` · `ProjectAgentController`)와 같은 서비스 · 같은 권한 코드 · 같은 규칙이고, 감사는 같은 이름(`project.create` · `project.update` · `project.archive` · `project.restore` · `project.delete` · `project.roles.update` · `project.agent.create` · `project.agent.update`)에 `via: MCP`. 프로젝트를 받는 도구는 모두 선택 인자 `workspace` 를 받는다(위 공통 문단).
+
+**`create_project`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+워크스페이스에 새 프로젝트를 만든다 — 키 주인이 화면에서 만드는 것과 같다(워크스페이스 권한 project.create). key 는 주소 이름이라 만든 뒤 바꿀 수 없다. 사용자가 프로젝트를 만들라고 했을 때만 부른다. 결과: project(key · name · description · visibility · status · myRoles · myPermissions) · workspace. 오류: INVALID_PROJECT_KEY · RESERVED_PROJECT_KEY · PROJECT_KEY_TAKEN · PERMISSION_REQUIRED.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `key` | 예 | 주소 이름 — 영문 소문자로 시작하는 2~32자(소문자 · 숫자 · 하이픈, 하이픈으로 끝나지 않음). 만든 뒤 바꿀 수 없다 |
+| `name` | 예 | 이름(100자까지) |
+| `description` |  | 설명(1000자까지) |
+| `visibility` |  | `WORKSPACE`(기본) · `RESTRICTED` |
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다 |
+
+- 결과: `{workspace, project: {key, name, description, visibility, status, issueCount, myRoles, myPermissions, updatedAt}, message}`. 오류는 REST 와 같다(`INVALID_PROJECT_KEY` · `RESERVED_PROJECT_KEY` · `PROJECT_KEY_TAKEN` · `PERMISSION_REQUIRED`). 감사 `project.create` 에 `via`.
+
+**`update_project`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+프로젝트의 이름 · 설명 · 공개 범위를 고친다(권한 project.manage). 주지 않은 값은 그대로 둔다(설명은 빈 글이면 지운다). RESTRICTED 로 좁히면 키 주인도 독자가 아니게 될 수 있다. 사용자가 고치라고 했을 때만 부른다. 결과: 고친 뒤의 project.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `project` | 예 | 프로젝트 key |
+| `name` |  | 새 이름 — 비우면 그대로 |
+| `description` |  | 새 설명 — 비우면 그대로, 빈 글이면 지운다 |
+| `visibility` |  | `WORKSPACE` · `RESTRICTED` — 비우면 그대로. 틀리면 `INVALID_ARGUMENT`(`field: visibility`) |
+
+- REST `PATCH …/projects/{p}` 는 설정 전부를 보낸다 — MCP 는 준 것만 바꾸고 나머지는 지금 값으로 채워 같은 서비스(`ProjectService.update`)를 부른다.
+
+**`archive_project`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+프로젝트를 보관한다 — 독자 모두에게서 사라진다(목록 · 일감 · MCP 읽기). 되돌릴 수 있다(restore_project). 권한 project.delete(화면과 같다). 이유를 적는다(감사에 남는다). 사용자가 보관하라고 했을 때만 부른다. 이미 보관했으면 PROJECT_ALREADY_ARCHIVED.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `project` | 예 | 프로젝트 key |
+| `reason` | 예 | 보관하는 이유(1~500자) — 비면 `REASON_REQUIRED` |
+
+**`restore_project`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+보관한 프로젝트를 되살린다 — 다시 독자에게 보인다. 권한 project.delete. 보관하지 않은 프로젝트면 PROJECT_NOT_ARCHIVED. 사용자가 되살리라고 했을 때만 부른다.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `project` | 예 | 보관한 프로젝트 key — `list_projects(archived=true)` 로 본다 |
+
+**`delete_project`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+보관한 프로젝트를 지운다 — 누구에게도 보이지 않고 되돌릴 수 없다. 화면과 같이 두 단계다: 먼저 archive_project 로 보관하고, confirm 에 프로젝트 key 를 다시 넣는다. 보관하지 않았으면 PROJECT_NOT_ARCHIVED, key 가 다르면 CONFIRM_MISMATCH. 이유를 적는다(감사에 남는다). 권한 project.delete. 사용자가 지우라고 분명히 했을 때만 부른다.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `project` | 예 | 보관한 프로젝트 key |
+| `confirm` | 예 | 그 key 를 똑같이 — 다르면 `CONFIRM_MISMATCH` |
+| `reason` | 예 | 지우는 이유(1~500자) — 화면의 삭제는 이유를 받지 않는다. MCP 는 받아 감사 `project.delete` 에 `reason` 으로 남긴다 |
+
+- 결과: `{workspace, key, status: "DELETED", message}`. 행은 지움 상태로 둔다(REST 와 같다) — 다음 호출부터 `PROJECT_NOT_FOUND`.
+
+**`list_project_members`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+프로젝트의 멤버 — 사람(people: username · displayName · roles(프로젝트 역할) · workspaceOwner(워크스페이스 소유자 — 늘 프로젝트 관리자, 바꿀 수 없다))과 에이전트(agents: name · owner(주인 아이디) · description · active · source(AUTO 일감에서 · MANUAL 손으로) · openIssues · totalIssues · rowVersion). 프로젝트 역할은 project-reader(독자) · project-editor(편집자) · project-curator(큐레이터) · project-admin(프로젝트 관리자). 권한 issue.read.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `project` | 예 | 프로젝트 key |
+
+- 결과: `{project, people: [{username, displayName, roles, workspaceOwner?}], agents: [{name, owner, description, active, source, openIssues, totalIssues, rowVersion}]}` — 화면의 프로젝트 멤버(사람 · 에이전트 두 갈래)와 같다.
+
+**`set_project_member_roles`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+워크스페이스 멤버 한 사람의 프로젝트 역할을 원하는 것 전부로 바꾼다(권한 project.manage) — 빈 목록이면 모두 뺀다. 화면과 같은 규칙: 자기 권한 밖의 역할은 주거나 뺄 수 없다(ESCALATION_DENIED), 워크스페이스 소유자는 바꿀 수 없다(WORKSPACE_OWNER_FIXED), 지금 멤버가 아니면 MEMBER_NOT_FOUND. 받은 사람에게 알림이 간다. 워크스페이스 역할 · 멤버 초대는 여기서 하지 않는다(웹에서). 사용자가 바꾸라고 했을 때만 부른다. 결과: username · roles.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `project` | 예 | 프로젝트 key |
+| `username` | 예 | 그 사람의 아이디 — 이 워크스페이스의 지금 멤버(아니면 `MEMBER_NOT_FOUND`) |
+| `roles` | 예 | 원하는 프로젝트 역할 전부(쉼표 글 또는 배열, 4개까지) — 빈 목록이면 모두 뺀다. 모르는 역할은 `UNKNOWN_PROJECT_ROLE` |
+
+- REST `PUT …/roles/{userId}` 와 같은 `ProjectRoleService.setRoles` — Keycloak 조직 그룹에 먼저 쓰고 DB 사본을 고친다. 권한 상승 방지(손대는 역할의 권한을 모두 가져야 — `ESCALATION_DENIED`) · 워크스페이스 소유자 고정(`WORKSPACE_OWNER_FIXED`)은 서비스가 본다. 알림 `PROJECT_ROLES_CHANGED` 의 값에 `via: MCP`. 결과 `{project, username, roles}`.
+
+**`set_project_agent`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+프로젝트의 에이전트 멤버(일감의 agentSession 이름표)를 더하거나 고친다(권한 project.manage). name 이 없으면 새로 더하고(대소문자 없이 같은 이름이면 그것을 고친다), 있으면 준 것만 바꾼다 — owner(그 에이전트를 돌리는 MCP 키 주인의 아이디 — 이 프로젝트의 독자여야 한다, 새로 더할 때 비우면 키 주인) · description(200자까지, 빈 글이면 지움) · active(false 면 쓰지 않음). 이름은 바꿀 수 없고 지우기는 없다. 에이전트는 권한이 없다 — 주인의 키로 주인의 권한만큼 일한다. 사용자가 바꾸라고 했을 때만 부른다. 결과: agent · created.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `project` | 예 | 프로젝트 key |
+| `name` | 예 | 세션 이름(1~100자) — 대소문자 없이 같은 이름이 있으면 그것을 고친다 |
+| `owner` |  | 주인의 아이디 — 이 프로젝트의 독자여야 한다(`USER_NOT_PROJECT_READER`). 새로 더할 때 비우면 키 주인 |
+| `description` |  | 설명(200자까지), 빈 글이면 지운다 |
+| `active` |  | `false` 면 쓰지 않음 |
+
+- 결과 `{project, agent: {…}, created}` — 고친 것이면 `created` 칸이 없다([§8.27](#mc-t-slim) 의 빈 값 빼기).
+
+코드: `mcp/ProjectManageMcpTools.java` · `ProjectService`(`via` · 삭제 `reason` 을 받는 겹 메서드) · `ProjectRoleService`(`memberId` · `setRoles(…, via)`) · `McpOperation`(`archive_` 지우기 · `restore_` 고치기). 시험: `ProjectManageMcpTest`.
+
 <a id="mc-result"></a>
 ## 9. 결과 형식과 사용자 글
 
@@ -1604,17 +1729,19 @@ Agent 는 시간 초과 · 끊김 뒤 같은 호출을 다시 보낸다. 만드�
 <a id="mc-not-do"></a>
 ## 12. MCP 로 하지 않는 일
 
+> **2026-11-29 대체 — [ADR-031](00-key-decisions.md#adr-031)**: 사용자 "모두 MCP로 만들어  물론 관리쪽 mcp 엔드포인트는 다르게". 키 주인이 화면에서 할 수 있는 관리 일은 MCP 로도 한다 — 화면과 같은 규칙(두 단계 지우기 · 이유 · 권한 상승 방지 · 소유자 고정)과 감사 `via: MCP` · 알림으로. 남은 "하지 않는 일"은 아래 첫 줄뿐이다.
+
 | 하지 않는 일 | 이유 | 사람은 어디서 |
 |---|---|---|
-| ~~일감~~ · 프로젝트 지우기 · 보관 | 되돌릴 수 없다. 주입된 지시 한 줄의 피해를 키운다. **일감 지우기는 2026-11-22 사용자 결정으로 연다**(`delete_issue` — `issue.delete` + 이유 필수 · 지움 표시만 · 감사) | 웹(`issue.delete` · `project.delete`) |
-| 프로젝트 만들기 · 설정 · 공개 범위 · 프로젝트 역할 바꾸기 | 권한 경계를 바꾸는 일 — 권한 상승 경로 | 웹 |
-| 멤버 · 워크스페이스 역할 · 워크스페이스 설정 바꾸기 | 같다 | 웹 |
-| 엔드포인트 · 키 바꾸기 | Agent 가 자기 범위를 넓히는 길 | 웹 |
-| Agent 스킬 등록 · 수정 · 삭제 · 되돌리기 | 스킬은 Agent 에게 들어가는 지시다 — Agent 가 자기(또는 다른 Agent 의) 지침을 고치는 길이 된다(2026-11-24, 읽기 `list_skills` · `get_skill` 만 연다) | 웹 — 시스템 관리 › 스킬(시스템 관리자) |
-| 여러 일감 한꺼번에 고치기 | 실수 한 번이 수백 건이 된다 | (나중 후보 — 웹 일괄 편집) |
+| **MCP 키 발급** | 키 원문이 Agent 대화 · 클라이언트 기록에 남는다(키를 대화에 적지 않는다). 보기 · 만료시키기는 연다(워크스페이스 관리 입구 — 일감 #417) | 웹 — 개인 설정 › 내 MCP 키 |
+| ~~일감 · 프로젝트 지우기 · 보관~~ | 일감 지우기 2026-11-22(`delete_issue`), 프로젝트 보관 · 되살리기 · 지우기 2026-11-29(`archive_project` · `restore_project` · `delete_project` — 보관한 것만 · `confirm` · 이유, [§8.30](#mc-t-project-manage)) | — |
+| ~~프로젝트 만들기 · 설정 · 공개 범위 · 프로젝트 역할~~ | 2026-11-29 연다(`create_project` · `update_project` · `set_project_member_roles` · `set_project_agent` — [§8.30](#mc-t-project-manage)) | — |
+| ~~멤버 · 워크스페이스 역할 · 워크스페이스 설정 · 초대 · 가입 신청 · 감사 · 접근 기록 · 공수~~ | 2026-11-29 워크스페이스 관리 입구 `/mcp/admin` 에 연다(일감 #417) | — |
+| ~~엔드포인트 · 키 바꾸기~~ | 엔드포인트는 없다([ADR-029](00-key-decisions.md#adr-029)). 키는 위 첫 줄 | — |
+| ~~Agent 스킬 등록 · 수정 · 삭제 · 되돌리기~~ | 2026-11-29 시스템 관리 입구 `/mcp/system` 에 연다 — 시스템 관리자의 키만(일감 #418). 스킬은 Agent 에게 들어가는 지시라 리비전 · 바꾼 까닭 · 감사가 그대로 남는다 | — |
+| 여러 일감 한꺼번에 고치기 | 실수 한 번이 수백 건이 된다. 둘 때는 미리 모두 확인 → 모두 되거나 하나도 안 된다(SECURITY §8.3 — moai-wiki 와 같은 꼴) | (나중 후보 — 웹 일괄 편집) |
 
-- 이 목록을 풀려면 [FR-MCP-005](../requirements/04-mcp.md#fr-mcp-005)를 고치고 [핵심 설계 결정](00-key-decisions.md)에 ADR 을 남긴다.
-- 프로젝트 관리 입구 `/mcp/project`(2026-11-23, [ADR-028](00-key-decisions.md#adr-028))가 프로젝트 만들기 · 지우기 같은 관리 도구의 자리다. 지금은 `list_projects` 와 일감 템플릿 관리 셋([§8.18](#mc-t-templates)), 프로젝트 모듈 `list_modules` · `set_module`([§8.21](#mc-t-modules) — 2026-11-23, 권한 경계를 바꾸지 않는 목록 관리라 열었다. `project.manage` · 감사 · 지우기 도구 없음)이 있고, 프로젝트 만들기 · 지우기 도구를 열지는 아직 정하지 않았다 — 열 때 이 표를 고친다.
+- 이 목록을 바꾸려면 [FR-MCP-005](../requirements/04-mcp.md#fr-mcp-005)를 고치고 [핵심 설계 결정](00-key-decisions.md)에 ADR 을 남긴다.
 - 도구 주석: 읽기 도구 `readOnlyHint: true`, 값을 바꾸거나 푸는 도구(`update_issue` · `update_comment` · `delete_comment` · `unlink_issues` · `set_parent`) `destructiveHint: true`, 그 밖 쓰기 `destructiveHint: false`. 모두 `openWorldHint: false`. 클라이언트가 확인 창을 띄우는 데 쓴다.
 
 ---

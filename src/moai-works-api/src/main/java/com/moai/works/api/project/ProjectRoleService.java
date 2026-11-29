@@ -113,6 +113,25 @@ public class ProjectRoleService {
 
   /** 한 사람의 프로젝트 역할을 원하는 집합으로 바꾼다 (빈 집합 = 모두 뺀다). */
   public List<String> setRoles(ProjectContext by, UUID targetUserId, Set<String> wanted, Actor actor) {
+    return setRoles(by, targetUserId, wanted, actor, null);
+  }
+
+  /**
+   * 이 워크스페이스의 멤버를 아이디(username, 대소문자 없이)로 — MCP 가 사람을 아이디로 가리킬 때. 지금 멤버가 아니면(떠났거나 처음부터
+   * 아니면) 404 {@code MEMBER_NOT_FOUND} — 다른 워크스페이스의 사람이 있는지 알리지 않는다.
+   */
+  @Transactional(readOnly = true)
+  public UUID memberId(ProjectContext by, String username) {
+    String v = username == null ? "" : username.trim();
+    List<UUID> ids = members.findByWorkspace(by.workspaceId()).stream().filter(WorkspaceMember::isActive)
+        .map(WorkspaceMember::getUserId).toList();
+    return users.findAllById(ids).stream().filter(u -> !v.isEmpty() && v.equalsIgnoreCase(u.getUsername())).findFirst()
+        .map(UserProfile::getId)
+        .orElseThrow(() -> ApiException.notFound("MEMBER_NOT_FOUND", "이 워크스페이스의 멤버가 아닙니다: " + v));
+  }
+
+  /** @param via 경로 — {@code MCP} 면 감사에 {@code via} 를 남긴다(웹은 null) */
+  public List<String> setRoles(ProjectContext by, UUID targetUserId, Set<String> wanted, Actor actor, String via) {
     Workspace ws = by.workspace().workspace();
     WorkspaceMember member = members.find(ws.getId(), targetUserId)
         .orElseThrow(() -> ApiException.notFound("MEMBER_NOT_FOUND", "워크스페이스 멤버가 아닙니다."));
@@ -174,13 +193,22 @@ public class ProjectRoleService {
       for (ProjectRole role : adding) {
         bindings.save(new ProjectRoleBinding(by.projectId(), targetUserId, role, groupIds.get(role), actor.id(), now));
       }
-      audit.record(actor, ws.getId(), "project.roles.update", "project", by.projectId().toString(),
-          Map.of("project", by.project().getKey(), "user", targetUserId.toString(), "before", keys(current),
-              "after", keys(want)));
+      Map<String, Object> details = new LinkedHashMap<>();
+      details.put("project", by.project().getKey());
+      details.put("user", targetUserId.toString());
+      details.put("before", keys(current));
+      details.put("after", keys(want));
+      if (via != null) {
+        details.put("via", via);
+      }
+      audit.record(actor, ws.getId(), "project.roles.update", "project", by.projectId().toString(), details);
       Map<String, Object> params = new java.util.LinkedHashMap<>();
       params.put("project", by.project().getKey());
       params.put("projectName", by.project().getName());
       params.put("roles", keys(want));
+      if (via != null) {
+        params.put("via", via);
+      }
       notifications.notify(targetUserId, ws.getId(), NotificationKind.PROJECT_ROLES_CHANGED, by.projectId(), params,
           actor);
     });

@@ -169,8 +169,10 @@ class IssueTemplateTest {
   void MCP_프로젝트_관리_입구에서_템플릿을_관리한다_권한은_웹과_같다() throws Exception {
     Space s = space();
     McpTestClient owner = new McpTestClient(mvc, key(s.owner()), McpTestClient.PROJECT);
-    assertThat(owner.tools()).containsExactlyInAnyOrder("list_workspaces", "list_projects", "list_issue_templates",
-        "set_issue_template", "reset_issue_template", "list_modules", "set_module");
+    assertThat(owner.tools()).containsExactlyInAnyOrder("list_workspaces", "list_projects", "create_project",
+        "update_project", "archive_project", "restore_project", "delete_project", "list_project_members",
+        "set_project_member_roles", "set_project_agent", "list_issue_templates", "set_issue_template", "reset_issue_template",
+        "list_modules", "set_module");
 
     // 키는 사용자의 것이라 개인 워크스페이스에도 닿는다 — 워크스페이스 기본 템플릿은 workspace 를 넣어 고른다
     assertThat((String) read(owner.call("set_issue_template", args("type", "research", "body", "## 질문\n")), "$.error.code"))

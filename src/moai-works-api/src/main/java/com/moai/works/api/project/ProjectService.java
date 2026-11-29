@@ -65,6 +65,12 @@ public class ProjectService {
 
   public ProjectViews.Detail create(WorkspaceContext workspace, String key, String name, String description,
       Project.Visibility visibility, Actor actor) {
+    return create(workspace, key, name, description, visibility, actor, null);
+  }
+
+  /** @param via 경로 — {@code MCP} 면 감사에 {@code via} 를 남긴다(웹은 null) */
+  public ProjectViews.Detail create(WorkspaceContext workspace, String key, String name, String description,
+      Project.Visibility visibility, Actor actor, String via) {
     String projectKey = key.trim();
     if (!Project.KEY_PATTERN.matcher(projectKey).matches()) {
       throw ApiException.badRequest("INVALID_PROJECT_KEY",
@@ -81,8 +87,12 @@ public class ProjectService {
       saved = tx.execute(s -> {
         Project project = projects.saveAndFlush(new Project(workspace.workspaceId(), projectKey, name.trim(),
             blankToNull(description), visibility, actor.id(), Instant.now(clock)));
-        audit.record(actor, workspace.workspaceId(), "project.create", "project", project.getId().toString(),
-            Map.of("key", projectKey, "name", project.getName(), "visibility", visibility.name()));
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("key", projectKey);
+        details.put("name", project.getName());
+        details.put("visibility", visibility.name());
+        putVia(details, via, null);
+        audit.record(actor, workspace.workspaceId(), "project.create", "project", project.getId().toString(), details);
         return project;
       });
     } catch (DataIntegrityViolationException e) {
@@ -122,7 +132,12 @@ public class ProjectService {
 
   public ProjectViews.Detail update(ProjectContext context, String name, String description,
       Project.Visibility visibility, Actor actor) {
-    Project updated = change(context, "project.update", actor, (project, details) -> {
+    return update(context, name, description, visibility, actor, null);
+  }
+
+  public ProjectViews.Detail update(ProjectContext context, String name, String description,
+      Project.Visibility visibility, Actor actor, String via) {
+    Project updated = change(context, "project.update", actor, via, null, (project, details) -> {
       details.put("before", Map.of("name", project.getName(), "visibility", project.getVisibility().name()));
       project.updateSettings(name.trim(), blankToNull(description), visibility, Instant.now(clock));
       details.put("after", Map.of("name", project.getName(), "visibility", visibility.name()));
@@ -132,10 +147,14 @@ public class ProjectService {
   }
 
   public ProjectViews.Detail archive(ProjectContext context, String reason, Actor actor) {
+    return archive(context, reason, actor, null);
+  }
+
+  public ProjectViews.Detail archive(ProjectContext context, String reason, Actor actor, String via) {
     if (context.project().getStatus() == Project.Status.ARCHIVED) {
       throw ApiException.conflict("PROJECT_ALREADY_ARCHIVED", "이미 보관한 프로젝트입니다.");
     }
-    Project updated = change(context, "project.archive", actor, (project, details) -> {
+    Project updated = change(context, "project.archive", actor, via, null, (project, details) -> {
       project.archive(Instant.now(clock));
       details.put("reason", reason == null ? "" : reason.trim());
     });
@@ -143,10 +162,14 @@ public class ProjectService {
   }
 
   public ProjectViews.Detail restore(ProjectContext context, Actor actor) {
+    return restore(context, actor, null);
+  }
+
+  public ProjectViews.Detail restore(ProjectContext context, Actor actor, String via) {
     if (context.project().getStatus() != Project.Status.ARCHIVED) {
       throw ApiException.conflict("PROJECT_NOT_ARCHIVED", "보관한 프로젝트만 복원할 수 있습니다.");
     }
-    Project updated = change(context, "project.restore", actor,
+    Project updated = change(context, "project.restore", actor, via, null,
         (project, details) -> project.restore(Instant.now(clock)));
     return detail(new ProjectContext(context.workspace(), updated, context.permissions()));
   }
@@ -156,28 +179,44 @@ public class ProjectService {
    * 행은 바로 지우지 않고 지움 상태로 둔다. 보존 기간 뒤의 영구 삭제는 따로 한다.
    */
   public void delete(ProjectContext context, String confirmKey, Actor actor) {
+    delete(context, confirmKey, actor, null, null);
+  }
+
+  /** @param reason 지우는 이유 — 화면은 받지 않고 MCP 는 받아 감사에 남긴다 */
+  public void delete(ProjectContext context, String confirmKey, Actor actor, String via, String reason) {
     if (context.project().getStatus() != Project.Status.ARCHIVED) {
       throw ApiException.conflict("PROJECT_NOT_ARCHIVED", "보관한 프로젝트만 지울 수 있습니다. 먼저 보관하십시오.");
     }
     if (!context.project().getKey().equals(confirmKey)) {
       throw ApiException.badRequest("CONFIRM_MISMATCH", "확인용 주소 이름이 맞지 않습니다.");
     }
-    change(context, "project.delete", actor, (project, details) -> project.delete(Instant.now(clock)));
+    change(context, "project.delete", actor, via, reason, (project, details) -> project.delete(Instant.now(clock)));
   }
 
   private interface Change {
     void apply(Project project, Map<String, Object> auditDetails);
   }
 
-  private Project change(ProjectContext context, String action, Actor actor, Change change) {
+  private Project change(ProjectContext context, String action, Actor actor, String via, String reason, Change change) {
     return tx.execute(s -> {
       Project project = projects.findById(context.projectId()).orElseThrow();
       Map<String, Object> details = new LinkedHashMap<>();
       details.put("key", project.getKey());
       change.apply(project, details);
+      putVia(details, via, reason);
       audit.record(actor, project.getWorkspaceId(), action, "project", project.getId().toString(), details);
       return project;
     });
+  }
+
+  /** MCP 로 온 일은 감사에 {@code via} 를 — 이유를 따로 받은 일(삭제)은 그 이유도 */
+  private static void putVia(Map<String, Object> details, String via, String reason) {
+    if (via != null) {
+      details.put("via", via);
+    }
+    if (reason != null && !reason.isBlank()) {
+      details.put("reason", reason.trim());
+    }
   }
 
   private static String blankToNull(String s) {

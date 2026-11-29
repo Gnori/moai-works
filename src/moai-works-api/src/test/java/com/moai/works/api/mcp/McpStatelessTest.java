@@ -155,7 +155,7 @@ class McpStatelessTest {
         stale, "2025-06-18");
     assertThat(note.getResponse().getStatus()).isEqualTo(202);
     MvcResult project = send(McpTestClient.PROJECT, k.token(), rpc(10, "tools/list", null), agent, stale, "2025-06-18");
-    assertThat((List<String>) read(body(project), "$.result.tools[*].name")).hasSize(7);
+    assertThat((List<String>) read(body(project), "$.result.tools[*].name")).hasSize(15);
     // 끝내기(DELETE)도 오류가 아니다 — 끝낼 세션이 없다
     MvcResult end = perform(delete(McpTestClient.ISSUE).header(HttpHeaders.AUTHORIZATION, "Bearer " + k.token())
         .header("Mcp-Session-Id", stale).header(HttpHeaders.USER_AGENT, agent));
