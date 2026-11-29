@@ -45,7 +45,7 @@ src/
     lib/      labels(코드값 → 말 · 권한 코드 묶음) · format(날짜 · 파일 크기 · 머리글자) · storage(localStorage try/catch)
               · post-login-path(+test: 안전한 returnTo · withReturnTo) · use-debounced(치는 동안 서버를 부르지 않게)
   layouts/    AuthLayout(좌우 분할 · 화면 설정 단추) · AppShell(routes 로 만든 사이드바 — 넓은 화면은 아이콘 막대로 접기 · 모바일 서랍)
-              WorkspaceSwitcher(받은 초대 수 표시) · AccountMenu(화면 설정 · 로그아웃) · PreferencesDialog(밝기 · 색 · 언어)
+              WorkspaceSwitcher(받은 초대 수 표시) · AccountMenu(개인 설정 · 비밀번호 변경 · 내 MCP 키 · 로그아웃 — 내 MCP 키는 ?settings=mcp-keys, 시스템 관리자도 2026-11-29) · PreferencesDialog(밝기 · 색 · 언어)
   features/
     auth/        session(세션 · 탭 간 동기화 · signedOutByUser) · guards(RequireAuth · GuestOnly · RequirePlatformRole)
                  access(useCan · <Can> · RequireWorkspacePermission — 권한을 여럿 적으면 하나만 있어도 된다) · 로그인 · 가입 · 인증 코드
@@ -63,9 +63,10 @@ src/
     notifications/ describe(+test: 종류 21 → 문장 · 링크) · preferences(+test: 묶음 · 잠금) · queries · NotificationBell(왼쪽 아래 · 휴대폰 위쪽)
                  · NotificationsPage(/notifications) · NotificationSettingsSection(개인 설정 › 알림 설정 — 종류마다 알림함 · 메일 두 열)
     mcp-key/     mcp-key(+test: 상태 · 만료 이유 이름 · 연결 명령) · queries · McpKeyList(카드 줄) · IssueKeyDialog(이름 · 기간만 — 워크스페이스 칸 없음.
-                 연결 안내 — 일감 · 프로젝트 관리 주소와 `claude mcp add --scope user` 명령 둘, "키 하나로 내가 속한(역할에 MCP 권한이 있는) 모든 워크스페이스".
+                 연결 안내 — 입구마다 주소와 `claude mcp add --scope user` 명령(보통 계정 일감 · 프로젝트 관리 · 워크스페이스 관리, 시스템 관리자 시스템 관리 하나 — 2026-11-29), "키 하나로 내가 속한(역할에 MCP 권한이 있는) 모든 워크스페이스".
                  원문은 대화 상자의 상태에만 — 쿼리 · 변경 캐시에 두지 않는다. 403 MCP_KEY_ISSUE_NOT_ALLOWED 면 안내) · ExpireKeyDialog(이유 — 내 키만)
-                 · MyMcpKeysSection(개인 설정 › 내 MCP 키, 워크스페이스 칸 없음) · WorkspaceMcpKeysPage(/w/:slug/mcp-keys — mcp.key.manage, 멤버들의 키를
+                 · MyMcpKeysSection(개인 설정 › 내 MCP 키, 워크스페이스 칸 없음. 2026-11-29 시스템 관리자도 — 워크스페이스 없이 발급 단추가 켜지고,
+                 연결 안내는 mcpEntriesFor 로 보통 계정은 일감 · 프로젝트 관리 · 워크스페이스 관리, 시스템 관리자는 시스템 관리 /mcp/system 하나 — ADR-031) · WorkspaceMcpKeysPage(/w/:slug/mcp-keys — mcp.key.manage, 멤버들의 키를
                  보기만, 막는 법은 역할에서 MCP 권한 빼기 안내) — 2026-11-23 키는 사용자의 것(ADR-029). 2026-11-23 키마다 호출 수(주인에게만) ·
                  "접근 기록"(내 키는 KeyAccessLogDialog, 워크스페이스 키는 audit.read 가 있으면 /w/:slug/mcp-access?key= 로)
     mcp-access/  (2026-11-23, FR-MCP-010) access-log(+test: 거르기 ↔ 주소 · 날짜 → 순간 · 시각 + id 커서 · 대상 · 인자 요약) · queries(워크스페이스 · 내 키,

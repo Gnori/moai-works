@@ -13,18 +13,32 @@ export const KEY_NAME_MAX = 100;
 export const EXPIRE_NOTE_MAX = 500;
 
 /** Claude Code 에 등록하는 MCP 서버 이름 — 입구마다 하나 */
-export const MCP_SERVER_NAMES = { issue: 'moai-works-issue', project: 'moai-works-project' } as const;
+export const MCP_SERVER_NAMES = {
+  issue: 'moai-works-issue',
+  project: 'moai-works-project',
+  admin: 'moai-works-admin',
+  system: 'moai-works-system',
+} as const;
 
 /**
- * MCP 입구 — 기능으로 나눈다(일감 · 프로젝트 관리). 키 하나로 두 입구 모두 붙고, 내가 속한 워크스페이스 모두에서(역할에 MCP 권한이 있는 곳)
- * 일한다. 할 수 있는 일은 키 주인의 권한으로 정해진다.
+ * MCP 입구 — 기능으로 나눈다(ADR-028 · ADR-031). 키 하나로 여러 입구에 붙고, 할 수 있는 일은 키 주인의 권한으로 정해진다.
  * - issue: 일감 찾기 · 읽기 · 만들기 · 고치기 · 댓글 · 작업 시간 · 첨부
- * - project: 프로젝트 목록 · 유형별 일감 템플릿 관리, 프로젝트 만들기 · 지우기 같은 관리 기능 자리
+ * - project: 프로젝트 관리 — 만들기 · 설정 · 보관 · 지우기 · 멤버 · 템플릿 · 모듈
+ * - admin: 워크스페이스 관리 — 설정 · 역할과 권한 · 멤버 · 초대 · 가입 신청 · MCP 키 · 감사 · 접근 기록 · 공수
+ * - system: 시스템 관리 — 가입 정책 · 계정 · 워크스페이스 · Agent 스킬(시스템 관리자의 키만)
  */
-export type McpEntry = 'issue' | 'project';
+export type McpEntry = 'issue' | 'project' | 'admin' | 'system';
 
 /**
- * 바깥 MCP 클라이언트가 붙는 주소 — 이 화면을 연 출처(web-backend)의 /mcp/issue · /mcp/project. web-backend 가 api 로 중계한다.
+ * 이 계정의 키가 붙는 입구들 — 연결 안내에 이 순서로 보인다. 판정은 api 가 한다(시스템 관리자의 키는 시스템 관리 입구에서만,
+ * 시스템 관리 입구는 시스템 관리자의 키만 — 2026-11-29 ADR-031). systemAdmin 은 서버가 준 플랫폼 역할로 정한 값(isSystemAdmin(me)).
+ */
+export function mcpEntriesFor(systemAdmin: boolean): readonly McpEntry[] {
+  return systemAdmin ? ['system'] : ['issue', 'project', 'admin'];
+}
+
+/**
+ * 바깥 MCP 클라이언트가 붙는 주소 — 이 화면을 연 출처(web-backend)의 /mcp/<입구>. web-backend 가 api 로 중계한다.
  * @param origin window.location.origin
  */
 export function mcpUrl(origin: string, entry: McpEntry = 'issue'): string {

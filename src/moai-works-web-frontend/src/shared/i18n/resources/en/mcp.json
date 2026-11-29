@@ -53,6 +53,7 @@
     "open": "Issue key",
     "title": "Issue an MCP key",
     "body": "An AI agent (such as Claude Code) uses this key to work on projects and issues for you. One key works in every workspace you belong to where your role includes \"Work in this workspace with an MCP key\", with exactly the permissions you have there. Everything it does is recorded in the audit log.",
+    "bodySystem": "An AI agent (such as Claude Code) uses this key to do system administration for you (sign-up policy, accounts, workspaces, agent skills). A system administrator's key works only on the system administration MCP endpoint and never reaches workspaces, projects or issues. Everything it does is recorded in the audit log.",
     "name": "Key name",
     "namePlaceholder": "e.g. Claude Code on my laptop",
     "nameHelp": "A name that tells you where this key is used. Up to 100 characters.",
@@ -73,12 +74,30 @@
     "copyFailed": "Couldn't copy. Select the text and copy it yourself.",
     "connectTitle": "Connect",
     "allWorkspaces": "One key works in every workspace you belong to; you don't pick a workspace. Only workspaces where your role includes \"Work in this workspace with an MCP key\" are visible, and if the same project name exists in several workspaces, the agent names the workspace too.",
-    "url": "Issue MCP URL",
+    "systemOnly": "This key works only on the system administration endpoint. The issue, project management and workspace administration endpoints reject it (system administrators have no workspaces). If the system administrator role is removed, this endpoint stops working too.",
+    "entries": {
+      "issue": {
+        "url": "Issue MCP URL",
+        "note": "Find, read, create and update issues; comments, work logs and attachments.",
+        "command": "Command to register the issue endpoint in Claude Code"
+      },
+      "project": {
+        "url": "Project management MCP URL",
+        "note": "The same key also connects to the project management endpoint: create, configure, archive and delete projects, members, issue templates and modules. What the key can do follows its owner's permissions.",
+        "command": "Command to register the project management endpoint in Claude Code"
+      },
+      "admin": {
+        "url": "Workspace administration MCP URL",
+        "note": "The same key also connects to the workspace administration endpoint: settings, roles and permissions, members, invitations, join requests, MCP keys, audit log, MCP access log and effort. It can do only what you can do in that workspace.",
+        "command": "Command to register the workspace administration endpoint in Claude Code"
+      },
+      "system": {
+        "url": "System administration MCP URL",
+        "note": "Sign-up policy, approving and suspending accounts, suspending and deleting workspaces, agent skills and your own MCP keys — with the same rules as the system administration screens.",
+        "command": "Command to register the system administration endpoint in Claude Code"
+      }
+    },
     "copyUrl": "Copy URL",
-    "projectUrl": "Project management MCP URL",
-    "projectNote": "The same key also connects to the project management endpoint. It lists projects and manages per-type issue templates; management tasks such as creating or deleting projects will be added here. What the key can do follows its owner's permissions.",
-    "claudeCode": "Command to register the issue endpoint in Claude Code",
-    "claudeCodeProject": "Command to register the project management endpoint in Claude Code",
     "copyCommand": "Copy command",
     "commandNote": "--scope user registers it for every folder you open Claude Code in (without it, only the folder where you ran the command). This command contains the key. It may stay in your terminal history, so take care on shared screens.",
     "otherClients": "Other MCP clients connect to the URLs above with an Authorization header (Bearer followed by the key).",
@@ -87,6 +106,7 @@
   "mine": {
     "title": "My MCP keys",
     "description": "Your keys for connecting AI agents (such as Claude Code) over MCP. One key works in every workspace you belong to where your role allows MCP. Keys are never deleted, only expired, and everything done with a key is recorded in the audit log.",
+    "descriptionSystem": "Your keys for connecting AI agents (such as Claude Code) over MCP to do system administration. A system administrator's key works only on the system administration endpoint. Keys are never deleted, only expired, and everything done with a key is recorded in the audit log.",
     "empty": {
       "ALL": "You haven't issued any MCP keys yet",
       "ACTIVE": "No active MCP keys",
@@ -97,6 +117,7 @@
       "ACTIVE": "Issue a key to connect an AI agent. Expired keys are under All and Expired.",
       "EXPIRED": "Keys you expired or that reached the end of their period stay here. Keys are never deleted."
     },
+    "emptyBodySystem": "Issue a key so an AI agent can handle the sign-up policy, accounts, workspaces and agent skills through the system administration endpoint.",
     "summary": "Keys: {{count}}"
   },
   "admin": {

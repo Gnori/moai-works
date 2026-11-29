@@ -109,9 +109,9 @@ describe('개인 설정 (대화상자의 칸)', () => {
     expect(settingsSections.map((s) => s.nav.label)).toEqual(['profile', 'password', 'preferences', 'notificationSettings', 'myMcpKeys']);
   });
 
-  it('시스템 관리자 계정에는 알림 설정 · 내 MCP 키가 없다 (워크스페이스 · 알림함이 없다) — 비밀번호는 있다', () => {
+  it('시스템 관리자 계정에는 알림 설정이 없다 (알림함이 없다) — 비밀번호 · 내 MCP 키는 있다(2026-11-29 ADR-031)', () => {
     expect(systemAdmin).toBe(true);
-    expect(visible(systemAdmin)).toEqual(['profile', 'password', 'preferences']);
+    expect(visible(systemAdmin)).toEqual(['profile', 'password', 'preferences', 'mcp-keys']);
   });
 
   it('예전 주소(/me/…)는 그 칸으로 보낸다 — 비밀번호 칸은 처음부터 대화상자라 예전 주소가 없다', () => {
