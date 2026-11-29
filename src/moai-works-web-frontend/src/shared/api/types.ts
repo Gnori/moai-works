@@ -704,6 +704,29 @@ export interface IssueSummary {
   agentSession: string | null;
   /** 관련 모듈 — 모듈 순서 (2026-11-23, 일감 #27) */
   modules: IssueModuleRef[];
+  /** 지금 판 — 목록에서 골라 바꿀 때 그대로 보낸다(2026-11-29, 일감 #420) */
+  rowVersion: number;
+}
+
+/** 골라 바꾸기 — 일감 여러 개의 상태 · 유형을 한 번에(2026-11-29, 일감 #420). 건마다 한 건 고치기와 같은 판정, 모두 되거나 하나도 안 된다 */
+export interface IssueBulkUpdateBody {
+  issues: { number: number; rowVersion: number }[];
+  status?: IssueStatus;
+  type?: string;
+  /** 까닭 — 건마다 이력 줄의 댓글로 남는다(보류 · 취소 · 확인요청 · 확인요청 되돌리기에는 꼭) */
+  notes?: string;
+}
+
+export interface IssueBulkUpdateResult {
+  updated: { number: number; project: string; type: string; status: IssueStatus; rowVersion: number; changed: boolean }[];
+}
+
+/** 막힌 일감 하나 — 400 BULK_UPDATE_REJECTED 의 problems */
+export interface IssueBulkProblem {
+  number: number | null;
+  code: string;
+  message: string;
+  rowVersion: number | null;
 }
 
 /** 일감에 붙은 모듈 하나 — active=false 는 쓰지 않게 된 모듈(이미 붙은 일감에는 남는다) */

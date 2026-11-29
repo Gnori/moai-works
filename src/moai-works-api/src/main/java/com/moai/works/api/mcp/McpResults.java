@@ -55,6 +55,8 @@ final class McpResults {
       Map.entry("list_issue_templates", Set.of("templates", "canManage")),
       Map.entry("log_work", Set.of("byHuman")),
       Map.entry("set_module", Set.of("created")),
+      // 일괄 고치기(일감 #420) — 바뀐 것이 없으면 updated 가 빈 것이 답이다
+      Map.entry("update_issues", Set.of("updated", "unchanged")),
       // 워크스페이스 관리 입구(일감 #417) — 목록이 비면 "없음"이 답이다
       Map.entry("list_roles", Set.of("roles")),
       Map.entry("list_permissions", Set.of("permissions")),

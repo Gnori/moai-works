@@ -322,7 +322,7 @@ moai-wiki 에 맞춘 옛 설계에는 워크스페이스 명의로 일하는 **�
 
 > 사용자: "MCP 가장 먼저 필요한 건 자기가 볼 수 있는 프로젝트 목록, 아이템 검색, 아이템 관련 CRUD 등등" · "덧글, 첨부파일 포함" · "아이템 검색 기능도 아주 탄탄하게 … 다음 페이지가 있는지".
 
-지금 서버가 내놓는 도구는 일감 입구 24개 · 프로젝트 관리 입구 15개 · 워크스페이스 관리 입구 26개 · 시스템 관리 입구 24개다(2026-11-29 시스템 관리 입구 — 가입 정책 · 계정 · 워크스페이스 · Agent 스킬 · 내 MCP 키 — [§8.32](#mc-t-system), 일감 #418. 같은 날 워크스페이스 관리 24개 — 설정 · 역할과 권한 · 멤버 · 초대 · 가입 신청 · 감사 · 접근 기록 · 키 · 공수 — [§8.31](#mc-t-admin), 일감 #417. 같은 날 프로젝트 관리 8개 — 만들기 · 설정 · 보관 · 되살리기 · 지우기 · 멤버를 더함 — [§8.30](#mc-t-project-manage), 일감 #416. 2026-11-24 설명 · 댓글의 Markdown 꼴 안내 `get_markdown_guide` 를 일감 입구에 더함 — [§8.26](#mc-t-markdown-guide), 일감 #217. 같은 날 작업 시간 지우기 `delete_work_log` 를 더함 — [§8.24](#mc-t-delete-work-log), 일감 #176. 같은 날 Agent 스킬 읽기 `list_skills` · `get_skill` 을 일감 입구에 더함 — [§8.23](#mc-t-skills). 2026-11-23 일감 템플릿 도구를 더함 — [§8.18](#mc-t-templates), 같은 날 `list_workspaces` 를 두 입구에 더함 — [§8.19](#mc-t-list-workspaces), 같은 날 댓글 목록 · 고치기 · 지우기를 더함 — [§8.20](#mc-t-comments), 같은 날 에이전트 세션 · 관련 모듈 인자와 모듈 도구 `list_modules`(두 입구) · `set_module`(프로젝트 관리 입구)을 더함 — [§8.21](#mc-t-modules)). 입구는 기능으로 나눈 넷이다(2026-11-29 [ADR-031](00-key-decisions.md#adr-031) — 처음에는 둘, 2026-11-23 사용자: "다른 관리 기능과 이슈 관리 기능을 서로 구분하고 싶은 거야" · "프로젝트 생성이나 삭제 등등은 관리 기능" — [ADR-028](00-key-decisions.md#adr-028)). 2026-11-23 에 돌아가는 서버의 `tools/list` 로 14개와 필수 입력을 확인했고, 도구 설명 원문도 거기서 그대로 옮겼다. 코드는 `moai-works-api` 의 `mcp/ProjectMcpTools.java` · `mcp/IssueMcpTools.java` · `mcp/TemplateMcpTools.java` · `mcp/ModuleMcpTools.java` · `mcp/ModuleManageMcpTools.java` · `mcp/ProjectManageMcpTools.java` · `mcp/WorkspaceAdminMcpTools.java` · `mcp/WorkspaceRecordMcpTools.java` · `mcp/SkillMcpTools.java` · `mcp/MarkdownMcpTools.java` · `mcp/SystemMcpTools.java` 다.
+지금 서버가 내놓는 도구는 일감 입구 25개 · 프로젝트 관리 입구 15개 · 워크스페이스 관리 입구 26개 · 시스템 관리 입구 24개다(2026-11-29 일감 여러 개의 상태 · 유형 `update_issues` — [§8.33](#mc-t-update-issues), 일감 #420. 2026-11-29 시스템 관리 입구 — 가입 정책 · 계정 · 워크스페이스 · Agent 스킬 · 내 MCP 키 — [§8.32](#mc-t-system), 일감 #418. 같은 날 워크스페이스 관리 24개 — 설정 · 역할과 권한 · 멤버 · 초대 · 가입 신청 · 감사 · 접근 기록 · 키 · 공수 — [§8.31](#mc-t-admin), 일감 #417. 같은 날 프로젝트 관리 8개 — 만들기 · 설정 · 보관 · 되살리기 · 지우기 · 멤버를 더함 — [§8.30](#mc-t-project-manage), 일감 #416. 2026-11-24 설명 · 댓글의 Markdown 꼴 안내 `get_markdown_guide` 를 일감 입구에 더함 — [§8.26](#mc-t-markdown-guide), 일감 #217. 같은 날 작업 시간 지우기 `delete_work_log` 를 더함 — [§8.24](#mc-t-delete-work-log), 일감 #176. 같은 날 Agent 스킬 읽기 `list_skills` · `get_skill` 을 일감 입구에 더함 — [§8.23](#mc-t-skills). 2026-11-23 일감 템플릿 도구를 더함 — [§8.18](#mc-t-templates), 같은 날 `list_workspaces` 를 두 입구에 더함 — [§8.19](#mc-t-list-workspaces), 같은 날 댓글 목록 · 고치기 · 지우기를 더함 — [§8.20](#mc-t-comments), 같은 날 에이전트 세션 · 관련 모듈 인자와 모듈 도구 `list_modules`(두 입구) · `set_module`(프로젝트 관리 입구)을 더함 — [§8.21](#mc-t-modules)). 입구는 기능으로 나눈 넷이다(2026-11-29 [ADR-031](00-key-decisions.md#adr-031) — 처음에는 둘, 2026-11-23 사용자: "다른 관리 기능과 이슈 관리 기능을 서로 구분하고 싶은 거야" · "프로젝트 생성이나 삭제 등등은 관리 기능" — [ADR-028](00-key-decisions.md#adr-028)). 2026-11-23 에 돌아가는 서버의 `tools/list` 로 14개와 필수 입력을 확인했고, 도구 설명 원문도 거기서 그대로 옮겼다. 코드는 `moai-works-api` 의 `mcp/ProjectMcpTools.java` · `mcp/IssueMcpTools.java` · `mcp/TemplateMcpTools.java` · `mcp/ModuleMcpTools.java` · `mcp/ModuleManageMcpTools.java` · `mcp/ProjectManageMcpTools.java` · `mcp/WorkspaceAdminMcpTools.java` · `mcp/WorkspaceRecordMcpTools.java` · `mcp/SkillMcpTools.java` · `mcp/MarkdownMcpTools.java` · `mcp/SystemMcpTools.java` 다.
 
 - 도구 이름은 snake_case 영어이고 바꾸지 않는다.
 - 도구를 더하거나 고치면 이 절도 같은 작업에서 고친다.
@@ -337,7 +337,7 @@ moai-wiki 에 맞춘 옛 설계에는 워크스페이스 명의로 일하는 **�
 
 | 입구 | 도구 | 용도 |
 |---|---|---|
-| `/mcp/issue` (서버 이름 `moai-works-issue`) | `list_workspaces` · `list_projects` + 일감 도구 17개 + `get_issue_template` + `list_modules` + `list_skills` · `get_skill` + `get_markdown_guide` = 24개 | 일감 찾기 · 읽기 · 만들기 · 고치기 · 지우기 · 댓글(달기 · 목록 · 고치기 · 지우기) · 작업 시간(적기 · 지우기 — 2026-11-24) · 연결 · 첨부 · 모듈 보기 · Agent 스킬 받기(2026-11-24) · 글의 꼴 안내(2026-11-24, 일감 #217) |
+| `/mcp/issue` (서버 이름 `moai-works-issue`) | `list_workspaces` · `list_projects` + 일감 도구 18개 + `get_issue_template` + `list_modules` + `list_skills` · `get_skill` + `get_markdown_guide` = 25개 | 일감 찾기 · 읽기 · 만들기 · 고치기 · 여러 개의 상태 · 유형 한 번에(2026-11-29) · 지우기 · 댓글(달기 · 목록 · 고치기 · 지우기) · 작업 시간(적기 · 지우기 — 2026-11-24) · 연결 · 첨부 · 모듈 보기 · Agent 스킬 받기(2026-11-24) · 글의 꼴 안내(2026-11-24, 일감 #217) |
 | `/mcp/admin` (서버 이름 `moai-works-admin`) | `list_workspaces` · `list_projects` + 워크스페이스 관리 24개(설정 `get_workspace` · `update_workspace`, 역할과 권한 `list_permissions` · `list_roles` · `create_role` · `update_role` · `delete_role`, 멤버 `list_members` · `set_member_roles` · `remove_member` · `leave_workspace`, 초대 `list_invitations` · `create_invitation` · `cancel_invitation`, 가입 신청 `list_join_requests` · `approve_join_request` · `reject_join_request`, 기록 `list_audit` · `list_mcp_access_log` · `list_my_mcp_access_log`, 키 `list_my_mcp_keys` · `expire_my_mcp_key` · `list_workspace_mcp_keys`, 공수 `get_effort`) = 26개 | 워크스페이스 관리 — 화면의 워크스페이스 관리와 같은 규칙(2026-11-29 [§8.31](#mc-t-admin), 일감 #417, [ADR-031](00-key-decisions.md#adr-031)). 키 발급은 없다 |
 | `/mcp/project` (서버 이름 `moai-works-project`) | `list_workspaces` · `list_projects` + 프로젝트 관리 8개(`create_project` · `update_project` · `archive_project` · `restore_project` · `delete_project` · `list_project_members` · `set_project_member_roles` · `set_project_agent`) + 일감 템플릿 관리 `list_issue_templates` · `set_issue_template` · `reset_issue_template` + 모듈 `list_modules` · `set_module` = 15개 | 프로젝트 관리 — 만들기 · 설정 · 보관 · 되살리기 · 지우기 · 멤버(2026-11-29 [§8.30](#mc-t-project-manage), [ADR-031](00-key-decisions.md#adr-031)) · 템플릿 관리([§8.18](#mc-t-templates)) · 모듈 관리([§8.21](#mc-t-modules)) |
 | `/mcp/system` (서버 이름 `moai-works-system`) | 가입 정책 `get_signup_policy` · `update_signup_policy` + 계정 `list_accounts` · `approve_account` · `reject_account` · `suspend_account` · `resume_account` · `set_team_workspace_limit` + 워크스페이스 `list_workspaces` · `suspend_workspace` · `resume_workspace` · `get_workspace_deletion_preview` · `delete_workspace` + 스킬 `list_skills` · `get_skill` · `list_skill_revisions` · `create_skill` · `update_skill` · `delete_skill` · `undelete_skill` · `restore_skill_revision` · `import_skill` + 내 키 `list_my_mcp_keys` · `expire_my_mcp_key` = 24개 | 시스템 관리 — **시스템 관리자의 키만**(다른 키는 403 `SYSTEM_ADMIN_REQUIRED`, 시스템 관리자의 키는 이 입구에서만). 2026-11-29 [§8.32](#mc-t-system), [ADR-031](00-key-decisions.md#adr-031), 일감 #418 |
@@ -357,6 +357,7 @@ moai-wiki 에 맞춘 옛 설계에는 워크스페이스 명의로 일하는 **�
 | [`get_issue`](#mc-t-get-issue) | 일감 하나(설명 · 이력 · 댓글 · 작업 시간 · `rowVersion`) | `issue.read` | 읽기 |
 | [`create_issue`](#mc-t-create-issue) | 일감 만들기 — 결과 맨 앞 `summary` · `checks` · `next`, 설명 · 이력은 `include` 로(2026-11-24, [§8.25](#mc-t-guide)) | `issue.create` | 쓰기 |
 | [`update_issue`](#mc-t-update-issue) | 일감 고치기(준 것만, 댓글을 함께 달 수 있다). `moveToProject` 로 다른 프로젝트로 옮긴다(2026-11-24) | `issue.edit`(옮기면 + 옮길 프로젝트의 `issue.create`) | 쓰기 |
+| [`update_issues`](#mc-t-update-issues) | 일감 여러 개(100건까지)의 상태 · 유형을 한 번에 — 모두 되거나 하나도 안 된다(2026-11-29, 일감 #420) | 건마다 `issue.edit` | 쓰기 |
 | [`delete_issue`](#mc-t-delete-issue) | 일감 지우기(이유 필수, 지움 표시만) | `issue.delete` | 지우기 |
 | [`add_comment`](#mc-t-add-comment) | 댓글 달기 — 결과에 `commentId` · `rowVersion` · `checks`(틀린 차트) · `next`(2026-11-24, 일감 #217) | `issue.comment` | 쓰기 |
 | [`list_comments`](#mc-t-comments) | 댓글 목록(오래된 것부터 20개씩, 지운 댓글은 글 없이) | `issue.read` | 읽기 |
@@ -2381,6 +2382,35 @@ SKILL.md 글(frontmatter 의 name · description + 본문)을 가져온다 — �
 
 코드: `mcp/SystemMcpTools.java` · `McpKeyService`(입구와 플랫폼 역할) · `AccountAdminService` · `WorkspaceAdminService` · `PlatformSettingService` · `SkillService`(`via` · 이유를 받는 겹 메서드 — 웹은 그대로) · `McpInstructions.system()` · `McpServerConfiguration.systemMcpRouter`. 시험: `SystemMcpTest` · `SystemAdminRuleTest`.
 
+<a id="mc-t-update-issues"></a>
+### 8.33 `update_issues` — 일감 여러 개의 상태 · 유형 (2026-11-29, 일감 #420)
+
+사용자: "이슈 상태변경 여러개를 한번에 할수 있게 해줘" · "유형 변경도". 웹 목록의 일괄 고치기(REST `POST /workspaces/{ws}/issues/bulk-update`)와 같은 서비스(`IssueBulkService`)다. 일감 입구에만 있다.
+
+서버가 Agent 에게 보내는 설명(원문):
+
+```text
+일감 여러 개(100건까지)의 상태 · 유형을 한 번에 같은 값으로 바꾼다 — 사용자가 여러 일감을 한꺼번에 바꾸라고 할 때만. 규칙은 건마다 update_issue 와 같다(issue.edit · 까닭이 필요한 상태는 reason · 확인완료 둘은 웹에서만 · 그 프로젝트에서 쓰는 유형 · rowVersion). 모두 되거나 하나도 안 된다 — 한 건이라도 막히면 아무것도 바꾸지 않고 BULK_UPDATE_REJECTED 와 problems[{number, code, message, rowVersion(지금 판)}] 를 돌려준다(고치거나 빼고 다시 부른다). 이력 · 감사 · 알림은 건마다 남는다. 날짜 · 처리 결과 · 작업 시간은 한 건씩(update_issue · log_work).
+결과: updated[{number · project · type · status · rowVersion}] · unchanged(이미 그 값이던 번호).
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `issues` | 예 | `[{number, rowVersion}]` — 1~100건, 같은 번호 두 번은 `DUPLICATE_ISSUE`. `rowVersion` 은 `search_issues` 줄의 값을 그대로 |
+| `status` | | 모두에 같게 할 상태 — `update_issue` 의 `status` 와 같다 |
+| `type` | | 모두에 같게 할 유형 key |
+| `reason` | | 까닭 — 건마다 이력 줄의 댓글로 남는다. 보류 · 취소 · 확인요청 · 확인요청 거둠에 필수 |
+| `workspace` | | 워크스페이스 주소 — 여럿이면 넣는다. 일감은 이 워크스페이스의 어느 프로젝트에 있어도 된다 |
+
+- `status` · `type` 가운데 하나는 있어야 한다(`NOTHING_TO_CHANGE`). 100건을 넘으면 `TOO_MANY_ISSUES`, 비면 `ISSUES_REQUIRED`.
+- **모두 되거나 하나도 안 된다**(SECURITY §8.3): 한 트랜잭션에서 건마다 그 일감의 지금 프로젝트로 판정(독자 · `issue.edit`)하고 한 건 고치기(`IssueService.update`)를 그대로 부른다. 막힌 건이 있어도 끝까지 모든 건을 본 뒤 트랜잭션째 되돌리고 400 `BULK_UPDATE_REJECTED` + `problems[{number, code, message, rowVersion}]` — `code` · `message` 는 한 건 고치기와 같다(`ISSUE_NOT_FOUND` · `PERMISSION_REQUIRED` · `CONCURRENT_UPDATE` · `STATUS_REASON_REQUIRED` · `CONFIRM_BY_MANAGER_ONLY` · `UNKNOWN_ISSUE_TYPE` …). `rowVersion` 은 읽을 수 있는 일감의 지금 판(없거나 읽을 수 없는 일감은 null — 있는지 알리지 않는다).
+- 이력 · 판 · 감사(`issue.update`, `via`) · 알림은 건마다 한 건 고치기와 똑같이 남는다. 이미 그 값이던 일감은 판이 오르지 않고 `unchanged` 에.
+- 날짜(시작일 · 완료 예정일)는 받지 않는다 — 완료일 · 종료일은 상태에 따라 한 건 고치기처럼 채우고 비운다. 처리 결과 · 작업 시간은 한 건씩.
+- 접근 기록은 호출마다 한 줄(작업 종류 `UPDATE`, 워크스페이스만 — 프로젝트 · 번호 칸은 비고 인자 요약에 번호들).
+- 결과: `{ workspace, updated[{number, project, type, status, rowVersion}], unchanged[번호] }` — 비어도 둘 다 싣는다.
+
+코드: `issue/IssueBulkService.java` · `IssueMcpTools.updateIssues` · `WorkspaceIssueController.bulkUpdate`. 시험: `IssueBulkUpdateTest`.
+
 <a id="mc-result"></a>
 ## 9. 결과 형식과 사용자 글
 
@@ -2437,7 +2467,7 @@ Agent 는 시간 초과 · 끊김 뒤 같은 호출을 다시 보낸다. 만드�
 3. 업무가 실패하면 트랜잭션째 되돌려져 기록도 없다 → 같은 키로 다시 시도할 수 있다.
 ```
 
-**동시 수정** — `update_issue` · `set_parent` 는 `rowVersion` 이 필수다(REST 와 같은 값, [일감 설계 §12](05-issue.md#is-lock)). 다르면 `CONCURRENT_UPDATE` 와 지금 `rowVersion` · `changedSince` 를 돌려준다. 한 호출은 일감 하나만 바꾼다(일괄 도구 없음).
+**동시 수정** — `update_issue` · `set_parent` 는 `rowVersion` 이 필수다(REST 와 같은 값, [일감 설계 §12](05-issue.md#is-lock)). 다르면 `CONCURRENT_UPDATE` 와 지금 `rowVersion` · `changedSince` 를 돌려준다. 한 호출은 일감 하나만 바꾼다 — 여러 일감의 상태 · 유형은 `update_issues`(건마다 `rowVersion`, [§8.33](#mc-t-update-issues)).
 
 <a id="mc-not-do"></a>
 ## 12. MCP 로 하지 않는 일
@@ -2453,7 +2483,7 @@ Agent 는 시간 초과 · 끊김 뒤 같은 호출을 다시 보낸다. 만드�
 | ~~엔드포인트 · 키 바꾸기~~ | 엔드포인트는 없다([ADR-029](00-key-decisions.md#adr-029)). 키는 위 첫 줄 | — |
 | ~~Agent 스킬 등록 · 수정 · 삭제 · 되돌리기~~ | 2026-11-29 시스템 관리 입구 `/mcp/system` 에 열었다 — 시스템 관리자의 키만(일감 #418, [§8.32](#mc-t-system) — `create_skill` · `update_skill` · `delete_skill` · `undelete_skill` · `restore_skill_revision` · `import_skill`). 스킬은 Agent 에게 들어가는 지시라 리비전 · 바뀐 점 요약 · 감사(`via: MCP`, 지우기는 이유도)가 그대로 남는다 | — |
 | ~~가입 정책 · 계정 승인 · 정지 · 워크스페이스 사용 중지 · 삭제(시스템 관리)~~ | 2026-11-29 시스템 관리 입구 `/mcp/system` 에 열었다([§8.32](#mc-t-system)) — 화면과 같은 규칙(삭제는 사용 중지한 뒤 `confirm`), 계정 정지 · 워크스페이스 삭제는 이유 필수 | — |
-| 여러 일감 한꺼번에 고치기 | 실수 한 번이 수백 건이 된다. 둘 때는 미리 모두 확인 → 모두 되거나 하나도 안 된다(SECURITY §8.3 — moai-wiki 와 같은 꼴) | (나중 후보 — 웹 일괄 편집) |
+| ~~여러 일감 한꺼번에 고치기~~ | 2026-11-29 상태 · 유형만 연다(`update_issues` — 100건까지, 모두 되거나 하나도 안 된다, [§8.33](#mc-t-update-issues) · 일감 #420). 다른 항목 · 지우기 · 옮기기는 한 건씩 | 웹 — 일감 목록에서 골라 바꾸기 |
 
 - 이 목록을 바꾸려면 [FR-MCP-005](../requirements/04-mcp.md#fr-mcp-005)를 고치고 [핵심 설계 결정](00-key-decisions.md)에 ADR 을 남긴다.
 - 도구 주석: 읽기 도구 `readOnlyHint: true`, 값을 바꾸거나 푸는 도구(`update_issue` · `update_comment` · `delete_comment` · `unlink_issues` · `set_parent`) `destructiveHint: true`, 그 밖 쓰기 `destructiveHint: false`. 모두 `openWorldHint: false`. 클라이언트가 확인 창을 띄우는 데 쓴다.

@@ -19,6 +19,8 @@ import type {
   IssueModuleOption,
   IssuePage,
   IssuePatch,
+  IssueBulkUpdateBody,
+  IssueBulkUpdateResult,
   IssueRevision,
   IssueRevisionDiff,
   IssueRevisionList,
@@ -325,6 +327,12 @@ export const issueApi = {
     http.get<{ number: number }>(`${project(slug, key)}/issue-refs/${number}`).then((r) => r.data),
   /** project 를 넣으면 그 프로젝트로 옮긴다(하위 일감도 함께) */
   update: (slug: string, number: number, patch: IssuePatch) => http.patch<IssueDetail>(issue(slug, number), patch).then((r) => r.data),
+  /**
+   * 골라 바꾸기 — 일감 여러 개(100건까지)의 상태 · 유형을 한 번에. 한 건이라도 막히면 아무것도 바꾸지 않고 400 BULK_UPDATE_REJECTED
+   * (details.problems — IssueBulkProblem[])
+   */
+  bulkUpdate: (slug: string, body: IssueBulkUpdateBody) =>
+    http.post<IssueBulkUpdateResult>(`${ws(slug)}/issues/bulk-update`, body).then((r) => r.data),
   /** 하위 일감이 있으면 서버가 거절한다(409 ISSUE_HAS_CHILDREN) */
   remove: (slug: string, number: number) => http.delete(issue(slug, number)).then(() => undefined),
   comment: (slug: string, number: number, notes: string) =>

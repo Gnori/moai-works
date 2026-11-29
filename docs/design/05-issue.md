@@ -737,6 +737,7 @@ Redmine 의 `/issues` 자리다 — 2026-11-24 사용자: "전체 워크스페�
 - `GET /workspaces/{ws}/issues` — `@WorkspaceApi(workspace.read)`. 들어가는 프로젝트는 서비스가 프로젝트마다 판정한다: 지우지도 보관하지도 않았고, 내가 독자이고 `issue.read` 가 있는 프로젝트의 **합**. 읽을 수 없는 프로젝트의 일감은 목록에도 `total` 에도 들어가지 않는다.
 - 매개변수는 [§13](#is-list) 전부 + `project`(주소 이름, 여러 번 — 그 프로젝트들만). 읽을 수 없거나 없는 `project` 는 빠진다(주소에 남은 옛 조건이 깨지지 않게 — 모두 빠지면 빈 목록). `parent` 번호도 워크스페이스 번호이고 고른 프로젝트 안의 것이어야 한다. `module` 은 고른 프로젝트들에서 그 key 의 모듈 모두 — 어느 프로젝트에도 없는 key 만 400 `UNKNOWN_MODULE`.
 - `q` 는 제목 · 설명에 든 말, 또는 `#123` · `123`(그 번호) — 번호는 워크스페이스에서 하나라 바로 그 일감이 나온다. 화면은 `#123` 꼴이면 "#123 바로 가기"를 따로 보인다(저절로 옮기지는 않는다).
+- **골라 바꾸기**(2026-11-29, 일감 #420 — 사용자: "이슈 상태변경 여러개를 한번에 할수 있게 해줘" · "유형 변경도"): 목록(워크스페이스 · 프로젝트)에서 일감을 체크해 상태나 유형을 한 번에 바꾼다 — `POST /workspaces/{ws}/issues/bulk-update` `{issues: [{number, rowVersion}], status?, type?, notes?}`(100건까지). 건마다 그 일감의 지금 프로젝트로 한 건 고치기와 같은 판정 · 규칙(독자 · `issue.edit` · 까닭이 필요한 상태는 `notes` · 확인완료는 관리자 · 그 프로젝트에서 쓰는 유형 · `rowVersion`), 이력 · 판 · 감사 · 알림도 건마다. **모두 되거나 하나도 안 된다** — 막힌 건이 있으면 400 `BULK_UPDATE_REJECTED` + `problems[{number, code, message, rowVersion}]` 이고 화면은 건마다 까닭을 보여 준다. 결과 `updated[{number, project, type, status, rowVersion, changed}]`. MCP 는 `update_issues`([MCP 설계 §8.33](06-mcp.md#mc-t-update-issues)).
 - 거르기 칸: `GET /workspaces/{ws}/issue-types`(유형) · `GET /workspaces/{ws}/agent-sessions`(읽을 수 있는 프로젝트에서 쓰인 세션) · `GET /workspaces/{ws}/issue-modules`(읽을 수 있는 프로젝트의 모듈 key, 같은 key 는 하나) — 모두 `@WorkspaceApi(workspace.read)`.
 - 색인 `ix_issue_ws_list (workspace_id, status, number DESC) WHERE deleted_at IS NULL`.
 - MCP `search_issues` 는 `project` 를 비우면 이 목록(워크스페이스는 `workspace` 인자 — 여럿이면 `WORKSPACE_REQUIRED`), `project` 에 쉼표로 여럿 주면 그 프로젝트들(읽을 수 없는 key 는 `PROJECT_NOT_FOUND`)이다.
@@ -777,7 +778,7 @@ Redmine 의 `/issues` 자리다 — 2026-11-24 사용자: "전체 워크스페�
 
 - **일감 하나(번호)** — `/moai-works-api/v1/workspaces/{workspace}/issues/{number}` 아래, **모두 `@IssueApi(코드)`**(그 일감의 지금 프로젝트로 판정 — 일감이 없거나 독자가 아니면 404 `ISSUE_NOT_FOUND`, 코드가 없으면 403). 아래 표의 `/issues/{number}…` 는 이 경로다(첨부 `…/attachments…` 도 — [§10-1](#is-attachments)).
 - **프로젝트의 일감** — `/moai-works-api/v1/workspaces/{workspace}/projects/{project}` 아래의 유형 · 템플릿 · 목록 · 쓰인 세션 · 만들기, `@ProjectApi(코드)`.
-- **워크스페이스의 일감** — `/moai-works-api/v1/workspaces/{workspace}` 아래의 `GET /issues`(목록) · `GET /issue-types` · `GET /agent-sessions` · `GET /issue-modules` · `GET /projects/{projectKey}/issue-refs/{number}`(옛 링크 → `{number}`), `@WorkspaceApi(workspace.read)`([§13.1](#is-ws-list) · [§4](#is-number)).
+- **워크스페이스의 일감** — `/moai-works-api/v1/workspaces/{workspace}` 아래의 `GET /issues`(목록) · `POST /issues/bulk-update`(골라 바꾸기 — 건마다 일감의 프로젝트로 판정) · `GET /issue-types` · `GET /agent-sessions` · `GET /issue-modules` · `GET /projects/{projectKey}/issue-refs/{number}`(옛 링크 → `{number}`), `@WorkspaceApi(workspace.read)`([§13.1](#is-ws-list) · [§4](#is-number)).
 
 | 일 | 메서드 · 경로 | 접근 어노테이션 | 응답 |
 |---|---|---|---|

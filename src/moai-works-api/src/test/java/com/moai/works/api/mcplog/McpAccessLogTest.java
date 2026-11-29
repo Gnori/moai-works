@@ -704,6 +704,7 @@ class McpAccessLogTest {
     expected.put("log_work", McpOperation.CREATE);
     expected.put("request_attachment_upload", McpOperation.CREATE);
     expected.put("update_issue", McpOperation.UPDATE);
+    expected.put("update_issues", McpOperation.UPDATE);
     expected.put("update_comment", McpOperation.UPDATE);
     expected.put("set_issue_template", McpOperation.UPDATE);
     expected.put("delete_issue", McpOperation.DELETE);

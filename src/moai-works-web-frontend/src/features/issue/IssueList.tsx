@@ -3,6 +3,7 @@ import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded';
 import FilterAltOffRounded from '@mui/icons-material/FilterAltOffRounded';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 import TaskAltRounded from '@mui/icons-material/TaskAltRounded';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -52,6 +53,7 @@ import {
   writeIssueFilters,
   type IssueFilters,
 } from './issue-filters';
+import { IssueBulkBar } from './IssueBulkBar';
 import { IssuePriorityChip } from './IssuePriorityChip';
 import { IssueStatusChip } from './IssueStatusChip';
 import { IssueTags } from './IssueTags';
@@ -62,7 +64,11 @@ import { useAgentSessionsQuery, useIssueListQuery, useIssueTypesQuery, useWorksp
  * project 를 주면 그 프로젝트의 목록, 주지 않으면 워크스페이스의 목록(내가 읽을 수 있는 프로젝트 모두 — Redmine 의 /issues, 2026-11-24)이다.
  * 워크스페이스 목록에는 프로젝트 칸과 프로젝트 거르기(여럿)가 더 있다. 찾는 글이 번호 하나(#123)면 그 일감으로 바로 가는 링크를 보인다.
  * 넓은 화면은 표(머리를 눌러 정렬), 좁은 화면(390px)은 카드 목록으로 그린다. 페이지 전체가 가로로 밀리지 않는다.
+ * 줄마다 체크 칸으로 골라 상태 · 유형을 한 번에 바꾼다(2026-11-29, 일감 #420 — 고르기는 이 쪽 안에서만, 조건 · 쪽을 바꾸면 풀린다).
  */
+/** 고른 것 없음 */
+const EMPTY_PICK: ReadonlySet<number> = new Set();
+
 export function IssueList({ slug, project }: { slug: string; project?: ProjectDetail }) {
   const { t } = useTranslation('issue');
   const me = useMe();
@@ -74,6 +80,25 @@ export function IssueList({ slug, project }: { slug: string; project?: ProjectDe
   const query = useIssueListQuery(slug, project?.key ?? null, request);
   const canCreate = project?.myActions.includes('createIssue') ?? false;
   const jumpNumber = issueNumberQuery(filters.q);
+  // 고른 일감 번호 — 이 쪽의 줄에서만. 조건 · 쪽이 바뀌면 풀린다(고를 때의 목록 열쇠가 다르면 없는 것으로 본다).
+  // 보낼 판(rowVersion)은 늘 지금 목록의 줄에서 읽는다(다시 읽으면 새 판)
+  const scope = JSON.stringify([slug, project?.key ?? null, request]);
+  const [pickedState, setPickedState] = useState<{ scope: string; numbers: ReadonlySet<number> }>(() => ({ scope, numbers: new Set() }));
+  const picked = pickedState.scope === scope ? pickedState.numbers : EMPTY_PICK;
+  const setPicked = (next: (current: ReadonlySet<number>) => ReadonlySet<number>) =>
+    setPickedState((state) => ({ scope, numbers: next(state.scope === scope ? state.numbers : EMPTY_PICK) }));
+  const [bulkNotice, setBulkNotice] = useState<number | null>(null);
+  const selected = (query.data?.items ?? []).filter((item) => picked.has(item.number));
+  const toggle = (number: number) =>
+    setPicked((current) => {
+      const next = new Set(current);
+      if (!next.delete(number)) {
+        next.add(number);
+      }
+      return next;
+    });
+  const toggleAll = (numbers: number[], on: boolean) => setPicked(() => (on ? new Set(numbers) : EMPTY_PICK));
+  const clearPicked = () => setPicked(() => EMPTY_PICK);
 
   /** 조건을 바꾼다 — 조건이 바뀌면 첫 쪽으로 간다(쪽만 바꿀 때는 page 를 함께 넘긴다) */
   const update = useCallback(
@@ -123,11 +148,14 @@ export function IssueList({ slug, project }: { slug: string; project?: ProjectDe
         slug={slug}
         showProject={workspaceScope}
         items={data.items}
+        picked={picked}
+        onToggle={toggle}
+        onToggleAll={toggleAll}
         sort={filters.sort}
         onSort={(key) => update({ sort: toggleIssueSort(filters.sort, key), page: filters.page })}
       />
     ) : (
-      <IssueCards slug={slug} showProject={workspaceScope} items={data.items} />
+      <IssueCards slug={slug} showProject={workspaceScope} items={data.items} picked={picked} onToggle={toggle} />
     );
   }
 
@@ -152,6 +180,23 @@ export function IssueList({ slug, project }: { slug: string; project?: ProjectDe
             {t('list.jumpToHelp')}
           </Typography>
         </Stack>
+      )}
+      {bulkNotice !== null && (
+        <Alert severity="success" role="status" onClose={() => setBulkNotice(null)} sx={{ borderRadius: 0 }}>
+          {t('bulk.done', { count: bulkNotice })}
+        </Alert>
+      )}
+      {selected.length > 0 && (
+        <IssueBulkBar
+          slug={slug}
+          projectKey={project?.key ?? null}
+          selected={selected}
+          onClear={clearPicked}
+          onDone={(count) => {
+            clearPicked();
+            setBulkNotice(count);
+          }}
+        />
       )}
       {body}
       {data && data.total > 0 && (
@@ -481,10 +526,13 @@ function FilterBar({ slug, projectKey, filters, onChange, onClear }: {
 }
 
 /** 넓은 화면의 표 — 덜 중요한 열은 좁으면 숨긴다. 첫 열(번호 · 제목)이 이름 노릇을 한다. 워크스페이스 목록은 프로젝트 열을 더한다 */
-function IssueTable({ slug, showProject, items, sort, onSort }: {
+function IssueTable({ slug, showProject, items, picked, onToggle, onToggleAll, sort, onSort }: {
   slug: string;
   showProject: boolean;
   items: IssueSummary[];
+  picked: ReadonlySet<number>;
+  onToggle: (number: number) => void;
+  onToggleAll: (numbers: number[], on: boolean) => void;
   sort: IssueFilters['sort'];
   onSort: (key: IssueSortKey) => void;
 }) {
@@ -506,6 +554,15 @@ function IssueTable({ slug, showProject, items, sort, onSort }: {
       <Table size="small">
         <TableHead>
           <TableRow>
+            <TableCell padding="checkbox">
+              <Checkbox
+                size="small"
+                checked={items.length > 0 && items.every((item) => picked.has(item.number))}
+                indeterminate={items.some((item) => picked.has(item.number)) && !items.every((item) => picked.has(item.number))}
+                onChange={(event) => onToggleAll(items.map((item) => item.number), event.target.checked)}
+                slotProps={{ input: { 'aria-label': t('bulk.pickAll') } }}
+              />
+            </TableCell>
             {sortable('number', t('fields.number'), { width: 72 })}
             <TableCell>{t('fields.title')}</TableCell>
             {showProject && <TableCell sx={{ whiteSpace: 'nowrap' }}>{t('fields.project')}</TableCell>}
@@ -523,7 +580,15 @@ function IssueTable({ slug, showProject, items, sort, onSort }: {
           {items.map((item) => {
             const to = issuePath(slug, item.number);
             return (
-              <TableRow key={item.number} hover>
+              <TableRow key={item.number} hover selected={picked.has(item.number)}>
+                <TableCell padding="checkbox">
+                  <Checkbox
+                    size="small"
+                    checked={picked.has(item.number)}
+                    onChange={() => onToggle(item.number)}
+                    slotProps={{ input: { 'aria-label': t('bulk.pick', { number: item.number }) } }}
+                  />
+                </TableCell>
                 <TableCell sx={{ fontFamily: 'monospace', color: 'text.secondary', whiteSpace: 'nowrap' }}>
                   <Link component={RouterLink} to={to} underline="hover" color="inherit">
                     #{item.number}
@@ -594,8 +659,17 @@ function DateCell({ value, sx, note }: { value: string | null; sx?: object; note
   );
 }
 
-/** 좁은 화면(390px)의 카드 목록 — 줄 전체가 그 일감으로 가는 링크다. 워크스페이스 목록은 번호 줄에 프로젝트 이름을 적는다 */
-function IssueCards({ slug, showProject, items }: { slug: string; showProject: boolean; items: IssueSummary[] }) {
+/**
+ * 좁은 화면(390px)의 카드 목록 — 줄 전체가 그 일감으로 가는 링크다. 워크스페이스 목록은 번호 줄에 프로젝트 이름을 적는다.
+ * 고르기 체크 칸은 링크 밖 왼쪽에 둔다(누르면 일감으로 가지 않는다)
+ */
+function IssueCards({ slug, showProject, items, picked, onToggle }: {
+  slug: string;
+  showProject: boolean;
+  items: IssueSummary[];
+  picked: ReadonlySet<number>;
+  onToggle: (number: number) => void;
+}) {
   const { t } = useTranslation('issue');
   const typeName = useIssueTypeName();
   return (
@@ -603,12 +677,21 @@ function IssueCards({ slug, showProject, items }: { slug: string; showProject: b
       {items.map((item, index) => {
         const assignee = personName(item.assignee);
         return (
-          <ListItemButton
+          <Box
             key={item.number}
+            sx={{ display: 'flex', alignItems: 'flex-start', borderBottom: index < items.length - 1 ? 1 : 0, borderColor: 'divider', bgcolor: picked.has(item.number) ? 'action.selected' : undefined }}
+          >
+          <Checkbox
+            size="small"
+            checked={picked.has(item.number)}
+            onChange={() => onToggle(item.number)}
+            sx={{ mt: 1, ml: 0.5 }}
+            slotProps={{ input: { 'aria-label': t('bulk.pick', { number: item.number }) } }}
+          />
+          <ListItemButton
             component={RouterLink}
             to={issuePath(slug, item.number)}
-            divider={index < items.length - 1}
-            sx={{ display: 'block', py: 1.5, px: 2 }}
+            sx={{ display: 'block', py: 1.5, pl: 0.5, pr: 2, minWidth: 0 }}
           >
             <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', mb: 0.5 }}>
               <Typography variant="caption" sx={{ fontFamily: 'monospace', color: 'text.secondary' }}>
@@ -645,6 +728,7 @@ function IssueCards({ slug, showProject, items }: { slug: string; showProject: b
             </Stack>
             <IssueTags agentSession={item.agentSession} modules={item.modules} />
           </ListItemButton>
+          </Box>
         );
       })}
     </List>

@@ -5,12 +5,15 @@ import java.util.List;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.moai.works.api.config.EndPointPaths;
 import com.moai.works.api.security.access.WorkspaceApi;
+import com.moai.works.api.security.access.CurrentUser;
 import com.moai.works.api.security.access.WorkspaceContext;
 import com.moai.works.api.workspace.Permission;
 
@@ -24,9 +27,30 @@ import com.moai.works.api.workspace.Permission;
 public class WorkspaceIssueController {
 
   private final IssueService issues;
+  private final IssueBulkService bulk;
 
-  public WorkspaceIssueController(IssueService issues) {
+  public WorkspaceIssueController(IssueService issues, IssueBulkService bulk) {
     this.issues = issues;
+    this.bulk = bulk;
+  }
+
+  /** 일괄 고치기 본문 — issues[{number, rowVersion}] 와 모두에 같게 할 status · type · notes(까닭 — 건마다 이력 댓글) */
+  public record BulkUpdateRequest(List<IssueBulkService.Item> issues, String status, String type, String notes) {
+  }
+
+  /** 일괄 고치기 결과 — 고친 일감(이미 그 값이던 것은 changed false) */
+  public record BulkUpdateResponse(List<IssueBulkService.Updated> updated) {
+  }
+
+  /**
+   * 일감 여러 개의 상태 · 유형을 한 번에(일감 #420) — 멤버면 부를 수 있고, 건마다 그 일감의 지금 프로젝트로 판정한다(독자 ∧ issue.edit — 한 건
+   * 고치기와 같다). 모두 되거나 하나도 안 된다: 막힌 건이 있으면 400 BULK_UPDATE_REJECTED + problems. 한 번에 100건까지.
+   */
+  @PostMapping("/issues/bulk-update")
+  @WorkspaceApi(Permission.WORKSPACE_READ)
+  public BulkUpdateResponse bulkUpdate(WorkspaceContext ctx, CurrentUser user, @RequestBody BulkUpdateRequest body) {
+    return new BulkUpdateResponse(bulk.update(ctx, body.issues(),
+        new IssueBulkService.Change(body.status(), body.type(), body.notes()), user.actor(), IssueJournal.Via.WEB));
   }
 
   /**

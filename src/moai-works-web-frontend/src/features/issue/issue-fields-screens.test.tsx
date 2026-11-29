@@ -84,6 +84,7 @@ function project(permissions: PermissionCode[]): ProjectDetail {
 function summary(number: number, over: Partial<IssueSummary> = {}): IssueSummary {
   return {
     number,
+    rowVersion: 1,
     project: { key: 'web', name: '웹' },
     type: 'feature',
     title: `일감 ${number}`,

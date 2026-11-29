@@ -40,6 +40,7 @@ vi.mock('@/shared/api/endpoints', async (importOriginal) => {
       workspaceAgentSessions: vi.fn(),
       workspaceModules: vi.fn(),
       list: vi.fn(),
+      bulkUpdate: vi.fn(),
     },
     issueTemplateApi: { ...actual.issueTemplateApi, project: vi.fn() },
     projectApi: { ...actual.projectApi, detail: vi.fn(), list: vi.fn(), modules: vi.fn() },
@@ -119,6 +120,7 @@ const issue: IssueDetail = {
 function summary(number: number, project: { key: string; name: string }): IssueSummary {
   return {
     number,
+    rowVersion: 1,
     project,
     type: 'bug',
     title: `일감 ${number}`,
@@ -554,5 +556,103 @@ describe('수정 화면의 상태 칸 — 관리자 확인 (일감 #272)', () =>
     expect(await screen.findByRole('textbox', { name: /바꾼 이유 \(선택\)/ })).not.toBeRequired();
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(issueApi.update).toHaveBeenCalledWith('a', 57, { rowVersion: 2, status: 'CONFIRMED' }));
+  });
+});
+
+describe('골라 바꾸기 (일감 #420)', () => {
+  beforeEach(() => {
+    vi.mocked(issueApi.workspaceList).mockResolvedValue({
+      items: [
+        { ...summary(57, { key: 'moai-works', name: '모아이 웍스' }), rowVersion: 4 },
+        { ...summary(12, { key: 'moai-wiki', name: '모아이 위키' }), rowVersion: 9 },
+        summary(8, { key: 'moai-wiki', name: '모아이 위키' }),
+      ],
+      total: 3,
+      page: 0,
+      size: 50,
+      totalPages: 1,
+      hasNext: false,
+    });
+  });
+
+  function renderList() {
+    render(
+      <Shell path="/w/a/issues">
+        <Routes>
+          <Route path="/w/:slug/issues" element={<IssueList slug="a" />} />
+        </Routes>
+      </Shell>,
+    );
+  }
+
+  it('고른 일감의 상태를 한 번에 바꾼다 — 줄의 판을 그대로 보내고, 까닭이 필요한 상태는 까닭을 받는다', async () => {
+    vi.mocked(issueApi.bulkUpdate).mockResolvedValue({
+      updated: [
+        { number: 57, project: 'moai-works', type: 'bug', status: 'ON_HOLD', rowVersion: 5, changed: true },
+        { number: 12, project: 'moai-wiki', type: 'bug', status: 'ON_HOLD', rowVersion: 10, changed: true },
+      ],
+    });
+    renderList();
+    fireEvent.click(await screen.findByRole('checkbox', { name: '#57 고르기' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: '#12 고르기' }));
+    const bar = screen.getByRole('region', { name: '고른 일감 바꾸기' });
+    expect(within(bar).getByText('2건 고름')).toBeInTheDocument();
+    fireEvent.click(within(bar).getByRole('button', { name: '상태 바꾸기' }));
+    const dialog = await screen.findByRole('dialog', { name: '일감 2건의 상태 바꾸기' });
+    fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: /바꿀 상태/ }));
+    fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: '보류' }));
+    // 보류는 까닭이 있어야 한다 — 비우고 보내면 칸에 알리고 보내지 않는다
+    fireEvent.click(within(dialog).getByRole('button', { name: '2건 바꾸기' }));
+    expect(await within(dialog).findByText('까닭을 적으십시오.')).toBeInTheDocument();
+    expect(issueApi.bulkUpdate).not.toHaveBeenCalled();
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /까닭/ }), { target: { value: '결정 기다림' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '2건 바꾸기' }));
+    await waitFor(() =>
+      expect(issueApi.bulkUpdate).toHaveBeenCalledWith('a', {
+        issues: [
+          { number: 57, rowVersion: 4 },
+          { number: 12, rowVersion: 9 },
+        ],
+        status: 'ON_HOLD',
+        notes: '결정 기다림',
+      }),
+    );
+    expect(await screen.findByText('일감 2건을 바꿨습니다.')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '고른 일감 바꾸기' })).not.toBeInTheDocument();
+  });
+
+  it('한 건이라도 막히면 아무것도 바뀌지 않았다고 알리고 그 일감 줄에 까닭을 보인다', async () => {
+    vi.mocked(issueApi.bulkUpdate).mockRejectedValue(
+      new ApiError(400, 'BULK_UPDATE_REJECTED', '1건을 고칠 수 없어 아무것도 바꾸지 않았습니다', [], {
+        problems: [{ number: 8, code: 'PERMISSION_REQUIRED', message: '권한 issue.edit 이(가) 필요합니다(프로젝트 moai-wiki).', rowVersion: null }],
+      }),
+    );
+    renderList();
+    fireEvent.click(await screen.findByRole('checkbox', { name: '#57 고르기' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: '#8 고르기' }));
+    fireEvent.click(screen.getByRole('button', { name: '유형 바꾸기' }));
+    const dialog = await screen.findByRole('dialog', { name: '일감 2건의 유형 바꾸기' });
+    fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: /바꿀 유형/ }));
+    fireEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: '버그' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: '2건 바꾸기' }));
+    await waitFor(() =>
+      expect(issueApi.bulkUpdate).toHaveBeenCalledWith('a', {
+        issues: [
+          { number: 57, rowVersion: 4 },
+          { number: 8, rowVersion: 1 },
+        ],
+        type: 'bug',
+      }),
+    );
+    expect(await within(dialog).findByText(/2건 가운데 1건을 바꿀 수 없어 아무것도 바꾸지 않았습니다/)).toBeInTheDocument();
+    expect(within(dialog).getByText('권한 issue.edit 이(가) 필요합니다(프로젝트 moai-wiki).')).toBeInTheDocument();
+  });
+
+  it('고르기 풀기로 고른 것을 모두 푼다', async () => {
+    renderList();
+    fireEvent.click(await screen.findByRole('checkbox', { name: '#57 고르기' }));
+    expect(screen.getByRole('region', { name: '고른 일감 바꾸기' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '고르기 풀기' }));
+    expect(screen.queryByRole('region', { name: '고른 일감 바꾸기' })).not.toBeInTheDocument();
   });
 });

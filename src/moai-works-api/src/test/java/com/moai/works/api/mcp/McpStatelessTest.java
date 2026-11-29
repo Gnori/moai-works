@@ -137,7 +137,7 @@ class McpStatelessTest {
     assertThat(list.getResponse().getContentType()).startsWith(MediaType.APPLICATION_JSON_VALUE);
     assertThat(list.getResponse().getHeader("Mcp-Session-Id")).isNull();
     List<String> tools = read(body(list), "$.result.tools[*].name");
-    assertThat(tools).hasSize(24).contains("search_issues", "create_issue", "get_markdown_guide");
+    assertThat(tools).hasSize(25).contains("search_issues", "create_issue", "get_markdown_guide", "update_issues");
 
     MvcResult call = send(McpTestClient.ISSUE, k.token(), rpc(8, "tools/call", Map.of("name", "list_projects",
         "arguments", Map.of())), agent, stale, "2025-06-18");

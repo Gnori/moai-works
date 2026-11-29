@@ -29,6 +29,7 @@ import com.moai.works.api.issue.DescriptionEdit;
 import com.moai.works.api.issue.Issue;
 import com.moai.works.api.issue.IssueJournal;
 import com.moai.works.api.issue.IssueLink;
+import com.moai.works.api.issue.IssueBulkService;
 import com.moai.works.api.issue.IssueService;
 import com.moai.works.api.issue.IssueViews;
 import com.moai.works.api.mcpkey.McpKeyPrincipal;
@@ -136,12 +137,14 @@ public class IssueMcpTools {
   private final com.moai.works.api.issue.IssueTemplateService templates;
   private final Clock clock;
   private final IssueGuide guide;
+  private final IssueBulkService bulk;
 
-  public IssueMcpTools(McpScope scope, com.moai.works.api.issue.IssueTemplateService templates,
+  public IssueMcpTools(McpScope scope, IssueBulkService bulk, com.moai.works.api.issue.IssueTemplateService templates,
       WorkspaceRepositories.Members members, IssueService issues, UserProfileRepository users, JsonMapper json, com.moai.works.api.issue.AttachmentService attachments,
       com.moai.works.api.issue.AttachmentTicketService tickets, com.moai.works.api.config.MoaiWorksProperties properties,
       Clock clock, IssueGuide guide) {
     this.scope = scope;
+    this.bulk = bulk;
     this.clock = clock;
     this.guide = guide;
     this.templates = templates;
@@ -462,6 +465,61 @@ public class IssueMcpTools {
   public record MoveItem(
       @JsonProperty(required = true) @JsonPropertyDescription("넘길 체크하지 않은 줄의 글(checkItems 와 같은 맞추기) — \"all\" 이면 남은 줄 모두") String item,
       @JsonProperty(required = true) @JsonPropertyDescription("넘겨받을 일감 번호(같은 워크스페이스)") Integer to) {
+  }
+
+  /**
+   * update_issues 의 일감 하나 — 번호와 읽을 때 받은 rowVersion(일감 #420).
+   *
+   * @param number     일감 번호
+   * @param rowVersion search_issues · get_issue 의 rowVersion
+   */
+  public record BulkIssue(
+      @JsonProperty(required = true) @JsonPropertyDescription("일감 번호") Integer number,
+      @JsonProperty(required = true) @JsonPropertyDescription("읽을 때 받은 rowVersion(search_issues 줄 · get_issue summary)") Integer rowVersion) {
+  }
+
+  @Tool(name = "update_issues", description = "일감 여러 개(" + IssueBulkService.MAX_ISSUES + "건까지)의 상태 · 유형을 한 번에 같은 값으로 "
+      + "바꾼다 — 사용자가 여러 일감을 한꺼번에 바꾸라고 할 때만. 규칙은 건마다 update_issue 와 같다(issue.edit · 까닭이 필요한 상태는 reason · "
+      + "확인완료 둘은 웹에서만 · 그 프로젝트에서 쓰는 유형 · rowVersion). 모두 되거나 하나도 안 된다 — 한 건이라도 막히면 아무것도 바꾸지 않고 "
+      + "BULK_UPDATE_REJECTED 와 problems[{number, code, message, rowVersion(지금 판)}] 를 돌려준다(고치거나 빼고 다시 부른다). "
+      + "이력 · 감사 · 알림은 건마다 남는다. 날짜 · 처리 결과 · 작업 시간은 한 건씩(update_issue · log_work).\n"
+      + "결과: updated[{number · project · type · status · rowVersion}] · unchanged(이미 그 값이던 번호).")
+  public Map<String, Object> updateIssues(
+      @ToolParam(required = false, description = McpScope.WORKSPACE_PARAM) String workspace,
+      @ToolParam(description = "고칠 일감 — [{number, rowVersion}]") List<BulkIssue> issues,
+      @ToolParam(required = false, description = "모두에 같게 할 상태 — update_issue 의 status 와 같다") String status,
+      @ToolParam(required = false, description = "모두에 같게 할 유형 key(list_issue_types)") String type,
+      @ToolParam(required = false, description = "까닭 — 건마다 이력 줄의 댓글로 남는다. ON_HOLD · CANCELLED · REQUIREMENT_REVIEW · REVIEW "
+          + "와 확인요청을 거둘 때 필수") String reason,
+      ToolContext toolContext) {
+    return run(() -> {
+      McpKeyPrincipal p = principal(toolContext);
+      WorkspaceContext ws = scope.workspace(toolContext, workspace);
+      List<IssueBulkService.Item> items = issues == null ? List.of()
+          : issues.stream().map(i -> i == null ? null : new IssueBulkService.Item(i.number(), i.rowVersion())).toList();
+      List<IssueBulkService.Updated> done = bulk.update(ws, items, new IssueBulkService.Change(status, type, reason), actor(p),
+          IssueJournal.Via.MCP);
+      List<Map<String, Object>> updated = new ArrayList<>();
+      List<Integer> unchanged = new ArrayList<>();
+      for (IssueBulkService.Updated u : done) {
+        if (!u.changed()) {
+          unchanged.add(u.number());
+          continue;
+        }
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("number", u.number());
+        row.put("project", u.project());
+        row.put("type", u.type());
+        row.put("status", u.status().name());
+        row.put("rowVersion", u.rowVersion());
+        updated.add(row);
+      }
+      Map<String, Object> out = new LinkedHashMap<>();
+      out.put("workspace", ws.workspace().getSlug());
+      out.put("updated", updated);
+      out.put("unchanged", unchanged);
+      return out;
+    });
   }
 
   @Tool(name = "add_comment", description = "일감에 댓글을 단다 — 진행 메모 · 확인 결과. 관리자 · 담당자 · 앞서 댓글을 단 사람에게 알림이 간다.\n"
