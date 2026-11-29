@@ -16,3 +16,6 @@ infra/tls/certs/
 .classpath
 .project
 .settings/
+
+# 에이전트가 따로 일할 때 만드는 임시 작업 폴더(git worktree)
+.claude/worktrees/
