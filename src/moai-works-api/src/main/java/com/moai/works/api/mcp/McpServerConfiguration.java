@@ -96,6 +96,15 @@ public class McpServerConfiguration implements DisposableBean {
         templates, modules, moduleAdmin);
   }
 
+  /**
+   * 워크스페이스 관리 입구 {@code /mcp/admin}(2026-11-29 ADR-031, 일감 #417) — 화면의 워크스페이스 관리. 도구는 같은 서비스 · 같은 권한을
+   * 부르고, 워크스페이스는 {@link McpScope} 가 키 주인의 지금 멤버십으로 정한다.
+   */
+  @Bean
+  public RouterFunction<ServerResponse> adminMcpRouter(MoaiWorksProperties properties, ProjectMcpTools projects) {
+    return server("moai-works-admin", properties.mcp().adminEndpoint(), instructions::admin, projects);
+  }
+
   private RouterFunction<ServerResponse> server(String name, String endpoint, Supplier<String> guide,
       Object... toolObjects) {
     // 처리기 감싸기(안에서 밖으로): JSON-RPC 오류 꼴 → initialize 결과의 안내를 이 연결의 것으로 → 연결 시작을 접근 기록에

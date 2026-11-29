@@ -54,11 +54,13 @@ public record MoaiWorksProperties(Keycloak keycloak, Mcp mcp, Security security,
 
   /**
    * @param issueEndpoint   일감 MCP 입구 (바깥 AI Agent — 일감 찾기 · 읽기 · 만들기 · 고치기 · 댓글 · 작업 시간 · 첨부)
-   * @param projectEndpoint 프로젝트 관리 MCP 입구 (프로젝트 만들기 · 지우기 같은 관리 기능 자리. 키는 두 입구 모두에 쓴다)
+   * @param projectEndpoint 프로젝트 관리 MCP 입구 (프로젝트 만들기 · 설정 · 보관 · 지우기 · 멤버 · 모듈 · 템플릿)
+   * @param adminEndpoint   워크스페이스 관리 MCP 입구 (설정 · 역할과 권한 · 멤버 · 초대 · 가입 신청 · MCP 키 · 감사 · 접근 기록 · 공수)
+   * @param systemEndpoint  시스템 관리 MCP 입구 (시스템 관리자의 키만). 키 하나로 모든 입구에 붙는다(ADR-028 · ADR-031)
    * @param keyDefaultDays  MCP 키 기본 유효 기간(일)
    * @param keyMaxDays      MCP 키 최대 유효 기간(일)
    */
-  public record Mcp(String issueEndpoint, String projectEndpoint, int keyDefaultDays, int keyMaxDays, String publicBaseUrl) {
+  public record Mcp(String issueEndpoint, String projectEndpoint, String adminEndpoint, String systemEndpoint, int keyDefaultDays, int keyMaxDays, String publicBaseUrl) {
 
     /** 바깥 클라이언트가 붙는 web-backend 주소(첨부 티켓의 올리기 · 받기 주소를 만든다). 비면 https://localhost:11002 */
     public String baseUrl() {
@@ -78,6 +80,12 @@ public record MoaiWorksProperties(Keycloak keycloak, Mcp mcp, Security security,
       }
       if (matches(path, projectEndpoint)) {
         return McpEndpoint.PROJECT;
+      }
+      if (matches(path, adminEndpoint)) {
+        return McpEndpoint.ADMIN;
+      }
+      if (matches(path, systemEndpoint)) {
+        return McpEndpoint.SYSTEM;
       }
       return null;
     }

@@ -111,9 +111,12 @@ moai-works:
     # 정리 작업을 돌리는 때(cron, Asia/Seoul) — 기본 매일 03:30
     purge-cron: ${MOAI_WORKS_ATTACHMENT_PURGE_CRON:0 30 3 * * *}
   mcp:
-    # 바깥 AI Agent 가 붙는 입구 — 기능으로 나눈다(일감 · 프로젝트 관리). 키 하나로 두 입구 모두 붙는다(MCP 설계 §8)
+    # 바깥 AI Agent 가 붙는 입구 — 기능으로 나눈다(일감 · 프로젝트 관리 · 워크스페이스 관리 · 시스템 관리). 키 하나로 모든 입구에
+    # 붙는다(MCP 설계 §8, ADR-031)
     issue-endpoint: /mcp/issue
     project-endpoint: /mcp/project
+    admin-endpoint: /mcp/admin
+    system-endpoint: /mcp/system
     # 바깥 클라이언트가 붙는 web-backend 주소 — 첨부 티켓의 올리기 · 받기 주소(/mcp/files/…)를 만든다
     public-base-url: ${MOAI_WORKS_PUBLIC_BASE_URL:https://localhost:11002}
     key-default-days: 90

@@ -61,7 +61,8 @@ public class McpKeyAuthenticationFilter extends OncePerRequestFilter {
     if (!mcp.isEntry(request.getRequestURI())) {
       reject(info, 404, "MCP_ENDPOINT_NOT_FOUND");
       JsonErrors.write(response, 404, "MCP_ENDPOINT_NOT_FOUND",
-          "없는 MCP 입구입니다. 일감은 /mcp/issue, 프로젝트 관리는 /mcp/project 로 붙으십시오(같은 키).");
+          "없는 MCP 입구입니다. 일감은 /mcp/issue, 프로젝트 관리는 /mcp/project, 워크스페이스 관리는 /mcp/admin, "
+              + "시스템 관리는 /mcp/system 으로 붙으십시오(같은 키).");
       return;
     }
     String token = BearerTokens.read(request);

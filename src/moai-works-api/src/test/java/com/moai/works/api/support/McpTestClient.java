@@ -26,6 +26,8 @@ public final class McpTestClient {
   private final MockMvc mvc;
   public static final String ISSUE = "/mcp/issue";
   public static final String PROJECT = "/mcp/project";
+  public static final String ADMIN = "/mcp/admin";
+  public static final String SYSTEM = "/mcp/system";
 
   private final String token;
   private final String path;
