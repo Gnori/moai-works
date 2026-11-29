@@ -318,7 +318,7 @@ moai-wiki 에 맞춘 옛 설계에는 워크스페이스 명의로 일하는 **�
 
 > 사용자: "MCP 가장 먼저 필요한 건 자기가 볼 수 있는 프로젝트 목록, 아이템 검색, 아이템 관련 CRUD 등등" · "덧글, 첨부파일 포함" · "아이템 검색 기능도 아주 탄탄하게 … 다음 페이지가 있는지".
 
-지금 서버가 내놓는 도구는 일감 입구 24개 · 프로젝트 관리 입구 15개다(2026-11-29 프로젝트 관리 8개 — 만들기 · 설정 · 보관 · 되살리기 · 지우기 · 멤버를 더함 — [§8.30](#mc-t-project-manage), 일감 #416. 2026-11-24 설명 · 댓글의 Markdown 꼴 안내 `get_markdown_guide` 를 일감 입구에 더함 — [§8.26](#mc-t-markdown-guide), 일감 #217. 같은 날 작업 시간 지우기 `delete_work_log` 를 더함 — [§8.24](#mc-t-delete-work-log), 일감 #176. 같은 날 Agent 스킬 읽기 `list_skills` · `get_skill` 을 일감 입구에 더함 — [§8.23](#mc-t-skills). 2026-11-23 일감 템플릿 도구를 더함 — [§8.18](#mc-t-templates), 같은 날 `list_workspaces` 를 두 입구에 더함 — [§8.19](#mc-t-list-workspaces), 같은 날 댓글 목록 · 고치기 · 지우기를 더함 — [§8.20](#mc-t-comments), 같은 날 에이전트 세션 · 관련 모듈 인자와 모듈 도구 `list_modules`(두 입구) · `set_module`(프로젝트 관리 입구)을 더함 — [§8.21](#mc-t-modules)). 입구는 기능으로 나눈 둘이다(2026-11-23 사용자: "다른 관리 기능과 이슈 관리 기능을 서로 구분하고 싶은 거야" · "프로젝트 생성이나 삭제 등등은 관리 기능" — [ADR-028](00-key-decisions.md#adr-028)). 2026-11-23 에 돌아가는 서버의 `tools/list` 로 14개와 필수 입력을 확인했고, 도구 설명 원문도 거기서 그대로 옮겼다. 코드는 `moai-works-api` 의 `mcp/ProjectMcpTools.java` · `mcp/IssueMcpTools.java` · `mcp/TemplateMcpTools.java` · `mcp/ModuleMcpTools.java` · `mcp/ModuleManageMcpTools.java` · `mcp/ProjectManageMcpTools.java` · `mcp/SkillMcpTools.java` · `mcp/MarkdownMcpTools.java` 다.
+지금 서버가 내놓는 도구는 일감 입구 24개 · 프로젝트 관리 입구 15개 · 워크스페이스 관리 입구 26개다(2026-11-29 워크스페이스 관리 24개 — 설정 · 역할과 권한 · 멤버 · 초대 · 가입 신청 · 감사 · 접근 기록 · 키 · 공수 — [§8.31](#mc-t-admin), 일감 #417. 같은 날 프로젝트 관리 8개 — 만들기 · 설정 · 보관 · 되살리기 · 지우기 · 멤버를 더함 — [§8.30](#mc-t-project-manage), 일감 #416. 2026-11-24 설명 · 댓글의 Markdown 꼴 안내 `get_markdown_guide` 를 일감 입구에 더함 — [§8.26](#mc-t-markdown-guide), 일감 #217. 같은 날 작업 시간 지우기 `delete_work_log` 를 더함 — [§8.24](#mc-t-delete-work-log), 일감 #176. 같은 날 Agent 스킬 읽기 `list_skills` · `get_skill` 을 일감 입구에 더함 — [§8.23](#mc-t-skills). 2026-11-23 일감 템플릿 도구를 더함 — [§8.18](#mc-t-templates), 같은 날 `list_workspaces` 를 두 입구에 더함 — [§8.19](#mc-t-list-workspaces), 같은 날 댓글 목록 · 고치기 · 지우기를 더함 — [§8.20](#mc-t-comments), 같은 날 에이전트 세션 · 관련 모듈 인자와 모듈 도구 `list_modules`(두 입구) · `set_module`(프로젝트 관리 입구)을 더함 — [§8.21](#mc-t-modules)). 입구는 기능으로 나눈 둘이다(2026-11-23 사용자: "다른 관리 기능과 이슈 관리 기능을 서로 구분하고 싶은 거야" · "프로젝트 생성이나 삭제 등등은 관리 기능" — [ADR-028](00-key-decisions.md#adr-028)). 2026-11-23 에 돌아가는 서버의 `tools/list` 로 14개와 필수 입력을 확인했고, 도구 설명 원문도 거기서 그대로 옮겼다. 코드는 `moai-works-api` 의 `mcp/ProjectMcpTools.java` · `mcp/IssueMcpTools.java` · `mcp/TemplateMcpTools.java` · `mcp/ModuleMcpTools.java` · `mcp/ModuleManageMcpTools.java` · `mcp/ProjectManageMcpTools.java` · `mcp/WorkspaceAdminMcpTools.java` · `mcp/WorkspaceRecordMcpTools.java` · `mcp/SkillMcpTools.java` · `mcp/MarkdownMcpTools.java` 다.
 
 - 도구 이름은 snake_case 영어이고 바꾸지 않는다.
 - 도구를 더하거나 고치면 이 절도 같은 작업에서 고친다.
@@ -334,12 +334,13 @@ moai-wiki 에 맞춘 옛 설계에는 워크스페이스 명의로 일하는 **�
 | 입구 | 도구 | 용도 |
 |---|---|---|
 | `/mcp/issue` (서버 이름 `moai-works-issue`) | `list_workspaces` · `list_projects` + 일감 도구 17개 + `get_issue_template` + `list_modules` + `list_skills` · `get_skill` + `get_markdown_guide` = 24개 | 일감 찾기 · 읽기 · 만들기 · 고치기 · 지우기 · 댓글(달기 · 목록 · 고치기 · 지우기) · 작업 시간(적기 · 지우기 — 2026-11-24) · 연결 · 첨부 · 모듈 보기 · Agent 스킬 받기(2026-11-24) · 글의 꼴 안내(2026-11-24, 일감 #217) |
+| `/mcp/admin` (서버 이름 `moai-works-admin`) | `list_workspaces` · `list_projects` + 워크스페이스 관리 24개(설정 `get_workspace` · `update_workspace`, 역할과 권한 `list_permissions` · `list_roles` · `create_role` · `update_role` · `delete_role`, 멤버 `list_members` · `set_member_roles` · `remove_member` · `leave_workspace`, 초대 `list_invitations` · `create_invitation` · `cancel_invitation`, 가입 신청 `list_join_requests` · `approve_join_request` · `reject_join_request`, 기록 `list_audit` · `list_mcp_access_log` · `list_my_mcp_access_log`, 키 `list_my_mcp_keys` · `expire_my_mcp_key` · `list_workspace_mcp_keys`, 공수 `get_effort`) = 26개 | 워크스페이스 관리 — 화면의 워크스페이스 관리와 같은 규칙(2026-11-29 [§8.31](#mc-t-admin), 일감 #417, [ADR-031](00-key-decisions.md#adr-031)). 키 발급은 없다 |
 | `/mcp/project` (서버 이름 `moai-works-project`) | `list_workspaces` · `list_projects` + 프로젝트 관리 8개(`create_project` · `update_project` · `archive_project` · `restore_project` · `delete_project` · `list_project_members` · `set_project_member_roles` · `set_project_agent`) + 일감 템플릿 관리 `list_issue_templates` · `set_issue_template` · `reset_issue_template` + 모듈 `list_modules` · `set_module` = 15개 | 프로젝트 관리 — 만들기 · 설정 · 보관 · 되살리기 · 지우기 · 멤버(2026-11-29 [§8.30](#mc-t-project-manage), [ADR-031](00-key-decisions.md#adr-031)) · 템플릿 관리([§8.18](#mc-t-templates)) · 모듈 관리([§8.21](#mc-t-modules)) |
 
 - **키 하나로 두 입구 모두 붙는다**("키는 권한만 있으면 어떤 mcp 엔드포인트든 연결 가능해야 해"). 키는 입구에 묶이지 않고, 할 수 있는 일은 도구마다 키 주인의 지금 권한으로 판정한다.
 - **키 하나로 모든 워크스페이스에서 일한다**(2026-11-23 — [ADR-029](00-key-decisions.md#adr-029)). 키 주인이 멤버이고 역할에 `mcp.key.issue.personal` 이 있는 워크스페이스 모두다. 워크스페이스별 입구는 없다.
 - 그 밖의 `/mcp/**`(첨부 티켓 `/mcp/files/**` 빼고)는 키를 보기 전에 404 `MCP_ENDPOINT_NOT_FOUND` 이고, 메시지가 두 입구를 알려 준다.
-- 설정 `moai-works.mcp.issue-endpoint` · `moai-works.mcp.project-endpoint`, enum `McpEndpoint.ISSUE` · `PROJECT`(호출이 들어온 입구를 적을 뿐).
+- 설정 `moai-works.mcp.issue-endpoint` · `moai-works.mcp.project-endpoint` · `moai-works.mcp.admin-endpoint`(2026-11-29), enum `McpEndpoint.ISSUE` · `PROJECT` · `ADMIN`(호출이 들어온 입구를 적을 뿐).
 
 <a id="mc-tools-now"></a>
 | 도구 | 하는 일 | 필요한 권한 | 종류 |
@@ -375,6 +376,20 @@ moai-wiki 에 맞춘 옛 설계에는 워크스페이스 명의로 일하는 **�
 | [`list_project_members`](#mc-t-project-manage) | 프로젝트 멤버 — 사람(프로젝트 역할) · 에이전트 | `issue.read` | 읽기 |
 | [`set_project_member_roles`](#mc-t-project-manage) | 한 사람의 프로젝트 역할을 원하는 것 전부로(권한 상승 방지) | `project.manage` | 쓰기 |
 | [`set_project_agent`](#mc-t-project-manage) | 에이전트 멤버 더하기 · 고치기(주인 · 설명 · 쓰는지) | `project.manage` | 쓰기 |
+| [`get_workspace`](#mc-t-admin) · [`update_workspace`](#mc-t-admin) | 워크스페이스 설정 보기 · 고치기(준 것만 — 워크스페이스 관리 입구, 2026-11-29) | `workspace.read` · `workspace.settings.manage` | 읽기 · 쓰기 |
+| [`list_permissions`](#mc-t-admin) · [`list_roles`](#mc-t-admin) | 권한 코드 카탈로그(내가 가진 것 표시) · 역할 목록 | `workspace.read` | 읽기 |
+| [`create_role`](#mc-t-admin) · [`update_role`](#mc-t-admin) · [`delete_role`](#mc-t-admin) | 사용자 정의 역할 만들기 · 고치기 · 지우기(이유 필수) — 권한 상승 방지 | `role.manage` | 쓰기 · 지우기 |
+| [`list_members`](#mc-t-admin) | 워크스페이스 멤버 목록 | `member.read` | 읽기 |
+| [`set_member_roles`](#mc-t-admin) | 한 사람의 워크스페이스 역할을 원하는 것 전부로(권한 상승 방지 · 소유자는 소유자만 — 소유권 이전도 이것) | `member.role.assign` | 쓰기 |
+| [`remove_member`](#mc-t-admin) | 멤버 내보내기(이유 필수) | `member.remove` | 지우기 |
+| [`leave_workspace`](#mc-t-admin) | 키 주인이 나가기(`confirm` 에 주소 · 이유 필수) | `workspace.read` | 지우기 |
+| [`list_invitations`](#mc-t-admin) · [`create_invitation`](#mc-t-admin) · [`cancel_invitation`](#mc-t-admin) | 초대 목록 · 보내기(링크는 돌려주지 않는다) · 취소 | `member.invite` | 읽기 · 쓰기 · 지우기 |
+| [`list_join_requests`](#mc-t-admin) · [`approve_join_request`](#mc-t-admin) · [`reject_join_request`](#mc-t-admin) | 가입 신청 목록 · 승인 · 거절 | `member.request.review` | 읽기 · 쓰기 |
+| [`list_audit`](#mc-t-admin) | 감사 기록(거르기 · 쪽) | `audit.read` | 읽기 |
+| [`list_mcp_access_log`](#mc-t-admin) · [`list_my_mcp_access_log`](#mc-t-admin) | MCP 접근 기록 — 워크스페이스의 줄 · 내 키의 줄(JSON 만) | `audit.read` · 내 키 | 읽기 |
+| [`list_my_mcp_keys`](#mc-t-admin) · [`expire_my_mcp_key`](#mc-t-admin) | 내 MCP 키 보기 · 만료시키기(이유 필수, 내 키만) — 발급은 없다 | 내 키 | 읽기 · 지우기 |
+| [`list_workspace_mcp_keys`](#mc-t-admin) | 워크스페이스 멤버들의 키(보기만) | `mcp.key.manage` | 읽기 |
+| [`get_effort`](#mc-t-admin) | 공수 집계(화면과 같은 조건) | `workspace.read`(+ 프로젝트 판정) | 읽기 |
 | [`list_skills`](#mc-t-skills) | Agent 스킬 목록 — 이름 · 설명 · 리비전 · 고친 때(일감 입구, 2026-11-24) | 올바른 키(워크스페이스 판정 없음 — 스킬은 시스템 전체의 것) | 읽기 |
 | [`get_skill`](#mc-t-skills) | Agent 스킬 하나 — `files`(SKILL.md) · 리비전 고르기(일감 입구, 2026-11-24) | 올바른 키 | 읽기 |
 | [`get_markdown_guide`](#mc-t-markdown-guide) | 설명 · 댓글의 Markdown 꼴 — 기본 · ```` ```mermaid ```` · ```` ```chart ````(JSON) · 코드 블록, `topic` 으로 하나만(일감 입구, 2026-11-24, 일감 #217) | 멤버 — 키로 일할 수 있는 워크스페이스가 하나는 있어야 한다(일감 · 프로젝트는 읽지 않는다) | 읽기 |
@@ -1668,6 +1683,378 @@ MCP 키는 사람의 것이라 이력에는 키 주인 이름과 `MCP` 만 남�
 
 코드: `mcp/ProjectManageMcpTools.java` · `ProjectService`(`via` · 삭제 `reason` 을 받는 겹 메서드) · `ProjectRoleService`(`memberId` · `setRoles(…, via)`) · `McpOperation`(`archive_` 지우기 · `restore_` 고치기). 시험: `ProjectManageMcpTest`.
 
+<a id="mc-t-admin"></a>
+### 8.31 워크스페이스 관리 입구 — 설정 · 역할과 권한 · 멤버 · 초대 · 가입 신청 · 감사 · 접근 기록 · 키 · 공수 (2026-11-29, 일감 #417)
+
+> 사용자(2026-11-29): "그외 가입신청관리, 역할과 권한관리, 설정, MCP 키 관리 감사기록 관리, MCP 접근기록, 등등 공수 집계 , 모두 멤버관리까지 모두 MCP로 만들어  물론 관리쪽 mcp 엔드포인트는 다르게" — [ADR-031](00-key-decisions.md#adr-031).
+
+키 주인이 화면의 워크스페이스 관리(설정 · 역할 · 멤버 · 초대 · 가입 신청 · 감사 · MCP 접근 기록 · MCP 키)와 공수에서 할 수 있는 일을 워크스페이스 관리 입구 `/mcp/admin`(서버 이름 `moai-works-admin`)에서 한다. 도구는 `list_workspaces` · `list_projects` + 아래 24개 = 26개다. REST(`WorkspaceController` · `McpKeyController` · `McpAccessLogController` · `EffortController`)와 같은 서비스 · 같은 권한 코드 · 같은 규칙(권한 상승 방지 · 소유자 보호 · 마지막 소유자)이고, 호출마다 키 주인의 지금 권한으로 다시 판정한다.
+
+- **워크스페이스** — 도구마다 선택 인자 `workspace`(주소). 키 주인이 멤버이고 `mcp.key.issue.personal` 이 있는 곳만 보인다([§8.0](#mc-t-common)). 개인 워크스페이스가 늘 하나 있으니 팀 워크스페이스를 다룰 때는 거의 늘 넣는다.
+- **가리키는 값** — 사람은 아이디(`username`), 역할은 key(`owner` · `admin` · `curator` · `member` · `custom-…`), 초대는 이메일, 가입 신청은 신청한 사람의 아이디, MCP 키는 id 나 `keyPrefix`. 사람의 id 는 결과에 싣지 않는다([§8.27](#mc-t-slim)).
+- **기록** — 감사는 REST 와 같은 이름(`workspace.settings.update` · `role.create` · `role.update` · `role.delete` · `member.roles.update` · `member.remove` · `member.leave` · `member.add` · `invitation.create` · `invitation.revoke` · `join_request.approve` · `join_request.reject` · `mcp.key.expire`)에 `via: MCP`. 이유를 받는 일(역할 지우기 · 내보내기 · 나가기 · 초대 취소 · 키 만료)은 `reason`(키 만료는 REST 와 같이 `note`)도. 가입 승인이 남기는 `member.add` 는 `via` 가 가입 경로(`REQUEST`)라 MCP 는 `channel: MCP` 로 적는다. 알림(역할 바뀜 · 내보냄 · 가입 승인 · 거절)의 값에 `via: MCP`.
+- **접근 기록의 작업 종류** — 도구 이름 앞머리로([§15](#mc-audit)): `approve_` · `reject_` · `transfer_` 는 고치기, `cancel_` · `expire_` · `leave_` 는 지우기(2026-11-29 더함 — `McpOperation`).
+- **하지 않는 일** — MCP 키 발급(키 원문이 Agent 대화에 남는다 — [§12](#mc-not-do)), 초대 링크 돌려주기(링크의 토큰 원문은 화면의 만든 직후 응답에만 — MCP 는 메일만 보내고, 받는 사람은 로그인해 받은 초대에서 수락한다), 남의 키 만료(웹과 같다 — 키는 주인의 다른 워크스페이스에도 닿는다), 접근 기록 · 공수의 CSV 내려받기(웹에서 — MCP 는 JSON 쪽). 워크스페이스 삭제는 시스템 관리자의 일이다(시스템 관리 입구, 일감 #418). 소유권 이전은 따로 없다 — 화면과 같이 `set_member_roles` 로 소유자 역할을 준다(`workspace.ownership.transfer` — 소유자만).
+- **쪽** — 감사 · 접근 기록은 최신순 `items` · `hasNext` · `cursor {before, beforeId}`(그대로 다음 호출의 `before` · `beforeId` 에 — 정확한 시각이라 같은 밀리초의 줄을 건너뛰지 않는다). `limit` 은 1~100(기본 30).
+- **시각 입력** — `from` · `to` 는 ISO 시각(`2026-11-29T09:00:00+09:00`)이나 날짜(`2026-11-29` — 한국 시간 그날 0시). 틀리면 `INVALID_ARGUMENT`(`field`).
+
+#### 설정
+
+**`get_workspace`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+워크스페이스의 설정과 내 자리 — slug · name · description · kind(PERSONAL 개인 · TEAM 팀) · visibility(PUBLIC 찾기에 보이고 신청을 받음 · PRIVATE 초대로만) · joinPolicy(APPROVAL 승인하면 가입 · AUTO 신청하면 바로) · allowedJoinDomains(신청할 수 있는 이메일 도메인 — 비면 누구나) · defaultRoleKey(새 멤버의 역할) · status · memberCount · myRoles · myPermissions(키 주인의 권한 코드). 권한 workspace.read.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- 결과: `{workspace: {slug, name, description, kind, visibility, joinPolicy, allowedJoinDomains, defaultRoleKey, status, createdAt, memberCount, myRoles, myPermissions}}` — REST `GET /workspaces/{ws}` 와 같고 id 만 뺐다.
+
+**`update_workspace`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+워크스페이스 설정을 고친다(권한 workspace.settings.manage) — 주지 않은 값은 그대로 둔다(설명은 빈 글이면 지운다, allowedJoinDomains 는 준 목록 전부로 — 빈 목록이면 누구나). 개인 워크스페이스는 PUBLIC 으로 바꿀 수 없고, PRIVATE 이면 가입 방식은 늘 APPROVAL 이다. defaultRoleKey 는 있는 역할이고 owner 가 아니어야 한다(INVALID_DEFAULT_ROLE). 사용자가 고치라고 했을 때만 부른다. 결과: 고친 뒤의 workspace.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `name` |  | 새 이름(100자까지) — 비우면 그대로 |
+| `description` |  | 새 설명(1000자까지) — 비우면 그대로, 빈 글이면 지운다 |
+| `visibility` |  | `PUBLIC` · `PRIVATE` — 틀리면 `INVALID_ARGUMENT`(`field`) |
+| `joinPolicy` |  | `APPROVAL` · `AUTO` — `PRIVATE` 이면 늘 `APPROVAL` |
+| `allowedJoinDomains` |  | 도메인 전부(쉼표 글 또는 배열) — 주면 그 목록으로, 빈 목록이면 누구나 |
+| `defaultRoleKey` |  | 새 멤버의 역할 key — 없는 역할이나 `owner` 는 `INVALID_DEFAULT_ROLE` |
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- REST `PATCH /workspaces/{ws}` 는 설정 전부를 보낸다 — MCP 는 준 것만 바꾸고 나머지는 지금 값으로 채워 같은 `WorkspaceService.updateSettings` 를 부른다. 개인 워크스페이스를 `PUBLIC` 으로 하면 REST 와 같은 `INVALID_REQUEST`.
+- 결과: `{workspace: {…}, message}`. 감사 `workspace.settings.update` 에 `via`.
+
+#### 역할과 권한
+
+**`list_permissions`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+권한 코드 카탈로그 — permissions(code · ownerOnly(소유자 전용 — 역할에 넣을 수 없다) · mine(키 주인이 이 워크스페이스에서 가진 것 — 역할에 넣거나 뺄 수 있는 것은 이것뿐))와 기본 역할(builtinRoles: key · name · description · permissions). 역할을 만들거나 고치기 전에 본다. 권한 workspace.read.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- 결과: `{workspace, permissions: [{code, ownerOnly?, mine?}], builtinRoles: [{key, name, description, permissions}]}` — REST `GET /permission-catalog` 에 키 주인이 가진 코드(`mine`)를 더했다. 빈 값 빼기로 `ownerOnly` · `mine` 은 참일 때만 있다.
+
+**`list_roles`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+워크스페이스의 역할 — 기본 역할(builtin: owner 소유자 · admin 관리자 · curator 큐레이터 · member 멤버 — 바꾸거나 지울 수 없다)과 사용자 정의 역할(key custom-…). 줄마다 key · name · description · builtin · permissions · memberCount(이 역할을 가진 멤버 수). 권한 workspace.read.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- 결과: `{workspace, roles: [{key, name, description, builtin, permissions, memberCount}]}` — REST `GET /workspaces/{ws}/roles` 와 같다.
+
+**`create_role`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+사용자 정의 역할을 만든다(권한 role.manage) — 화면과 같은 규칙: 넣는 권한 코드는 키 주인이 모두 가진 것이어야 하고(ESCALATION_DENIED), 소유자 전용 코드는 넣을 수 없다(OWNER_ONLY_PERMISSION), 하나 이상(PERMISSION_REQUIRED_IN_ROLE), 모르는 코드는 UNKNOWN_PERMISSION. 코드는 list_permissions 로 본다. key 는 서버가 정한다(custom-…). 사용자가 만들라고 했을 때만 부른다. 결과: role.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `name` | 예 | 이름(100자까지) |
+| `description` |  | 설명(500자까지) |
+| `permissions` | 예 | 권한 코드 전부(쉼표 글 또는 배열) |
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- 같은 `RoleService.create` — Keycloak 조직 그룹 `/roles/custom-<id>` 와 클라이언트 역할 매핑을 먼저 쓰고 DB 사본을 만든다. 결과 `{workspace, role, message}`.
+
+**`update_role`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+사용자 정의 역할의 이름 · 설명 · 권한을 고친다(권한 role.manage) — 주지 않은 값은 그대로, permissions 는 준 목록 전부로 바꾼다. 기본 역할은 바꿀 수 없다(BUILTIN_ROLE). 그 역할의 지금 권한과 새 권한을 키 주인이 모두 가져야 한다(ESCALATION_DENIED — 더 큰 역할을 줄일 수 없다). 그 역할을 가진 멤버의 권한이 다음 요청부터 바뀐다. 사용자가 고치라고 했을 때만 부른다. 결과: role.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `role` | 예 | 역할 key(`custom-…`) — 없으면 `ROLE_NOT_FOUND` |
+| `name` |  | 새 이름 — 비우면 그대로 |
+| `description` |  | 새 설명 — 비우면 그대로, 빈 글이면 지운다 |
+| `permissions` |  | 권한 코드 전부 — 비우면 그대로 |
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- 결과 `{workspace, role, message}`.
+
+**`delete_role`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+사용자 정의 역할을 지운다(권한 role.manage) — 되돌릴 수 없다. 그 역할을 가진 멤버가 있으면 ROLE_IN_USE(먼저 set_member_roles 로 바꾼다), 새 멤버의 기본 역할이면 ROLE_IS_DEFAULT, 기본 역할은 BUILTIN_ROLE, 그 역할의 권한을 모두 갖지 않았으면 ESCALATION_DENIED. 이유를 적는다(감사에 남는다). 사용자가 지우라고 분명히 했을 때만 부른다.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `role` | 예 | 역할 key(`custom-…`) |
+| `reason` | 예 | 지우는 이유(1~500자) — 비면 `REASON_REQUIRED`. 화면은 받지 않는다 — MCP 는 받아 감사 `role.delete` 에 남긴다 |
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- 결과 `{workspace, role, deleted: true, message}`.
+
+#### 멤버
+
+**`list_members`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+워크스페이스의 멤버 — 줄마다 username · displayName · email · status(ACTIVE · SUSPENDED) · joinedVia(가입 경로) · joinedAt · roles(역할 key). 권한 member.read.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- 결과: `{workspace, members: [{username, displayName, email, status, joinedVia, joinedAt, roles}]}` — REST `GET /workspaces/{ws}/members` 에서 사용자 id 만 뺐다.
+
+**`set_member_roles`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+멤버 한 사람의 워크스페이스 역할을 원하는 것 전부로 바꾼다(권한 member.role.assign) — 하나 이상(ROLE_REQUIRED). 화면과 같은 규칙: 주거나 빼는 역할의 권한을 키 주인이 모두 가져야 하고(ESCALATION_DENIED), 소유자 역할을 주고 빼는 것(소유권 이전)과 소유자의 역할을 바꾸는 것은 소유자만(OWNER_ONLY · OWNER_PROTECTED), 마지막 소유자의 소유자 역할은 뺄 수 없다(LAST_OWNER). 받은 사람에게 알림이 간다. 사용자가 바꾸라고 했을 때만 부른다. 결과: username · roles.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `username` | 예 | 그 사람의 아이디 — 이 워크스페이스의 멤버(정지 포함)가 아니면 `MEMBER_NOT_FOUND` |
+| `roles` | 예 | 원하는 역할 key 전부(쉼표 글 또는 배열) — 없는 역할은 `ROLE_NOT_FOUND` |
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- REST `PUT …/members/{userId}/roles` 와 같은 `MembershipService.setRoles` — Keycloak 조직 그룹에 먼저 쓴다. 알림 `MEMBER_ROLES_CHANGED` 의 값에 `via: MCP`. 결과 `{workspace, username, roles}`.
+
+**`remove_member`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+멤버를 워크스페이스에서 내보낸다(권한 member.remove) — 그 사람의 프로젝트 역할도 빠지고 되돌릴 수 없다(다시 들어오려면 초대 · 가입 신청). 자기 자신은 USE_LEAVE(leave_workspace), 소유자는 소유자만(OWNER_PROTECTED), 마지막 소유자는 LAST_OWNER. 내보낸 사람에게 알림이 간다. 이유를 적는다(감사에 남는다). 사용자가 내보내라고 분명히 했을 때만 부른다.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `username` | 예 | 내보낼 사람의 아이디 |
+| `reason` | 예 | 내보내는 이유(1~500자) — 감사 `member.remove` 에 |
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- 결과 `{workspace, username, removed: true, message}`. 그 사람의 프로젝트 역할 사본도 지운다(REST 와 같다). MCP 키는 만료시키지 않는다 — 다음 호출부터 이 워크스페이스가 그 키에게 보이지 않는다.
+
+**`leave_workspace`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+키 주인이 워크스페이스에서 나간다 — 되돌릴 수 없고, 나가면 이 키로도 그 워크스페이스에 닿지 않는다. 개인 워크스페이스는 나갈 수 없고(PERSONAL_WORKSPACE), 마지막 소유자도 못 나간다(LAST_OWNER — 먼저 다른 사람에게 소유자 역할을 준다). confirm 에 워크스페이스 slug 를 다시 넣는다(다르면 CONFIRM_MISMATCH). 이유를 적는다. 권한 workspace.read. 사용자가 나가라고 분명히 했을 때만 부른다.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `workspace` | 예 | 나갈 워크스페이스 주소 |
+| `confirm` | 예 | 그 주소를 똑같이 — 다르면 `CONFIRM_MISMATCH` |
+| `reason` | 예 | 나가는 이유(1~500자) — 감사 `member.leave` 에 |
+
+- REST `POST /workspaces/{ws}/leave` 와 같은 `MembershipService.leave`. 되돌릴 수 없어 MCP 는 주소를 다시 넣게 한다(화면은 확인 창). 결과 `{workspace, left: true, message}`.
+
+#### 초대
+
+**`list_invitations`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+기다리는 초대(아직 받지 않았고 기한 전) — 줄마다 email · roleKey · roleName · invitedByName · message · status · createdAt · expiresAt(보낸 뒤 7일). 권한 member.invite.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- 결과: `{workspace, invitations: [{email, roleKey, roleName, invitedByName, message, status, createdAt, expiresAt}]}`.
+
+**`create_invitation`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+이메일로 초대를 보낸다(권한 member.invite) — 그 이메일의 계정만 받을 수 있고 7일 뒤 만료된다. 줄 역할의 권한을 키 주인이 모두 가져야 하고(ESCALATION_DENIED), 소유자 역할은 소유자만(OWNER_ONLY). 이미 멤버면 ALREADY_MEMBER, 기다리는 초대가 있으면 INVITATION_PENDING. 초대 링크는 돌려주지 않는다 — 메일로 가고, 받는 사람은 로그인해 받은 초대에서 수락한다. 사용자가 초대하라고 했을 때만 부른다. 결과: invitation.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `email` | 예 | 받는 사람 이메일(320자까지) — 꼴이 틀리면 `INVALID_ARGUMENT` |
+| `role` |  | 줄 역할 key — 비우면 기본 역할 |
+| `message` |  | 초대 글(500자까지) |
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- 같은 `InvitationService.create` — 메일을 보내고 감사 `invitation.create` 에 `via`. 결과 `{workspace, invitation, message}` — **`inviteUrl` 은 없다**(REST 응답에는 있다).
+
+**`cancel_invitation`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+기다리는 초대를 취소한다(권한 member.invite) — 그 링크로는 더 들어올 수 없다. 초대는 이메일로 가리킨다(list_invitations 의 email). 없으면 INVITATION_NOT_FOUND. 사용자가 취소하라고 했을 때만 부른다.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `email` | 예 | 초대한 이메일(대소문자 없이) |
+| `reason` |  | 취소하는 이유(500자까지) |
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- 결과 `{workspace, invitation (status REVOKED), message}`.
+
+#### 가입 신청
+
+**`list_join_requests`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+기다리는 가입 신청 — 줄마다 username · displayName · email · message · status · requestedAt. 신청은 아이디(username)로 가리킨다. 권한 member.request.review.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- 결과: `{workspace, requests: [{username, displayName, email, message, status, requestedAt}]}`.
+
+**`approve_join_request`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+가입 신청을 승인한다(권한 member.request.review) — 그 사람이 멤버가 되고 알림이 간다. 줄 역할의 권한을 키 주인이 모두 가져야 하고(ESCALATION_DENIED), 소유자 역할은 소유자만(OWNER_ONLY). 기다리는 신청이 없으면 REQUEST_NOT_FOUND. 사용자가 승인하라고 했을 때만 부른다. 결과: request(status APPROVED · grantedRoleKey).
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `username` | 예 | 신청한 사람의 아이디 |
+| `role` |  | 줄 역할 key — 비우면 기본 역할 |
+| `note` |  | 메모(500자까지) |
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- 결과 `{workspace, request: {…, status, grantedRoleKey, decidedAt, decisionNote}, message}`.
+
+**`reject_join_request`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+가입 신청을 거절한다(권한 member.request.review) — 신청한 사람에게 알림이 가고, 워크스페이스가 정한 날 수 동안 다시 신청할 수 없다. 기다리는 신청이 없으면 REQUEST_NOT_FOUND. 사용자가 거절하라고 했을 때만 부른다. 결과: request(status REJECTED).
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `username` | 예 | 신청한 사람의 아이디 |
+| `note` |  | 메모(500자까지) |
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- 결과 `{workspace, request: {…, status: REJECTED}, message}`.
+
+#### 감사 · MCP 접근 기록
+
+**`list_audit`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+워크스페이스의 감사 기록 — 최신순. 줄마다 id · occurredAt · actorType · actor(한 사람 이름) · ip · action · targetType · targetId · details(JSON — MCP 로 한 일은 via: MCP). 거르기(모두 함께): person(그 사람이 한 일 · 그 사람이 대상인 일 · 그 사람의 MCP 키) · action(이름이나 앞부분, 예: member · mcp.key) · targetType · from · to. hasNext 면 cursor 를 before · beforeId 로 넣어 다음 쪽. 권한 audit.read.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `person` |  | 사람의 아이디 — 없는 아이디는 아무 줄도 맞지 않는다(계정이 있는지 알리지 않는다) |
+| `action` |  | 행동 이름이나 묶음 앞부분 |
+| `targetType` |  | 대상 종류 |
+| `from` · `to` |  | 기간(위 시각 입력) |
+| `before` · `beforeId` |  | 앞 결과의 `cursor` |
+| `limit` |  | 1~100(기본 30) |
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- 결과 `{workspace, items: [{id, occurredAt, actorType, actor, ip, action, targetType, targetId, details}], hasNext, cursor?}` — `details` 는 JSON 을 풀어 싣는다(REST 는 글자).
+
+**`list_mcp_access_log`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+이 워크스페이스에서 쓴 MCP 호출 기록(도구가 이 워크스페이스로 정한 호출) — 최신순. 줄마다 id · occurredAt · durationMs · keyId · keyPrefix · keyName · owner(키 주인) · entry(입구) · mcpMethod · tool · operation(READ · CREATE · UPDATE · DELETE · LINK · LIST · CONNECT) · projectKey · issueNumber · arguments(인자 요약) · outcome(OK · DENIED · ERROR) · httpStatus · errorCode · clientName · clientVersion · sessionId · userAgent · ip. 거르기는 모두 함께. 키 원문은 없다. hasNext 면 cursor 로 다음 쪽. 권한 audit.read.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `key` |  | 키 id(결과의 `keyId`) |
+| `person` |  | 키 주인의 아이디 |
+| `tool` · `client` · `project` · `session` · `ip` |  | REST 와 같은 조건 |
+| `operation` · `outcome` |  | 여럿이면 하나라도(쉼표 글 또는 배열) — 틀리면 `INVALID_FILTER` |
+| `from` · `to` · `before` · `beforeId` · `limit` |  | 위와 같다 |
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- 결과 `{workspace, items: [...], hasNext, cursor?}` — 줄은 REST `GET …/mcp-access-log` 의 줄에서 요청 경로 · 클라이언트 능력 · 추적 id 를 뺐고 `arguments` 를 풀어 싣는다. 이 도구들을 부른 것도 접근 기록에 남는다.
+
+**`list_my_mcp_access_log`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+키 주인 내 MCP 키 하나의 호출 기록 전부(워크스페이스가 없는 줄 — 연결 · 도구 목록 · 거절 — 과 모든 워크스페이스) — 최신순, 줄 모양은 list_mcp_access_log 와 같다. key 를 비우면 지금 이 호출의 키. 남의 키는 MCP_KEY_NOT_FOUND. hasNext 면 cursor 로 다음 쪽. 워크스페이스 권한은 보지 않는다(내 키다).
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `key` |  | 내 키의 id 나 `keyPrefix` — 비우면 지금 이 호출의 키 |
+| `tool` · `operation` · `outcome` · `client` · `project` · `session` · `from` · `to` · `before` · `beforeId` · `limit` |  | 위와 같다 |
+
+- REST `GET /me/mcp-keys/{id}/access-log` 와 같은 범위(`requireMine` — 남의 키는 404). `workspace` 인자가 없고 워크스페이스를 판정하지 않는다 — 그래서 이 호출의 접근 기록 줄은 워크스페이스 없이 키 주인에게만 보인다. 결과 `{key: keyPrefix, items, hasNext, cursor?}`.
+
+#### MCP 키
+
+**`list_my_mcp_keys`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+키 주인 내 MCP 키 — 줄마다 id · name · keyPrefix(앞부분 — 원문이 아니다) · status(ACTIVE · EXPIRED) · createdAt · expiresAt · lastUsedAt · issuedIp · issuedUserAgent · expiredBy · expireReason · expireNote · callCount(호출 수) · current(지금 이 호출의 키). 키 원문은 다시 볼 수 없고, 새 키는 웹(개인 설정 › 내 MCP 키)에서만 받는다.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `status` |  | `ACTIVE` · `EXPIRED` · `ALL`(기본) |
+
+- 결과 `{keys: [{id, name, keyPrefix, status, owner, createdAt, expiresAt, lastUsedAt, issuedIp, issuedUserAgent, expiredBy, expireReason, expireNote, mine, callCount, current}]}` — `McpKeyService.KeyView` 에 `current` 를 더했다. 키 원문 · 해시는 그 값에 없다.
+
+**`expire_my_mcp_key`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+키 주인 내 MCP 키 하나를 지금 만료시킨다 — 되돌릴 수 없고 그 키로는 다음 호출부터 일할 수 없다(지금 이 호출의 키면 이 연결도 끝난다). 키는 지우지 않는다. 남의 키는 MCP_KEY_NOT_FOUND(워크스페이스 관리자도 남의 키는 만료시키지 못한다), 이미 만료면 MCP_KEY_ALREADY_EXPIRED. 이유를 적는다(감사에 남는다). 사용자가 만료시키라고 분명히 했을 때만 부른다.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `key` | 예 | 내 키의 id 나 `keyPrefix` |
+| `reason` | 예 | 만료시키는 이유(1~500자) — 키의 `expireNote` · 감사 `mcp.key.expire` 의 `note` |
+
+- 같은 `McpKeyService.expire` — 감사는 사용자 단위(워크스페이스 없음 — 웹과 같다)에 `via: MCP`. 결과 `{key, message}`.
+
+**`list_workspace_mcp_keys`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+이 워크스페이스 멤버들의 MCP 키(만료된 것까지 발급 이력) — 보기만 한다(키는 주인의 다른 워크스페이스에도 닿아 주인만 만료시킨다. Agent 를 막으려면 그 사람의 역할에서 mcp.key.issue.personal 을 뺀다). 줄마다 id · name · keyPrefix · status · owner · createdAt · expiresAt · lastUsedAt · expiredBy · expireReason · expireNote. 권한 mcp.key.manage.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `status` |  | `ACTIVE` · `EXPIRED` · `ALL`(기본) |
+| `owner` |  | 주인의 아이디 — 멤버가 아니면 빈 목록 |
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- REST `GET /workspaces/{ws}/mcp-keys` 와 같다 — 발급한 IP · 프로그램 · 호출 수는 주인에게만이라 남의 키 줄에는 없다. 결과 `{workspace, keys}`.
+
+#### 공수
+
+**`get_effort`** — 서버가 Agent 에게 보내는 설명(원문):
+
+```text
+공수 집계 — 예상 공수 대비 실제 투입 공수(작업 시간 기록), 화면의 공수와 같다. 키 주인이 읽을 수 있는 프로젝트의 기록만 든다(읽을 수 없는 프로젝트를 주면 PROJECT_NOT_FOUND). 결과: from · to · groupBy · rows(key · label · project · issue · person · type · period · estimatedHours · actualHours · diffHours · ratio(실제÷예상 %) · issueCount · logCount) · total · removedLogs(지운 기록 수) · projects · types · people(고를 수 있는 값). 틀린 조건은 INVALID_FILTER. 권한 workspace.read.
+```
+
+| 입력 | 필수 | 설명 |
+|---|---|---|
+| `from` · `to` |  | 날짜(yyyy-MM-dd, 포함) |
+| `project` · `type` |  | 프로젝트 key · 일감 유형 key — 여럿이면 하나라도 |
+| `person` |  | 아이디 또는 `me` — 여럿이면 하나라도. 없는 아이디는 아무 기록도 맞지 않는다 |
+| `groupBy` |  | `person` · `project`(기본) · `issue` · `type` · `day` · `week` · `month` |
+| `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
+
+- REST `GET /workspaces/{ws}/effort` 와 같은 `EffortService.report` — 결과는 그 `Report` 에 `workspace` 를 더한 것(사람은 아이디, 빈 값은 빠진다 — `rows` 는 비어도 있다).
+
+코드: `mcp/WorkspaceAdminMcpTools.java`(설정 · 역할 · 멤버 · 나가기 · 초대 · 가입 신청) · `mcp/WorkspaceRecordMcpTools.java`(감사 · 접근 기록 · 키 · 공수) · 서비스의 `via` 겹 메서드(`WorkspaceService.updateSettings` · `RoleService` · `MembershipService` · `InvitationService` · `JoinRequestService` · `McpKeyService.expire`) · `WorkspaceService.memberId`(아이디 → 멤버) · `McpOperation`(`approve_` · `reject_` · `transfer_` 고치기, `cancel_` · `expire_` · `leave_` 지우기) · `McpResults.KEEP_TOP`(목록 칸). 시험: `WorkspaceAdminMcpTest`.
+
 <a id="mc-result"></a>
 ## 9. 결과 형식과 사용자 글
 
@@ -1733,10 +2120,10 @@ Agent 는 시간 초과 · 끊김 뒤 같은 호출을 다시 보낸다. 만드�
 
 | 하지 않는 일 | 이유 | 사람은 어디서 |
 |---|---|---|
-| **MCP 키 발급** | 키 원문이 Agent 대화 · 클라이언트 기록에 남는다(키를 대화에 적지 않는다). 보기 · 만료시키기는 연다(워크스페이스 관리 입구 — 일감 #417) | 웹 — 개인 설정 › 내 MCP 키 |
+| **MCP 키 발급** | 키 원문이 Agent 대화 · 클라이언트 기록에 남는다(키를 대화에 적지 않는다). 보기 · 만료시키기는 연다(2026-11-29 워크스페이스 관리 입구 `list_my_mcp_keys` · `expire_my_mcp_key` — 내 키만, `list_workspace_mcp_keys` — 보기만, [§8.31](#mc-t-admin)). 초대 링크(토큰 원문)도 같은 까닭으로 MCP 결과에 싣지 않는다 | 웹 — 개인 설정 › 내 MCP 키 |
 | ~~일감 · 프로젝트 지우기 · 보관~~ | 일감 지우기 2026-11-22(`delete_issue`), 프로젝트 보관 · 되살리기 · 지우기 2026-11-29(`archive_project` · `restore_project` · `delete_project` — 보관한 것만 · `confirm` · 이유, [§8.30](#mc-t-project-manage)) | — |
 | ~~프로젝트 만들기 · 설정 · 공개 범위 · 프로젝트 역할~~ | 2026-11-29 연다(`create_project` · `update_project` · `set_project_member_roles` · `set_project_agent` — [§8.30](#mc-t-project-manage)) | — |
-| ~~멤버 · 워크스페이스 역할 · 워크스페이스 설정 · 초대 · 가입 신청 · 감사 · 접근 기록 · 공수~~ | 2026-11-29 워크스페이스 관리 입구 `/mcp/admin` 에 연다(일감 #417) | — |
+| ~~멤버 · 워크스페이스 역할 · 워크스페이스 설정 · 초대 · 가입 신청 · 감사 · 접근 기록 · 공수~~ | 2026-11-29 워크스페이스 관리 입구 `/mcp/admin` 에 열었다(일감 #417 — 24개, [§8.31](#mc-t-admin)). 워크스페이스 삭제는 시스템 관리자의 일(시스템 관리 입구), 접근 기록 · 공수 CSV 는 웹 | — |
 | ~~엔드포인트 · 키 바꾸기~~ | 엔드포인트는 없다([ADR-029](00-key-decisions.md#adr-029)). 키는 위 첫 줄 | — |
 | ~~Agent 스킬 등록 · 수정 · 삭제 · 되돌리기~~ | 2026-11-29 시스템 관리 입구 `/mcp/system` 에 연다 — 시스템 관리자의 키만(일감 #418). 스킬은 Agent 에게 들어가는 지시라 리비전 · 바꾼 까닭 · 감사가 그대로 남는다 | — |
 | 여러 일감 한꺼번에 고치기 | 실수 한 번이 수백 건이 된다. 둘 때는 미리 모두 확인 → 모두 되거나 하나도 안 된다(SECURITY §8.3 — moai-wiki 와 같은 꼴) | (나중 후보 — 웹 일괄 편집) |

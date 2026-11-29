@@ -98,11 +98,15 @@ public class McpServerConfiguration implements DisposableBean {
 
   /**
    * 워크스페이스 관리 입구 {@code /mcp/admin}(2026-11-29 ADR-031, 일감 #417) — 화면의 워크스페이스 관리. 도구는 같은 서비스 · 같은 권한을
-   * 부르고, 워크스페이스는 {@link McpScope} 가 키 주인의 지금 멤버십으로 정한다.
+   * 부르고, 워크스페이스는 {@link McpScope} 가 키 주인의 지금 멤버십으로 정한다. 워크스페이스 목록 · 프로젝트 목록 + 설정 · 역할과 권한 ·
+   * 멤버 · 초대 · 가입 신청 · 나가기({@link WorkspaceAdminMcpTools}) + 감사 · MCP 접근 기록 · MCP 키 보기와 내 키 만료 · 공수
+   * ({@link WorkspaceRecordMcpTools}). 키 발급은 없다(ADR-031).
    */
   @Bean
-  public RouterFunction<ServerResponse> adminMcpRouter(MoaiWorksProperties properties, ProjectMcpTools projects) {
-    return server("moai-works-admin", properties.mcp().adminEndpoint(), instructions::admin, projects);
+  public RouterFunction<ServerResponse> adminMcpRouter(MoaiWorksProperties properties, ProjectMcpTools projects,
+      WorkspaceAdminMcpTools workspaceAdmin, WorkspaceRecordMcpTools records) {
+    return server("moai-works-admin", properties.mcp().adminEndpoint(), instructions::admin, projects, workspaceAdmin,
+        records);
   }
 
   private RouterFunction<ServerResponse> server(String name, String endpoint, Supplier<String> guide,

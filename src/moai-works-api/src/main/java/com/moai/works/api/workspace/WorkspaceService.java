@@ -82,6 +82,14 @@ public class WorkspaceService {
   public WorkspaceViews.Detail updateSettings(WorkspaceContext ctx, String name, String description,
       Workspace.Visibility visibility, Workspace.JoinPolicy joinPolicy, List<String> allowedJoinDomains,
       String defaultRoleKey, CurrentUser by) {
+    return updateSettings(ctx, name, description, visibility, joinPolicy, allowedJoinDomains, defaultRoleKey, by, null);
+  }
+
+  /** @param via 경로 — {@code MCP} 면 감사에 {@code via} 를 남긴다(웹은 null) */
+  @Transactional
+  public WorkspaceViews.Detail updateSettings(WorkspaceContext ctx, String name, String description,
+      Workspace.Visibility visibility, Workspace.JoinPolicy joinPolicy, List<String> allowedJoinDomains,
+      String defaultRoleKey, CurrentUser by, String via) {
     Workspace ws = workspaces.findById(ctx.workspaceId()).orElseThrow();
     if (roles.findByWorkspaceIdAndRoleKey(ws.getId(), defaultRoleKey).isEmpty()
         || BuiltinRole.OWNER.key().equals(defaultRoleKey)) {
@@ -91,9 +99,12 @@ public class WorkspaceService {
         ws.getJoinPolicy(), "defaultRoleKey", ws.getDefaultRoleKey());
     ws.updateSettings(name.trim(), description, visibility, joinPolicy,
         allowedJoinDomains.stream().map(String::toLowerCase).distinct().toList(), defaultRoleKey, Instant.now(clock));
-    audit.record(by.actor(), ws.getId(), "workspace.settings.update", "workspace", ws.getId().toString(),
-        Map.of("before", before, "after", Map.of("name", ws.getName(), "visibility", visibility, "joinPolicy",
-            joinPolicy, "defaultRoleKey", defaultRoleKey)));
+    Map<String, Object> details = new java.util.LinkedHashMap<>();
+    details.put("before", before);
+    details.put("after", Map.of("name", ws.getName(), "visibility", visibility, "joinPolicy", joinPolicy,
+        "defaultRoleKey", defaultRoleKey));
+    MembershipService.putVia(details, via, null);
+    audit.record(by.actor(), ws.getId(), "workspace.settings.update", "workspace", ws.getId().toString(), details);
     return detail(ws, ctx.userId());
   }
 
@@ -182,6 +193,19 @@ public class WorkspaceService {
         .map(a -> new WorkspaceViews.AuditEntry(a.getId(), a.getOccurredAt(), a.getActorType(), a.getActorId(),
             a.getActorName(), a.getIp(), a.getAction(), a.getTargetType(), a.getTargetId(), a.getDetails()))
         .toList();
+  }
+
+  /**
+   * 이 워크스페이스의 멤버를 아이디(username, 대소문자 없이)로 — MCP 가 사람을 아이디로 가리킬 때. 정지된 멤버도 멤버다(화면의 멤버 목록과
+   * 같다). 멤버가 아니면(떠났거나 처음부터 아니면) 404 {@code MEMBER_NOT_FOUND} — 다른 워크스페이스의 사람이 있는지 알리지 않는다.
+   */
+  @Transactional(readOnly = true)
+  public UUID memberId(WorkspaceContext ctx, String username) {
+    String v = username == null ? "" : username.trim();
+    List<UUID> ids = members.findByWorkspace(ctx.workspaceId()).stream().map(WorkspaceMember::getUserId).toList();
+    return users.findAllById(ids).stream().filter(u -> !v.isEmpty() && v.equalsIgnoreCase(u.getUsername())).findFirst()
+        .map(UserProfile::getId)
+        .orElseThrow(() -> ApiException.notFound("MEMBER_NOT_FOUND", "이 워크스페이스의 멤버가 아닙니다: " + v));
   }
 
   /** 이 계정이 지금까지 만든 팀 워크스페이스 수(지운 것 제외) — 만들 수 있는 수와 견준다 */

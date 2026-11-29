@@ -190,6 +190,11 @@ public class McpKeyService {
 
   /** 내 키를 지금 만료시킨다 — 남의 키는 없는 것과 같다(404). 키는 지우지 않는다 */
   public KeyView expire(CurrentUser user, UUID keyId, String note, String userAgent) {
+    return expire(user, keyId, note, userAgent, null);
+  }
+
+  /** @param via 경로 — {@code MCP} 면 감사에 {@code via} 를 남긴다(웹은 null) */
+  public KeyView expire(CurrentUser user, UUID keyId, String note, String userAgent, String via) {
     McpApiKey key = keys.findById(keyId).filter(k -> k.getOwnerUserId().equals(user.id()))
         .orElseThrow(() -> ApiException.notFound("MCP_KEY_NOT_FOUND", "MCP 키를 찾을 수 없습니다."));
     Instant now = Instant.now(clock);
@@ -210,6 +215,9 @@ public class McpKeyService {
       details.put("reason", "MANUAL");
       details.put("note", text == null ? "" : text);
       details.put("userAgent", userAgent == null ? "" : userAgent.substring(0, Math.min(userAgent.length(), 500)));
+      if (via != null) {
+        details.put("via", via);
+      }
       audit.record(user.actor(), null, "mcp.key.expire", "mcp_key", locked.getId().toString(), details);
       return locked;
     });

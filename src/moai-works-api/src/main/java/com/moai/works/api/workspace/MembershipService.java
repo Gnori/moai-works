@@ -75,6 +75,12 @@ public class MembershipService {
    */
   public void addMember(Workspace ws, UUID userId, String roleKey, WorkspaceMember.JoinedVia via, UUID saga,
       Actor actor) {
+    addMember(ws, userId, roleKey, via, saga, actor, null);
+  }
+
+  /** @param channel 경로 — {@code MCP} 면 감사에 {@code channel} 을 남긴다(웹은 null — 가입 경로 {@code via} 와 다르다) */
+  public void addMember(Workspace ws, UUID userId, String roleKey, WorkspaceMember.JoinedVia via, UUID saga,
+      Actor actor, String channel) {
     WorkspaceRole role = roles.findByWorkspaceIdAndRoleKey(ws.getId(), roleKey)
         .orElseThrow(() -> ApiException.badRequest("ROLE_NOT_FOUND", "역할이 없습니다: " + roleKey));
     if (members.find(ws.getId(), userId).isPresent()) {
@@ -89,13 +95,23 @@ public class MembershipService {
       Instant now = Instant.now(clock);
       members.saveAndFlush(new WorkspaceMember(ws.getId(), userId, via, now));
       memberRoles.save(new MemberRole(ws.getId(), userId, roleKey, actor.id(), now));
-      audit.record(actor, ws.getId(), "member.add", "user", userId.toString(),
-          Map.of("role", roleKey, "via", via.name()));
+      Map<String, Object> details = new LinkedHashMap<>();
+      details.put("role", roleKey);
+      details.put("via", via.name());
+      if (channel != null) {
+        details.put("channel", channel);
+      }
+      audit.record(actor, ws.getId(), "member.add", "user", userId.toString(), details);
     });
   }
 
   /** 멤버의 역할을 원하는 집합으로 바꾼다 (더하고 뺀다). */
   public Set<String> setRoles(WorkspaceContext by, UUID targetUserId, Set<String> wanted, Actor actor) {
+    return setRoles(by, targetUserId, wanted, actor, null);
+  }
+
+  /** @param via 경로 — {@code MCP} 면 감사 · 알림 값에 {@code via} 를 남긴다(웹은 null) */
+  public Set<String> setRoles(WorkspaceContext by, UUID targetUserId, Set<String> wanted, Actor actor, String via) {
     Workspace ws = by.workspace();
     if (wanted.isEmpty()) {
       throw ApiException.badRequest("ROLE_REQUIRED", "역할을 하나 이상 지정하십시오.");
@@ -149,16 +165,26 @@ public class MembershipService {
       for (String key : adding) {
         memberRoles.save(new MemberRole(ws.getId(), targetUserId, key, actor.id(), now));
       }
-      audit.record(actor, ws.getId(), "member.roles.update", "user", targetUserId.toString(),
-          Map.of("before", current, "after", new TreeSet<>(wanted)));
-      notifications.notify(targetUserId, ws.getId(), NotificationKind.MEMBER_ROLES_CHANGED, ws.getId(),
-          Map.of("roles", java.util.List.copyOf(new TreeSet<>(wanted))), actor);
+      Map<String, Object> details = new LinkedHashMap<>();
+      details.put("before", current);
+      details.put("after", new TreeSet<>(wanted));
+      putVia(details, via, null);
+      audit.record(actor, ws.getId(), "member.roles.update", "user", targetUserId.toString(), details);
+      Map<String, Object> params = new LinkedHashMap<>();
+      params.put("roles", java.util.List.copyOf(new TreeSet<>(wanted)));
+      putVia(params, via, null);
+      notifications.notify(targetUserId, ws.getId(), NotificationKind.MEMBER_ROLES_CHANGED, ws.getId(), params, actor);
     });
     return new TreeSet<>(wanted);
   }
 
   /** 멤버를 내보낸다 (가입 취소). Keycloak 조직에서 빼고 사본을 지운다. */
   public void removeMember(WorkspaceContext by, UUID targetUserId, Actor actor) {
+    removeMember(by, targetUserId, actor, null, null);
+  }
+
+  /** @param reason 내보내는 이유 — 화면은 받지 않고 MCP 는 받아 감사에 남긴다 */
+  public void removeMember(WorkspaceContext by, UUID targetUserId, Actor actor, String via, String reason) {
     Workspace ws = by.workspace();
     if (targetUserId.equals(by.userId())) {
       throw ApiException.badRequest("USE_LEAVE", "자기 자신은 '나가기'로 탈퇴하십시오.");
@@ -167,19 +193,25 @@ public class MembershipService {
     Set<String> current = memberRoles.find(ws.getId(), targetUserId).stream().map(MemberRole::getRoleKey)
         .collect(Collectors.toSet());
     requireCanManageMember(by, current);
-    detach(ws, targetUserId, current, "member.remove", actor);
+    detach(ws, targetUserId, current, "member.remove", actor, via, reason);
   }
 
   /** 본인이 나간다. 개인 워크스페이스와 마지막 소유자는 나갈 수 없다. */
   public void leave(WorkspaceContext self, Actor actor) {
+    leave(self, actor, null, null);
+  }
+
+  /** @param reason 나가는 이유 — 화면은 받지 않고 MCP 는 받아 감사에 남긴다 */
+  public void leave(WorkspaceContext self, Actor actor, String via, String reason) {
     Workspace ws = self.workspace();
     if (ws.getKind() == Workspace.Kind.PERSONAL) {
       throw ApiException.badRequest("PERSONAL_WORKSPACE", "개인 워크스페이스는 나갈 수 없습니다.");
     }
-    detach(ws, self.userId(), self.roleKeys(), "member.leave", actor);
+    detach(ws, self.userId(), self.roleKeys(), "member.leave", actor, via, reason);
   }
 
-  private void detach(Workspace ws, UUID userId, Set<String> currentRoles, String action, Actor actor) {
+  private void detach(Workspace ws, UUID userId, Set<String> currentRoles, String action, Actor actor, String via,
+      String reason) {
     if (currentRoles.contains(BuiltinRole.OWNER.key())
         && memberRoles.countActiveWithRole(ws.getId(), BuiltinRole.OWNER.key()) <= 1) {
       throw ApiException.conflict("LAST_OWNER", "마지막 소유자는 나가거나 내보낼 수 없습니다. 소유자를 먼저 지정하십시오.");
@@ -203,10 +235,27 @@ public class MembershipService {
       projectRoles.deleteByUserInWorkspace(userId, ws.getId());
       // MCP 키는 만료시키지 않는다 — 키는 사용자의 것이고 주인의 다른 워크스페이스에도 닿는다(ADR-029). 멤버십이 없어지면
       // 다음 호출부터 이 워크스페이스가 키에게 보이지 않는다(McpScope)
-      audit.record(actor, ws.getId(), action, "user", userId.toString(), Map.of("roles", new TreeSet<>(currentRoles)));
-      // 다른 사람이 내보낸 것만 알린다(본인이 나간 것은 notify 가 걸러 낸다)
-      notifications.notify(userId, ws.getId(), NotificationKind.MEMBER_REMOVED, ws.getId(), Map.of(), actor);
+      Map<String, Object> details = new LinkedHashMap<>();
+      details.put("roles", new TreeSet<>(currentRoles));
+      putVia(details, via, reason);
+      audit.record(actor, ws.getId(), action, "user", userId.toString(), details);
+      // 다른 사람이 내보낸 것만 알린다(본인이 나간 것은 notify 가 걸러 낸다 — 나간 사람은 이제 멤버가 아니라 MCP 로 나가도 알리지 않는다)
+      if (!"member.leave".equals(action)) {
+        Map<String, Object> params = new LinkedHashMap<>();
+        putVia(params, via, null);
+        notifications.notify(userId, ws.getId(), NotificationKind.MEMBER_REMOVED, ws.getId(), params, actor);
+      }
     });
+  }
+
+  /** MCP 로 온 일은 {@code via} 를 — 이유를 따로 받은 일(내보내기 · 나가기)은 그 이유도 */
+  static void putVia(Map<String, Object> details, String via, String reason) {
+    if (via != null) {
+      details.put("via", via);
+    }
+    if (reason != null && !reason.isBlank()) {
+      details.put("reason", reason.trim());
+    }
   }
 
   /** 대상이 소유자면 소유자만 손댈 수 있다. */

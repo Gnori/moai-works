@@ -81,6 +81,12 @@ public class InvitationService {
 
   public WorkspaceViews.InvitationCreated create(WorkspaceContext by, String email, String roleKey, String message,
       CurrentUser inviter) {
+    return create(by, email, roleKey, message, inviter, null);
+  }
+
+  /** @param via 경로 — {@code MCP} 면 감사에 {@code via} 를 남긴다(웹은 null) */
+  public WorkspaceViews.InvitationCreated create(WorkspaceContext by, String email, String roleKey, String message,
+      CurrentUser inviter, String via) {
     Workspace ws = by.workspace();
     String to = email.trim().toLowerCase();
     membership.requireCanGrant(by, roleKey);
@@ -101,8 +107,11 @@ public class InvitationService {
         });
         Invitation inv = invitations.saveAndFlush(new Invitation(ws.getId(), to, roleKey, blankToNull(message),
             inviter.id(), sha256(token), now, now.plus(TTL)));
-        audit.record(inviter.actor(), ws.getId(), "invitation.create", "invitation", inv.getId().toString(),
-            Map.of("email", to, "role", roleKey));
+        Map<String, Object> details = new java.util.LinkedHashMap<>();
+        details.put("email", to);
+        details.put("role", roleKey);
+        MembershipService.putVia(details, via, null);
+        audit.record(inviter.actor(), ws.getId(), "invitation.create", "invitation", inv.getId().toString(), details);
         return inv;
       });
     } catch (DataIntegrityViolationException e) {
@@ -120,9 +129,14 @@ public class InvitationService {
   }
 
   public WorkspaceViews.InvitationView revoke(WorkspaceContext by, UUID id, CurrentUser user) {
+    return revoke(by, id, user, null, null);
+  }
+
+  /** @param reason 취소하는 이유 — 화면은 받지 않고 MCP 는 받으면 감사에 남긴다 */
+  public WorkspaceViews.InvitationView revoke(WorkspaceContext by, UUID id, CurrentUser user, String via, String reason) {
     Invitation inv = invitations.findById(id).filter(i -> i.getWorkspaceId().equals(by.workspaceId()))
         .orElseThrow(() -> ApiException.notFound("INVITATION_NOT_FOUND", "초대를 찾을 수 없습니다."));
-    Invitation done = decide(inv.getId(), i -> i.revoke(Instant.now(clock)), user, "invitation.revoke");
+    Invitation done = decide(inv.getId(), i -> i.revoke(Instant.now(clock)), user, "invitation.revoke", via, reason);
     return views(List.of(done)).get(0);
   }
 
@@ -211,11 +225,19 @@ public class InvitationService {
   }
 
   private Invitation decide(UUID id, java.util.function.Consumer<Invitation> change, CurrentUser user, String action) {
+    return decide(id, change, user, action, null, null);
+  }
+
+  private Invitation decide(UUID id, java.util.function.Consumer<Invitation> change, CurrentUser user, String action,
+      String via, String reason) {
     return tx.execute(s -> {
       Invitation inv = invitations.findById(id).orElseThrow();
       change.accept(inv);
-      audit.record(user.actor(), inv.getWorkspaceId(), action, "invitation", inv.getId().toString(),
-          Map.of("email", inv.getEmail(), "status", inv.getStatus().name()));
+      Map<String, Object> details = new java.util.LinkedHashMap<>();
+      details.put("email", inv.getEmail());
+      details.put("status", inv.getStatus().name());
+      MembershipService.putVia(details, via, reason);
+      audit.record(user.actor(), inv.getWorkspaceId(), action, "invitation", inv.getId().toString(), details);
       return inv;
     });
   }

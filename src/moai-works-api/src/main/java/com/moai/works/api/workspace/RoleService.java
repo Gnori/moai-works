@@ -3,6 +3,7 @@ package com.moai.works.api.workspace;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -63,6 +64,12 @@ public class RoleService {
 
   public WorkspaceViews.Role create(WorkspaceContext by, String name, String description, Set<String> permissionCodes,
       Actor actor) {
+    return create(by, name, description, permissionCodes, actor, null);
+  }
+
+  /** @param via 경로 — {@code MCP} 면 감사에 {@code via} 를 남긴다(웹은 null) */
+  public WorkspaceViews.Role create(WorkspaceContext by, String name, String description, Set<String> permissionCodes,
+      Actor actor, String via) {
     Set<String> codes = validate(by, permissionCodes);
     Workspace ws = by.workspace();
     String key = "custom-" + randomId();
@@ -77,8 +84,11 @@ public class RoleService {
     WorkspaceRole role = tx.execute(s -> {
       WorkspaceRole r = roles.save(WorkspaceRole.custom(ws.getId(), key, name.trim(), blankToNull(description), codes,
           groupId, Instant.now(clock)));
-      audit.record(actor, ws.getId(), "role.create", "role", key,
-          Map.of("name", name.trim(), "permissions", new TreeSet<>(codes)));
+      Map<String, Object> details = new LinkedHashMap<>();
+      details.put("name", name.trim());
+      details.put("permissions", new TreeSet<>(codes));
+      MembershipService.putVia(details, via, null);
+      audit.record(actor, ws.getId(), "role.create", "role", key, details);
       return r;
     });
     return WorkspaceViews.Role.of(role, 0);
@@ -86,6 +96,11 @@ public class RoleService {
 
   public WorkspaceViews.Role update(WorkspaceContext by, String key, String name, String description,
       Set<String> permissionCodes, Actor actor) {
+    return update(by, key, name, description, permissionCodes, actor, null);
+  }
+
+  public WorkspaceViews.Role update(WorkspaceContext by, String key, String name, String description,
+      Set<String> permissionCodes, Actor actor, String via) {
     WorkspaceRole role = customRole(by, key);
     requireHoldsAll(by, role.getPermissions());
     Set<String> codes = validate(by, permissionCodes);
@@ -98,14 +113,23 @@ public class RoleService {
       WorkspaceRole r = roles.findById(role.getId()).orElseThrow();
       Set<String> before = new TreeSet<>(r.getPermissions());
       r.update(name.trim(), blankToNull(description), codes, Instant.now(clock));
-      audit.record(actor, ws.getId(), "role.update", "role", key,
-          Map.of("name", name.trim(), "before", before, "after", new TreeSet<>(codes)));
+      Map<String, Object> details = new LinkedHashMap<>();
+      details.put("name", name.trim());
+      details.put("before", before);
+      details.put("after", new TreeSet<>(codes));
+      MembershipService.putVia(details, via, null);
+      audit.record(actor, ws.getId(), "role.update", "role", key, details);
       return r;
     });
     return WorkspaceViews.Role.of(updated, memberRoles.countWithRole(ws.getId(), key));
   }
 
   public void delete(WorkspaceContext by, String key, Actor actor) {
+    delete(by, key, actor, null, null);
+  }
+
+  /** @param reason 지우는 이유 — 화면은 받지 않고 MCP 는 받아 감사에 남긴다 */
+  public void delete(WorkspaceContext by, String key, Actor actor, String via, String reason) {
     WorkspaceRole role = customRole(by, key);
     requireHoldsAll(by, role.getPermissions());
     Workspace ws = workspaces.findById(by.workspaceId()).orElseThrow();
@@ -121,8 +145,11 @@ public class RoleService {
         () -> keycloak.deleteOrganizationGroup(ws.getKeycloakOrgId(), role.getKeycloakGroupId()));
     tx.executeWithoutResult(s -> {
       roles.deleteById(role.getId());
-      audit.record(actor, ws.getId(), "role.delete", "role", key,
-          Map.of("name", role.getName(), "permissions", new TreeSet<>(role.getPermissions())));
+      Map<String, Object> details = new LinkedHashMap<>();
+      details.put("name", role.getName());
+      details.put("permissions", new TreeSet<>(role.getPermissions()));
+      MembershipService.putVia(details, via, reason);
+      audit.record(actor, ws.getId(), "role.delete", "role", key, details);
     });
   }
 

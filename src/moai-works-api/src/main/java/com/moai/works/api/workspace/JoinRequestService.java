@@ -108,16 +108,26 @@ public class JoinRequestService {
 
   /** 승인한다 — 역할을 줄 수 있는 사람만(권한 상승 방지). Keycloak 에 멤버로 넣은 뒤 신청을 승인으로 닫는다. */
   public JoinRequest approve(WorkspaceContext by, UUID requestId, String roleKey, String note, Actor actor) {
+    return approve(by, requestId, roleKey, note, actor, null);
+  }
+
+  /** @param via 경로 — {@code MCP} 면 감사 · 알림 값에 {@code via} 를 남긴다(웹은 null) */
+  public JoinRequest approve(WorkspaceContext by, UUID requestId, String roleKey, String note, Actor actor, String via) {
     JoinRequest r = pendingIn(by, requestId);
     String role = roleKey == null || roleKey.isBlank() ? by.workspace().getDefaultRoleKey() : roleKey;
     membership.requireCanGrant(by, role);
-    membership.addMember(by.workspace(), r.getUserId(), role, WorkspaceMember.JoinedVia.REQUEST, r.getId(), actor);
-    return decide(r.getId(), x -> x.approve(actor.id(), role, note, Instant.now(clock)), actor, "join_request.approve");
+    membership.addMember(by.workspace(), r.getUserId(), role, WorkspaceMember.JoinedVia.REQUEST, r.getId(), actor, via);
+    return decide(r.getId(), x -> x.approve(actor.id(), role, note, Instant.now(clock)), actor, "join_request.approve",
+        via);
   }
 
   public JoinRequest reject(WorkspaceContext by, UUID requestId, String note, Actor actor) {
+    return reject(by, requestId, note, actor, null);
+  }
+
+  public JoinRequest reject(WorkspaceContext by, UUID requestId, String note, Actor actor, String via) {
     JoinRequest r = pendingIn(by, requestId);
-    return decide(r.getId(), x -> x.reject(actor.id(), note, Instant.now(clock)), actor, "join_request.reject");
+    return decide(r.getId(), x -> x.reject(actor.id(), note, Instant.now(clock)), actor, "join_request.reject", via);
   }
 
   public List<JoinRequest> pending(WorkspaceContext by) {
@@ -138,18 +148,28 @@ public class JoinRequestService {
   }
 
   private JoinRequest decide(UUID id, java.util.function.Consumer<JoinRequest> change, Actor actor, String action) {
+    return decide(id, change, actor, action, null);
+  }
+
+  private JoinRequest decide(UUID id, java.util.function.Consumer<JoinRequest> change, Actor actor, String action,
+      String via) {
     return tx.execute(s -> {
       JoinRequest r = requests.findById(id).orElseThrow();
       change.accept(r);
-      audit.record(actor, r.getWorkspaceId(), action, "join_request", r.getId().toString(),
-          Map.of("user", r.getUserId().toString(), "status", r.getStatus().name()));
+      Map<String, Object> details = new java.util.LinkedHashMap<>();
+      details.put("user", r.getUserId().toString());
+      details.put("status", r.getStatus().name());
+      MembershipService.putVia(details, via, null);
+      audit.record(actor, r.getWorkspaceId(), action, "join_request", r.getId().toString(), details);
       // 사람이 처리한 결과를 신청한 사람에게 알린다(자동 가입 · 본인의 철회는 알리지 않는다)
+      Map<String, Object> params = new java.util.LinkedHashMap<>();
+      MembershipService.putVia(params, via, null);
       if (actor.type() == Actor.Type.USER && r.getStatus() == JoinRequest.Status.APPROVED) {
         notifications.notify(r.getUserId(), r.getWorkspaceId(), NotificationKind.JOIN_APPROVED, r.getWorkspaceId(),
-            Map.of(), actor);
+            params, actor);
       } else if (actor.type() == Actor.Type.USER && r.getStatus() == JoinRequest.Status.REJECTED) {
         notifications.notify(r.getUserId(), r.getWorkspaceId(), NotificationKind.JOIN_REJECTED, r.getWorkspaceId(),
-            Map.of(), actor);
+            params, actor);
       }
       return r;
     });

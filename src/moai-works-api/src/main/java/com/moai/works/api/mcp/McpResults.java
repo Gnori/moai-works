@@ -50,7 +50,16 @@ final class McpResults {
       Map.entry("get_skill", Set.of("changes")),
       Map.entry("list_issue_templates", Set.of("templates", "canManage")),
       Map.entry("log_work", Set.of("byHuman")),
-      Map.entry("set_module", Set.of("created")));
+      Map.entry("set_module", Set.of("created")),
+      // 워크스페이스 관리 입구(일감 #417) — 목록이 비면 "없음"이 답이다
+      Map.entry("list_roles", Set.of("roles")),
+      Map.entry("list_permissions", Set.of("permissions")),
+      Map.entry("list_members", Set.of("members")),
+      Map.entry("list_invitations", Set.of("invitations")),
+      Map.entry("list_join_requests", Set.of("requests")),
+      Map.entry("list_my_mcp_keys", Set.of("keys")),
+      Map.entry("list_workspace_mcp_keys", Set.of("keys")),
+      Map.entry("get_effort", Set.of("rows")));
 
   /** 줄이지 않고 그대로 보내는 도구 */
   static final Set<String> AS_IS = Set.of("get_markdown_guide");
