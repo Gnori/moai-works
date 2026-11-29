@@ -36,12 +36,16 @@ import com.moai.works.api.workspace.WorkspaceRepositories;
  * <ul>
  *   <li>키 하나 = 주인 계정 하나. 워크스페이스에 묶이지 않는다 — 주인이 멤버이고 지금 역할에 {@code mcp.key.issue.personal} 이 있는
  *       워크스페이스 모두에 닿고, 어느 곳인지는 도구를 부를 때마다 {@link McpScope} 가 정한다</li>
- *   <li>발급은 개인 설정에서(워크스페이스를 고르지 않는다). 사람 계정만(서비스 계정 · 시스템 관리자 계정은 안 됨)이고,
+ *   <li>발급은 개인 설정에서(워크스페이스를 고르지 않는다). 사람 계정만(서비스 계정은 안 됨)이고,
  *       {@code mcp.key.issue.personal} 이 있는 워크스페이스가 적어도 하나 있어야 한다(없으면 403 {@code MCP_KEY_ISSUE_NOT_ALLOWED})</li>
+ *   <li><b>시스템 관리자도 자기 키를 받는다</b>(2026-11-29 ADR-031, 일감 #418 — 사용자: "시스템 어드민도 mcp 자기 키를 만들수 있게 하고").
+ *       워크스페이스가 없으니 워크스페이스 조건은 보지 않는다. 그 키는 시스템 관리 입구({@code /mcp/system})에서만 받고(다른 입구는 403
+ *       {@code SYSTEM_ADMIN_KEY_SYSTEM_ONLY}), 시스템 관리 입구는 주인의 지금 플랫폼 역할이 {@code system-admin} 인 키만 받는다(아니면 403
+ *       {@code SYSTEM_ADMIN_REQUIRED})</li>
  *   <li>키 주인만 자기 키를 만료시킨다. 워크스페이스 관리자({@code mcp.key.manage})는 그 워크스페이스 멤버들의 키를 보기만 한다 —
  *       사용자 키는 주인의 다른 워크스페이스에도 닿으므로 만료시키지 못하고, 막을 때는 역할에서 MCP 권한을 뺀다</li>
  *   <li>키는 지우지 않는다 — 만료시킬 뿐이다. 발급 · 만료시키기는 사용자 단위 감사(워크스페이스 없음)로 IP · User-Agent 와 함께 남는다</li>
- *   <li>요청마다 캐시 없이 검사한다: 모양 → SHA-256 → 기간 → 주인 계정 활성(시스템 관리자 아님)</li>
+ *   <li>요청마다 캐시 없이 검사한다: 모양 → SHA-256 → 기간 → 주인 계정 활성 → 입구와 주인의 플랫폼 역할</li>
  * </ul>
  */
 @Service
@@ -97,9 +101,6 @@ public class McpKeyService {
   // ── 발급 ──────────────────────────────────────────────────────────
 
   public Issued issue(CurrentUser user, String name, Integer days, String userAgent) {
-    if (user.systemAdmin()) {
-      throw ApiException.forbidden("SYSTEM_ADMIN_NOT_ALLOWED", "시스템 관리자 계정은 MCP 키를 발급할 수 없습니다.");
-    }
     String keyName = name == null ? "" : name.trim();
     if (keyName.isEmpty() || keyName.length() > 100) {
       throw ApiException.badRequest("INVALID_KEY_NAME", "키 이름은 1~100자입니다.");
@@ -108,7 +109,8 @@ public class McpKeyService {
     if (validDays < 1 || validDays > mcp.keyMaxDays()) {
       throw ApiException.badRequest("INVALID_KEY_DAYS", "기간은 1~" + mcp.keyMaxDays() + "일입니다.");
     }
-    if (scope.usableWorkspaces(user.id()).isEmpty()) {
+    // 시스템 관리자는 워크스페이스가 없다 — 그 키는 시스템 관리 입구에서만 쓴다(ADR-031)
+    if (!user.systemAdmin() && scope.usableWorkspaces(user.id()).isEmpty()) {
       throw ApiException.forbidden("MCP_KEY_ISSUE_NOT_ALLOWED",
           "MCP 키로 일할 수 있는 워크스페이스가 없습니다. 워크스페이스 역할에 'MCP 키로 이 워크스페이스에서 일하기'"
               + "(mcp.key.issue.personal) 권한이 있어야 키를 받을 수 있습니다.");
@@ -128,6 +130,9 @@ public class McpKeyService {
       details.put("owner", user.id().toString());
       details.put("expiresAt", key.getExpiresAt().toString());
       details.put("userAgent", ua == null ? "" : ua);
+      if (user.systemAdmin()) {
+        details.put("entry", McpEndpoint.SYSTEM.name());
+      }
       // 사용자 단위 기록 — 키는 어느 한 워크스페이스의 것이 아니다(audit_log.workspace_id 없음)
       audit.record(user.actor(), null, "mcp.key.issue", "mcp_key", key.getId().toString(), details);
       return key;
@@ -244,9 +249,15 @@ public class McpKeyService {
 
   /**
    * 요청마다 검사한다(캐시 없음) — 만료가 다음 요청에 바로 반영된다.
-   * 순서: 모양 → 원문 SHA-256 으로 행 → 기간 → 주인 계정 활성(시스템 관리자 아님).
-   * 키는 입구에도 워크스페이스에도 묶이지 않는다 — 어느 워크스페이스 · 프로젝트를 쓸 수 있는지는 도구마다 {@link McpScope} 가
-   * 키 주인의 지금 멤버십 · 권한으로 판정한다({@code entry} 는 들어온 입구를 적을 뿐).
+   * 순서: 모양 → 원문 SHA-256 으로 행 → 기간 → 주인 계정 활성 → 입구와 주인의 지금 플랫폼 역할.
+   * 키는 워크스페이스에 묶이지 않는다 — 어느 워크스페이스 · 프로젝트를 쓸 수 있는지는 도구마다 {@link McpScope} 가
+   * 키 주인의 지금 멤버십 · 권한으로 판정한다.
+   *
+   * <p>입구는 주인의 지금 플랫폼 역할로 가른다(2026-11-29 ADR-031, 일감 #418) — 키를 받을 때가 아니라 요청마다 본다:
+   * <ul>
+   *   <li>주인이 시스템 관리자면 시스템 관리 입구에서만(다른 입구는 403 {@code SYSTEM_ADMIN_KEY_SYSTEM_ONLY} — 시스템 관리자는 워크스페이스가 없다)</li>
+   *   <li>시스템 관리 입구는 주인이 지금 시스템 관리자인 키만(아니면 403 {@code SYSTEM_ADMIN_REQUIRED} — 역할을 거두면 다음 요청부터 막힌다)</li>
+   * </ul>
    */
   @Transactional
   public Verdict authenticate(String token, McpEndpoint entry) {
@@ -262,6 +273,16 @@ public class McpKeyService {
     if (!ownerActive(key)) {
       return Verdict.reject(403, "MCP_PRINCIPAL_INACTIVE", "키 주인 계정을 쓸 수 없는 상태입니다.", KeyRef.of(key));
     }
+    boolean systemAdmin = ownerSystemAdmin(key);
+    if (systemAdmin && entry != McpEndpoint.SYSTEM) {
+      return Verdict.reject(403, "SYSTEM_ADMIN_KEY_SYSTEM_ONLY",
+          "시스템 관리자의 MCP 키는 시스템 관리 입구(/mcp/system)에서만 씁니다 — 시스템 관리자는 워크스페이스가 없습니다.", KeyRef.of(key));
+    }
+    if (!systemAdmin && entry == McpEndpoint.SYSTEM) {
+      return Verdict.reject(403, "SYSTEM_ADMIN_REQUIRED",
+          "시스템 관리 입구는 시스템 관리자의 키만 받습니다. 일감은 /mcp/issue, 프로젝트 관리는 /mcp/project, "
+              + "워크스페이스 관리는 /mcp/admin 으로 붙으십시오.", KeyRef.of(key));
+    }
     keys.touchLastUsed(key.getId(), now, now.minus(LAST_USED_GAP));
     return Verdict.ok(new McpKeyPrincipal(key.getId(), key.getName(), entry, key.getOwnerUserId(), key.getOwnerName()),
         KeyRef.of(key));
@@ -269,17 +290,23 @@ public class McpKeyService {
 
   /**
    * 키를 지금 쓸 수 있는가 — 첨부 티켓을 쓸 때 다시 본다(티켓을 받은 뒤 키를 만료시켰거나 주인 계정이 정지됐으면 티켓도 못 쓴다).
-   * 검사는 {@link #authenticate} 와 같다: 기간 → 주인 계정 활성. 워크스페이스는 티켓을 쓰는 쪽이 {@link McpScope} 로 다시 본다.
+   * 검사: 기간 → 주인 계정 활성 → 주인이 시스템 관리자가 아님(시스템 관리자의 키는 워크스페이스의 첨부에 닿지 않는다 — 시스템 관리 입구에서만
+   * 쓴다). 워크스페이스는 티켓을 쓰는 쪽이 {@link McpScope} 로 다시 본다.
    */
   @Transactional(readOnly = true)
   public boolean usable(UUID keyId) {
     McpApiKey key = keys.findById(keyId).orElse(null);
-    return key != null && key.isActive(Instant.now(clock)) && ownerActive(key);
+    return key != null && key.isActive(Instant.now(clock)) && ownerActive(key) && !ownerSystemAdmin(key);
   }
 
   private boolean ownerActive(McpApiKey key) {
     UserProfile owner = users.findById(key.getOwnerUserId()).orElse(null);
-    return owner != null && owner.isActive() && !owner.hasPlatformRole(PlatformRole.SYSTEM_ADMIN);
+    return owner != null && owner.isActive();
+  }
+
+  /** 주인의 지금 플랫폼 역할(DB 사본 — 로그인할 때 토큰으로 맞춘다)이 시스템 관리자인가 */
+  private boolean ownerSystemAdmin(McpApiKey key) {
+    return users.findById(key.getOwnerUserId()).map(u -> u.hasPlatformRole(PlatformRole.SYSTEM_ADMIN)).orElse(false);
   }
 
   // ── 도움 ──────────────────────────────────────────────────────────

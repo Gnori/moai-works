@@ -145,15 +145,15 @@ class SystemAdminRuleTest {
   }
 
   @Test
-  void MCP_키를_발급할_수_없다() throws Exception {
+  void MCP_키는_받지만_워크스페이스_입구에는_닿지_않는다() throws Exception {
     TestUser sysadmin = api.user("sysadmin", "system-admin");
-    // 키는 개인 설정(/me/mcp-keys)에서 받는다 — 시스템 관리자 계정은 받기 · 목록 · 만료시키기 모두 막힌다(ADR-023 · ADR-029)
-    api.post(sysadmin, "/me/mcp-keys", java.util.Map.of("name", "시험")).andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.code").value(DENIED));
-    api.get(sysadmin, "/me/mcp-keys").andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(DENIED));
+    // 2026-11-29 ADR-031(일감 #418): 시스템 관리자도 개인 설정(/me/mcp-keys)에서 자기 키를 받고 · 보고 · 만료시킨다.
+    // 그 키는 시스템 관리 입구(/mcp/system)에서만 일한다 — 입구 규칙은 SystemMcpTest
+    api.post(sysadmin, "/me/mcp-keys", java.util.Map.of("name", "시험")).andExpect(status().isCreated());
+    api.get(sysadmin, "/me/mcp-keys").andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
     api.post(sysadmin, "/me/mcp-keys/{id}/expire", java.util.Map.of(), java.util.UUID.randomUUID())
-        .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(DENIED));
-    // 남의 워크스페이스 키 목록도 멤버가 아니라 404
+        .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("MCP_KEY_NOT_FOUND"));
+    // 남의 워크스페이스 키 목록은 그대로 멤버가 아니라 404
     TestUser person = api.user("person");
     api.get(sysadmin, "/workspaces/{ws}/mcp-keys", api.personalWorkspace(person)).andExpect(status().isNotFound());
   }

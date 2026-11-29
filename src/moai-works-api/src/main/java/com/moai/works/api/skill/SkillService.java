@@ -306,6 +306,12 @@ public class SkillService {
   /** 삭제 — 지움 표시만. 목록 · MCP 에서 숨고, 리비전은 그대로 남고, 되살릴 수 있다 */
   @Transactional
   public SkillViews.Detail delete(String name, Actor actor) {
+    return delete(name, actor, SkillRevision.Via.WEB, null);
+  }
+
+  /** @param reason 지우는 이유 — 화면은 받지 않고 MCP 는 꼭 받아 감사에 남긴다(2026-11-29 일감 #418) */
+  @Transactional
+  public SkillViews.Detail delete(String name, Actor actor, SkillRevision.Via via, String reason) {
     Skill skill = lockedAny(name);
     if (skill.isDeleted()) {
       throw ApiException.conflict("SKILL_ALREADY_DELETED", "이미 삭제한 스킬입니다: " + skill.getName());
@@ -313,13 +319,18 @@ public class SkillService {
     skill.markDeleted(actor.id(), Instant.now(clock));
     skills.saveAndFlush(skill);
     audit.record(actor, null, "admin.skill.delete", "skill", skill.getId().toString(),
-        Map.of("name", skill.getName(), "revisionNo", skill.getRevisionNo()));
+        stateDetails(skill, via, reason));
     return detail(skill);
   }
 
   /** 되살리기(undelete) — 지움 표시를 걷는다(내용 · 리비전은 그대로). 감사 {@code admin.skill.undelete} */
   @Transactional
   public SkillViews.Detail undelete(String name, Actor actor) {
+    return undelete(name, actor, SkillRevision.Via.WEB);
+  }
+
+  @Transactional
+  public SkillViews.Detail undelete(String name, Actor actor, SkillRevision.Via via) {
     Skill skill = lockedAny(name);
     if (!skill.isDeleted()) {
       throw ApiException.conflict("SKILL_NOT_DELETED", "삭제한 스킬이 아닙니다: " + skill.getName());
@@ -327,7 +338,7 @@ public class SkillService {
     skill.restore();
     skills.saveAndFlush(skill);
     audit.record(actor, null, "admin.skill.undelete", "skill", skill.getId().toString(),
-        Map.of("name", skill.getName(), "revisionNo", skill.getRevisionNo()));
+        stateDetails(skill, via, null));
     return detail(skill);
   }
 
@@ -367,6 +378,20 @@ public class SkillService {
     revisions.saveAndFlush(SkillRevision.of(skill, kind, restoredFrom, changed, note,
         actor.type() == Actor.Type.USER ? actor.id() : null, actorType,
         actor.name() == null || actor.name().isBlank() ? actorType : actor.name(), via, now));
+  }
+
+  /** 지우기 · 되살리기의 감사 — 웹은 전과 같이 이름 · 리비전만, MCP 는 {@code via} 와 이유도 */
+  private static Map<String, Object> stateDetails(Skill skill, SkillRevision.Via via, String reason) {
+    Map<String, Object> d = new LinkedHashMap<>();
+    d.put("name", skill.getName());
+    d.put("revisionNo", skill.getRevisionNo());
+    if (via != null && via != SkillRevision.Via.WEB) {
+      d.put("via", via.name());
+    }
+    if (reason != null && !reason.isBlank()) {
+      d.put("reason", reason.trim());
+    }
+    return d;
   }
 
   private static Map<String, Object> details(Skill skill, SkillRevision.Via via, SkillRevision.Kind kind,

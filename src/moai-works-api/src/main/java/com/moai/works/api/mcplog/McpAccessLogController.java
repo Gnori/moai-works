@@ -35,7 +35,8 @@ import jakarta.servlet.http.HttpServletResponse;
  * <ul>
  *   <li>{@code /workspaces/{workspace}/mcp-access-log}: {@code audit.read} — 그 워크스페이스에서 쓴 줄만(도구가 그 워크스페이스로 정한 호출).
  *       없으면 403, 멤버가 아니면 404. 연결 시작 · 도구 목록 · 거절처럼 워크스페이스가 없는 줄은 여기에 나오지 않는다</li>
- *   <li>{@code /me/mcp-keys/{id}/access-log}: 키 주인 — 자기 키의 줄 전부(워크스페이스가 없는 줄 · 모든 워크스페이스). 남의 키는 404</li>
+ *   <li>{@code /me/mcp-keys/{id}/access-log}: 키 주인 — 자기 키의 줄 전부(워크스페이스가 없는 줄 · 모든 워크스페이스). 남의 키는 404.
+ *       시스템 관리자도 자기 키의 줄을 본다(시스템 관리 입구의 줄은 워크스페이스가 없다 — 2026-11-29 일감 #418)</li>
  *   <li>거르기는 모두 함께(AND): 키 · 사람(키 주인) · 도구 · 작업 종류 · 결과 · 클라이언트 이름 · 프로젝트 · 세션 · IP · 기간.
  *       최신순, 커서는 앞 쪽 마지막 줄의 시각 · id({@code before} · {@code beforeId}), 한 번에 최대 200줄</li>
  *   <li>{@code .csv}: 거른 결과(최대 10만 줄). 내려받기는 보내기 전에 감사 {@code mcp.access_log.export}(조건 · 줄 수)로 남는다</li>
@@ -100,14 +101,14 @@ public class McpAccessLogController {
   // ── 내 키 (키 주인) ───────────────────────────────────────────────
 
   @GetMapping(MINE)
-  @UserApi
+  @UserApi(systemAdmin = true)
   public List<McpAccessLogService.Entry> mine(CurrentUser user, @PathVariable UUID id, @ModelAttribute Query q) {
     McpApiKey key = keys.requireMine(user, id);
     return logs.search(McpAccessLogService.Scope.key(key.getId()), q.filter(), q.pageSize());
   }
 
   @GetMapping(MINE + ".csv")
-  @UserApi
+  @UserApi(systemAdmin = true)
   public void exportMine(CurrentUser user, @PathVariable UUID id, @ModelAttribute Query q, HttpServletResponse response)
       throws IOException {
     McpApiKey key = keys.requireMine(user, id);

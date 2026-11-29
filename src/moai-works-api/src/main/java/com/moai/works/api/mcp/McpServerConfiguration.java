@@ -37,6 +37,8 @@ import tools.jackson.databind.json.JsonMapper;
  *       + 설명 · 댓글의 Markdown 꼴 안내(get_markdown_guide — 일감 #217)</li>
  *   <li>{@code /mcp/project} — 프로젝트 관리: 프로젝트 목록 + 일감 템플릿 관리(보기 · 정하기 · 되돌리기) + 모듈 보기 · 관리(list_modules · set_module).
  *       프로젝트 만들기 · 지우기 같은 관리 기능 자리</li>
+ *   <li>{@code /mcp/system} — 시스템 관리(2026-11-29 일감 #418): 가입 정책 · 계정 · 워크스페이스 · Agent 스킬 · 내 MCP 키. 시스템 관리자의 키만
+ *       ({@link SystemMcpTools})</li>
  * </ul>
  * 키 하나로 두 입구 모두 붙는다(2026-11-23 사용자: "다른 관리 기능과 이슈 관리 기능을 서로 구분" ·
  * "프로젝트 생성이나 삭제 등등은 관리 기능" ·
@@ -103,6 +105,16 @@ public class McpServerConfiguration implements DisposableBean {
   @Bean
   public RouterFunction<ServerResponse> adminMcpRouter(MoaiWorksProperties properties, ProjectMcpTools projects) {
     return server("moai-works-admin", properties.mcp().adminEndpoint(), instructions::admin, projects);
+  }
+
+  /**
+   * 시스템 관리 입구 {@code /mcp/system}(2026-11-29 ADR-031, 일감 #418) — 화면의 시스템 관리(가입 정책 · 계정 · 워크스페이스 · 스킬)와 내 MCP 키.
+   * 시스템 관리자의 키만 붙는다(입구에서 {@code McpKeyService.authenticate}, 도구마다 {@link SystemMcpTools} 가 다시 본다). 워크스페이스가
+   * 없는 입구라 일감 · 프로젝트 도구는 없다.
+   */
+  @Bean
+  public RouterFunction<ServerResponse> systemMcpRouter(MoaiWorksProperties properties, SystemMcpTools system) {
+    return server("moai-works-system", properties.mcp().systemEndpoint(), instructions::system, system);
   }
 
   private RouterFunction<ServerResponse> server(String name, String endpoint, Supplier<String> guide,

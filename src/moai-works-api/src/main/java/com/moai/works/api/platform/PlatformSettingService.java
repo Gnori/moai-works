@@ -57,6 +57,12 @@ public class PlatformSettingService {
 
   @Transactional
   public SignupPolicy updateSignupPolicy(SignupPolicy next, Actor actor) {
+    return updateSignupPolicy(next, actor, null);
+  }
+
+  /** @param via 경로 — {@code MCP} 면 감사에 {@code via} 를 남긴다(웹은 null — 2026-11-29 일감 #418) */
+  @Transactional
+  public SignupPolicy updateSignupPolicy(SignupPolicy next, Actor actor, String via) {
     SignupPolicy before = signupPolicy();
     List<String> domains = next.allowedEmailDomains().stream().map(String::toLowerCase).distinct().sorted().toList();
     Instant now = Instant.now(clock);
@@ -67,8 +73,13 @@ public class PlatformSettingService {
     put(RATE, next.rateLimitPerIpHour(), actor.id(), now);
     put(TEAM_GRANT, next.teamWorkspaceGrantDefault(), actor.id(), now);
     SignupPolicy after = signupPolicy();
-    audit.record(actor, null, "platform.signup_policy.update", "platform_setting", "signup",
-        Map.of("before", before, "after", after));
+    Map<String, Object> details = new LinkedHashMap<>();
+    details.put("before", before);
+    details.put("after", after);
+    if (via != null) {
+      details.put("via", via);
+    }
+    audit.record(actor, null, "platform.signup_policy.update", "platform_setting", "signup", details);
     return after;
   }
 

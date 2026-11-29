@@ -22,4 +22,8 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, UUID> 
   Optional<UserProfile> lockById(UUID id);
 
   List<UserProfile> findByStatusOrderBySignedUpAtAsc(AccountStatus status, Pageable page);
+
+  /** 아이디로 — 시스템 관리 MCP 도구가 계정을 아이디로 받는다(일감 #418). 아이디는 대소문자 없이 하나다(Keycloak) */
+  @Query("select u from UserProfile u where lower(u.username) = lower(?1)")
+  Optional<UserProfile> findByUsername(String username);
 }
