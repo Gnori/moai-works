@@ -34,6 +34,8 @@ vi.mock('@/shared/api/endpoints', async (importOriginal) => {
 const people = vi.hoisted(() => ({
   ME: 'aaaaaaaa-0000-0000-0000-000000000001',
   LEE: 'aaaaaaaa-0000-0000-0000-000000000002',
+  /** 시험마다 바꾼다 — 시스템 관리자 계정(워크스페이스 없음)의 화면 */
+  systemAdmin: false,
 }));
 const { ME, LEE } = people;
 
@@ -43,13 +45,15 @@ vi.mock('@/features/auth/session', () => ({
     username: 'kim',
     displayName: '김철수',
     email: 'kim@example.com',
-    platformRoles: [],
-    landingWorkspace: 'team-a',
-    personalWorkspace: 'mine',
-    workspaces: [
-      { slug: 'mine', name: '내 워크스페이스', kind: 'PERSONAL', status: 'ACTIVE', myRoles: ['owner'], memberCount: 1 },
-      { slug: 'team-a', name: '팀 A', kind: 'TEAM', status: 'ACTIVE', myRoles: ['admin'], memberCount: 3 },
-    ],
+    platformRoles: people.systemAdmin ? ['system-admin'] : [],
+    landingWorkspace: people.systemAdmin ? null : 'team-a',
+    personalWorkspace: people.systemAdmin ? null : 'mine',
+    workspaces: people.systemAdmin
+      ? []
+      : [
+          { slug: 'mine', name: '내 워크스페이스', kind: 'PERSONAL', status: 'ACTIVE', myRoles: ['owner'], memberCount: 1 },
+          { slug: 'team-a', name: '팀 A', kind: 'TEAM', status: 'ACTIVE', myRoles: ['admin'], memberCount: 3 },
+        ],
   }),
   useSession: () => ({ refresh: vi.fn() }),
 }));
@@ -132,6 +136,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.clearAllMocks();
+  people.systemAdmin = false;
 });
 
 describe('개인 설정 › 내 MCP 키', () => {
@@ -203,11 +208,16 @@ describe('개인 설정 › 내 MCP 키', () => {
     expect(dialog).toHaveTextContent('키 하나로 내가 속한 모든 워크스페이스에서 일합니다');
     const url = `${window.location.origin}/mcp/issue`;
     expect(within(dialog).getByDisplayValue(url)).toBeInTheDocument();
-    // 같은 키로 프로젝트 관리 입구에도 붙는다
+    // 같은 키로 프로젝트 관리 · 워크스페이스 관리 입구에도 붙는다 — 시스템 관리 입구는 보통 계정에게 보이지 않는다
     expect(within(dialog).getByDisplayValue(`${window.location.origin}/mcp/project`)).toBeInTheDocument();
+    expect(within(dialog).getByDisplayValue(`${window.location.origin}/mcp/admin`)).toBeInTheDocument();
+    expect(within(dialog).queryByDisplayValue(`${window.location.origin}/mcp/system`)).not.toBeInTheDocument();
     expect(dialog).toHaveTextContent(`claude mcp add --scope user --transport http moai-works-issue ${url} --header "Authorization: Bearer ${RAW_KEY}"`);
     expect(dialog).toHaveTextContent(
       `claude mcp add --scope user --transport http moai-works-project ${window.location.origin}/mcp/project --header "Authorization: Bearer ${RAW_KEY}"`,
+    );
+    expect(dialog).toHaveTextContent(
+      `claude mcp add --scope user --transport http moai-works-admin ${window.location.origin}/mcp/admin --header "Authorization: Bearer ${RAW_KEY}"`,
     );
 
     // 원문은 쿼리 · 뮤테이션 캐시 어디에도 없다
@@ -221,6 +231,34 @@ describe('개인 설정 › 내 MCP 키', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.queryByDisplayValue(RAW_KEY)).not.toBeInTheDocument();
     expect(document.body.textContent).not.toContain(RAW_KEY);
+  });
+
+  it('시스템 관리자 — 워크스페이스 없이 받고, 연결 안내는 시스템 관리 입구 하나뿐이다', async () => {
+    people.systemAdmin = true;
+    vi.mocked(mcpKeyApi.issue).mockResolvedValue({ view: key({ id: 'k9', name: '시스템 Agent' }), key: RAW_KEY });
+    render(
+      <Providers path="/admin/accounts?settings=mcp-keys" route="/admin/accounts" client={newClient()}>
+        <MyMcpKeysSection />
+      </Providers>,
+    );
+    await screen.findByRole('list', { name: 'MCP 키 목록' });
+    expect(screen.queryByText(/먼저 워크스페이스에 들어가십시오/)).not.toBeInTheDocument();
+    expect(screen.getByText(/시스템 관리 입구에서만 일합니다/)).toBeInTheDocument();
+    const open = screen.getByRole('button', { name: '키 발급' });
+    expect(open).toBeEnabled();
+    fireEvent.click(open);
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('워크스페이스 · 프로젝트 · 일감에는 닿지 않습니다');
+    fireEvent.change(within(dialog).getByLabelText(/^키 이름/), { target: { value: '시스템 Agent' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '발급' }));
+    expect(await within(dialog).findByDisplayValue(RAW_KEY)).toBeInTheDocument();
+    const system = `${window.location.origin}/mcp/system`;
+    expect(within(dialog).getByDisplayValue(system)).toBeInTheDocument();
+    for (const other of ['issue', 'project', 'admin']) {
+      expect(within(dialog).queryByDisplayValue(`${window.location.origin}/mcp/${other}`)).not.toBeInTheDocument();
+    }
+    expect(dialog).toHaveTextContent(`claude mcp add --scope user --transport http moai-works-system ${system} --header "Authorization: Bearer ${RAW_KEY}"`);
+    expect(dialog).toHaveTextContent('이 키는 시스템 관리 입구에서만 씁니다');
   });
 
   it('MCP 로 일할 수 있는 워크스페이스가 없다고 api 가 거절하면 알린다', async () => {

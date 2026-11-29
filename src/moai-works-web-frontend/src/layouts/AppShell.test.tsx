@@ -16,7 +16,7 @@ import { AppShell } from './AppShell';
 /**
  * 앱 틀 — 사이드바 메뉴는 서버가 준 내 권한(myPermissions) · 플랫폼 역할로만 거른다.
  * 개인 설정은 사이드바가 아니라 계정 메뉴가 여는 대화상자다(주소 ?settings=…). 알림 종 모양은 계정 영역 위에.
- * 시스템 관리자 계정에는 알림 · 알림 설정 · 내 MCP 키가 없다.
+ * 시스템 관리자 계정에는 알림 · 알림 설정이 없다(내 MCP 키는 있다 — 2026-11-29 ADR-031, 그 키는 시스템 관리 입구에서만).
  */
 
 vi.mock('@/shared/api/endpoints', async (importOriginal) => {
@@ -239,14 +239,28 @@ describe('개인 설정 대화상자', () => {
     await waitFor(() => expect(address()).toHaveTextContent(/^\/w\/team-a$/));
   });
 
-  it('시스템 관리자 계정에는 내 프로필 · 비밀번호 · 화면 설정만 — 없는 칸을 주소로 열면 첫 칸', async () => {
+  it('시스템 관리자 계정에는 알림 설정이 없다 — 없는 칸을 주소로 열면 첫 칸', async () => {
     session.me = me(['system-admin']);
-    renderAt('/admin/accounts?settings=mcp-keys');
+    renderAt('/admin/accounts?settings=notifications');
     const dialog = await screen.findByRole('dialog', { name: '개인 설정' });
     const menu = within(dialog).getByRole('navigation', { name: '개인 설정 메뉴' });
-    expect(within(menu).getAllByRole('button').map((b) => b.textContent)).toEqual(['내 프로필', '비밀번호', '화면 설정']);
+    expect(within(menu).getAllByRole('button').map((b) => b.textContent)).toEqual(['내 프로필', '비밀번호', '화면 설정', '내 MCP 키']);
     expect(await within(dialog).findByRole('heading', { name: '내 프로필', level: 3 })).toBeInTheDocument();
-    expect(mcpKeyApi.mine).not.toHaveBeenCalled();
+    expect(notificationApi.preferences).not.toHaveBeenCalled();
+  });
+
+  it('시스템 관리자도 계정 메뉴의 내 MCP 키로 자기 키 칸을 연다 — 워크스페이스 없이 발급 단추가 켜진다', async () => {
+    session.me = me(['system-admin']);
+    vi.mocked(mcpKeyApi.mine).mockResolvedValue([]);
+    renderAt('/admin/accounts');
+    fireEvent.click(screen.getByRole('button', { name: '내 계정 메뉴' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '내 MCP 키' }));
+    const dialog = await screen.findByRole('dialog', { name: '개인 설정' });
+    expect(address()).toHaveTextContent('/admin/accounts?settings=mcp-keys');
+    expect(await within(dialog).findByRole('heading', { name: '내 MCP 키', level: 3 })).toBeInTheDocument();
+    await waitFor(() => expect(mcpKeyApi.mine).toHaveBeenCalledWith('ACTIVE'));
+    expect(within(dialog).getByText(/시스템 관리 입구에서만 일합니다/)).toBeInTheDocument();
+    expect(within(dialog).getAllByRole('button', { name: '키 발급' })[0]).toBeEnabled();
   });
 
   it('휴대폰에서는 화면을 꽉 채우고 칸을 위의 탭으로 고른다', async () => {

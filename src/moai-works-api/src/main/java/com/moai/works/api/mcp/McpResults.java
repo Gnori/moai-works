@@ -47,6 +47,10 @@ final class McpResults {
       Map.entry("list_modules", Set.of("modules", "canManage")),
       Map.entry("list_attachments", Set.of("attachments")),
       Map.entry("list_skills", Set.of("skills")),
+      Map.entry("list_accounts", Set.of("accounts")),
+      Map.entry("list_skill_revisions", Set.of("revisions")),
+      // 내 MCP 키 — 워크스페이스 관리 · 시스템 관리 두 입구에 같은 이름(일감 #417 · #418)
+      Map.entry("list_my_mcp_keys", Set.of("keys")),
       Map.entry("get_skill", Set.of("changes")),
       Map.entry("list_issue_templates", Set.of("templates", "canManage")),
       Map.entry("log_work", Set.of("byHuman")),
@@ -57,7 +61,6 @@ final class McpResults {
       Map.entry("list_members", Set.of("members")),
       Map.entry("list_invitations", Set.of("invitations")),
       Map.entry("list_join_requests", Set.of("requests")),
-      Map.entry("list_my_mcp_keys", Set.of("keys")),
       Map.entry("list_workspace_mcp_keys", Set.of("keys")),
       Map.entry("get_effort", Set.of("rows")));
 

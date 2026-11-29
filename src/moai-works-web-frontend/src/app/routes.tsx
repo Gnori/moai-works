@@ -94,8 +94,7 @@ export interface SettingsSection {
   legacyPath?: string;
   /**
    * 워크스페이스를 쓰는 계정만 — 시스템 관리자 계정(워크스페이스 · 알림함이 없다)에는 칸을 숨긴다.
-   * MCP 키는 워크스페이스에서 일하는 계정의 것이고(키 하나로 내가 속한 워크스페이스 모두 — ADR-029) 알림은 워크스페이스의 일이라
-   * 시스템 관리자 계정에는 없다(api 도 막는다).
+   * 알림은 워크스페이스의 일이라 시스템 관리자 계정에는 없다(api 도 막는다). 내 MCP 키는 2026-11-29 부터 시스템 관리자도 쓴다(ADR-031).
    */
   workspaceAccountOnly?: boolean;
 }
@@ -266,8 +265,8 @@ export const accountRoutes: GuestRoute[] = [
 ];
 
 /**
- * 개인 설정의 칸 — 이 순서로 왼쪽 메뉴에 놓인다. 내 프로필 · 비밀번호 · 화면 설정은 누구나(시스템 관리자 계정도),
- * 알림 설정 · 내 MCP 키는 워크스페이스를 쓰는 계정만
+ * 개인 설정의 칸 — 이 순서로 왼쪽 메뉴에 놓인다. 내 프로필 · 비밀번호 · 화면 설정 · 내 MCP 키는 누구나(시스템 관리자 계정도 —
+ * 내 MCP 키는 2026-11-29 ADR-031 부터, 그 키는 시스템 관리 입구에서만 일한다), 알림 설정은 워크스페이스를 쓰는 계정만
  */
 export const settingsSections: SettingsSection[] = [
   {
@@ -300,7 +299,6 @@ export const settingsSections: SettingsSection[] = [
     element: page(() => import('@/features/mcp-key/MyMcpKeysSection'), (m) => m.MyMcpKeysSection),
     nav: { label: 'myMcpKeys', icon: <VpnKeyRounded fontSize="small" /> },
     legacyPath: '/me/mcp-keys',
-    workspaceAccountOnly: true,
   },
 ];
 

@@ -25,12 +25,14 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { isSystemAdmin } from '@/features/auth/guards';
+import { useMe } from '@/features/auth/session';
 import { mcpKeyApi } from '@/shared/api/endpoints';
 import { errorMessage, isApiError } from '@/shared/api/http';
 import type { McpKeyIssued } from '@/shared/api/types';
 import { date, dateTimeMs } from '@/shared/lib/format';
 
-import { claudeAddCommand, DEFAULT_KEY_DAYS, KEY_NAME_MAX, keyPeriodPresets, mcpUrl } from './mcp-key';
+import { claudeAddCommand, DEFAULT_KEY_DAYS, KEY_NAME_MAX, keyPeriodPresets, mcpEntriesFor, mcpUrl, type McpEntry } from './mcp-key';
 import { refreshMcpKeys } from './queries';
 
 /** 글을 복사한다 — 못 하면(권한 · 안전하지 않은 출처) 글을 골라 두고 직접 복사하라고 알린다 */
@@ -115,17 +117,42 @@ function CommandBlock({ value, copyLabel, labelledBy }: { value: string; copyLab
 }
 
 /**
- * 받은 키 — 원문은 지금 한 번만 보인다(서버는 해시만 갖는다). 복사 단추와 연결 안내(일감 · 프로젝트 관리 MCP 주소 · Claude Code 명령)를 함께 둔다.
- * 키 하나로 두 입구 모두 붙고, 내가 속한 워크스페이스 모두에서(역할에 MCP 권한이 있는 곳) 일한다(ADR-029).
- * 원문은 이 화면의 상태에만 있고, 쿼리 캐시 · 브라우저 저장소에 넣지 않는다.
+ * 입구 하나의 연결 안내 — 주소(복사) · 그 입구의 뜻 · Claude Code 등록 명령(입구마다 서버 이름이 다르다).
+ * 첫 입구 아래에만 명령의 주의(--scope user · 원문이 든 명령)를 붙인다.
+ */
+function EntryGuide({ entry, keyText, first }: { entry: McpEntry; keyText: string; first: boolean }) {
+  const { t } = useTranslation('mcp');
+  const url = mcpUrl(window.location.origin, entry);
+  const commandId = `mcp-claude-command-${entry}`;
+  return (
+    <Stack spacing={1}>
+      <CopyField label={t(`issue.entries.${entry}.url`)} value={url} copyLabel={t('issue.copyUrl')} />
+      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+        {t(`issue.entries.${entry}.note`)}
+      </Typography>
+      <Typography variant="subtitle2" id={commandId}>
+        {t(`issue.entries.${entry}.command`)}
+      </Typography>
+      <CommandBlock value={claudeAddCommand(url, keyText, entry)} copyLabel={t('issue.copyCommand')} labelledBy={commandId} />
+      {first && (
+        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          {t('issue.commandNote')}
+        </Typography>
+      )}
+    </Stack>
+  );
+}
+
+/**
+ * 받은 키 — 원문은 지금 한 번만 보인다(서버는 해시만 갖는다). 복사 단추와 연결 안내(입구마다 MCP 주소 · Claude Code 명령)를 함께 둔다.
+ * 보통 계정은 일감 · 프로젝트 관리 · 워크스페이스 관리 입구, 시스템 관리자 계정은 시스템 관리 입구만(2026-11-29 ADR-031 — 그 키는 그 입구에서만
+ * 일한다, 판정은 api). 원문은 이 화면의 상태에만 있고, 쿼리 캐시 · 브라우저 저장소에 넣지 않는다.
  */
 function IssuedStep({ issued, onClose }: { issued: McpKeyIssued; onClose: () => void }) {
   const { t } = useTranslation('mcp');
   const copy = useCopy();
-  const url = mcpUrl(window.location.origin, 'issue');
-  const projectUrl = mcpUrl(window.location.origin, 'project');
-  const command = claudeAddCommand(url, issued.key, 'issue');
-  const projectCommand = claudeAddCommand(projectUrl, issued.key, 'project');
+  const systemAdmin = isSystemAdmin(useMe());
+  const entries = mcpEntriesFor(systemAdmin);
   return (
     <>
       <DialogTitle sx={{ fontWeight: 700 }}>{t('issue.createdTitle')}</DialogTitle>
@@ -140,27 +167,10 @@ function IssuedStep({ issued, onClose }: { issued: McpKeyIssued; onClose: () => 
           <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 700 }}>
             {t('issue.connectTitle')}
           </Typography>
-          <Alert severity="info">{t('issue.allWorkspaces')}</Alert>
-          <CopyField label={t('issue.url')} value={url} copyLabel={t('issue.copyUrl')} />
-          <Stack spacing={1}>
-            <Typography variant="subtitle2" id="mcp-claude-command">
-              {t('issue.claudeCode')}
-            </Typography>
-            <CommandBlock value={command} copyLabel={t('issue.copyCommand')} labelledBy="mcp-claude-command" />
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              {t('issue.commandNote')}
-            </Typography>
-          </Stack>
-          <Stack spacing={1}>
-            <CopyField label={t('issue.projectUrl')} value={projectUrl} copyLabel={t('issue.copyUrl')} />
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              {t('issue.projectNote')}
-            </Typography>
-            <Typography variant="subtitle2" id="mcp-claude-project-command">
-              {t('issue.claudeCodeProject')}
-            </Typography>
-            <CommandBlock value={projectCommand} copyLabel={t('issue.copyCommand')} labelledBy="mcp-claude-project-command" />
-          </Stack>
+          <Alert severity="info">{t(systemAdmin ? 'issue.systemOnly' : 'issue.allWorkspaces')}</Alert>
+          {entries.map((entry, i) => (
+            <EntryGuide key={entry} entry={entry} keyText={issued.key} first={i === 0} />
+          ))}
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
             {t('issue.otherClients')}
           </Typography>
@@ -184,6 +194,7 @@ function IssuedStep({ issued, onClose }: { issued: McpKeyIssued; onClose: () => 
  */
 function IssueForm({ onIssued, onCancel }: { onIssued: (issued: McpKeyIssued) => void; onCancel: () => void }) {
   const { t } = useTranslation(['mcp', 'common']);
+  const systemAdmin = isSystemAdmin(useMe());
   const [notAllowed, setNotAllowed] = useState(false);
   const schema = useMemo(
     () =>
@@ -223,7 +234,7 @@ function IssueForm({ onIssued, onCancel }: { onIssued: (issued: McpKeyIssued) =>
       <DialogContent>
         <Stack spacing={2.5} sx={{ pt: 1 }}>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {t('issue.body')}
+            {t(systemAdmin ? 'issue.bodySystem' : 'issue.body')}
           </Typography>
           {notAllowed && <Alert severity="warning">{t('issue.notAllowed')}</Alert>}
           <TextField

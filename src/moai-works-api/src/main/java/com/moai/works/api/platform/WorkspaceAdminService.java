@@ -162,6 +162,11 @@ public class WorkspaceAdminService {
    * MCP 키에게는 보이지 않는다. 데이터 · 멤버십 · 역할은 그대로다.
    */
   public WorkspaceView suspend(String slug, String reason, CurrentUser by) {
+    return suspend(slug, reason, by, null);
+  }
+
+  /** @param via 경로 — {@code MCP} 면 감사에 {@code via} 를 남긴다(웹은 null — 2026-11-29 일감 #418). resume · delete 도 같다 */
+  public WorkspaceView suspend(String slug, String reason, CurrentUser by, String via) {
     Workspace ws = team(slug);
     if (!ws.isActive()) {
       throw ApiException.conflict("WORKSPACE_NOT_ACTIVE", "사용 중인 워크스페이스만 사용 중지할 수 있습니다: " + ws.getStatus());
@@ -178,14 +183,26 @@ public class WorkspaceAdminService {
         throw ApiException.conflict("WORKSPACE_NOT_ACTIVE", "사용 중인 워크스페이스만 사용 중지할 수 있습니다: " + locked.getStatus());
       }
       locked.suspend(why, Instant.now(clock));
-      audit.record(by.actor(), ws.getId(), "admin.workspace.suspend", "workspace", ws.getId().toString(),
-          Map.of("slug", ws.getSlug(), "name", ws.getName(), "reason", why, "before", "ACTIVE", "after", "SUSPENDED"));
+      // 응답 줄(view)은 JDBC 로 읽는다 — 바깥 트랜잭션(MCP 도구 호출)에 들어가 있으면 커밋 전이라 먼저 내보낸다
+      workspaces.flush();
+      Map<String, Object> details = new LinkedHashMap<>();
+      details.put("slug", ws.getSlug());
+      details.put("name", ws.getName());
+      details.put("reason", why);
+      details.put("before", "ACTIVE");
+      details.put("after", "SUSPENDED");
+      putVia(details, via, null);
+      audit.record(by.actor(), ws.getId(), "admin.workspace.suspend", "workspace", ws.getId().toString(), details);
     });
     return view(ws.getId());
   }
 
   /** 다시 사용 — Keycloak 조직을 켜고, 사본을 ACTIVE 로. 사용 중지 전과 같다(지운 것이 없다) */
   public WorkspaceView resume(String slug, CurrentUser by) {
+    return resume(slug, by, null);
+  }
+
+  public WorkspaceView resume(String slug, CurrentUser by, String via) {
     Workspace ws = team(slug);
     if (!ws.isSuspended()) {
       throw ApiException.conflict("WORKSPACE_NOT_SUSPENDED", "사용 중지한 워크스페이스가 아닙니다: " + ws.getStatus());
@@ -206,7 +223,9 @@ public class WorkspaceAdminService {
       details.put("suspendedAt", String.valueOf(locked.getSuspendedAt()));
       details.put("before", "SUSPENDED");
       details.put("after", "ACTIVE");
+      putVia(details, via, null);
       locked.resume(Instant.now(clock));
+      workspaces.flush();
       audit.record(by.actor(), ws.getId(), "admin.workspace.resume", "workspace", ws.getId().toString(), details);
     });
     return view(ws.getId());
@@ -260,6 +279,11 @@ public class WorkspaceAdminService {
    * </ul>
    */
   public void delete(String slug, String confirm, CurrentUser by) {
+    delete(slug, confirm, by, null, null);
+  }
+
+  /** @param reason 지우는 이유 — 화면은 받지 않고 MCP 는 꼭 받아 감사에 남긴다 */
+  public void delete(String slug, String confirm, CurrentUser by, String via, String reason) {
     Workspace ws = team(slug);
     if (!ws.isSuspended()) {
       throw ApiException.conflict("WORKSPACE_NOT_SUSPENDED", "사용 중지한 워크스페이스만 지울 수 있습니다. 먼저 사용 중지하십시오.");
@@ -311,9 +335,20 @@ public class WorkspaceAdminService {
       details.put("storageObjects", storageObjects);
       details.put("before", "SUSPENDED");
       details.put("after", "DELETED");
+      putVia(details, via, reason);
       locked.markDeleted(now);
       audit.record(by.actor(), ws.getId(), "admin.workspace.delete", "workspace", ws.getId().toString(), details);
     });
+  }
+
+  /** MCP 로 온 일은 감사에 {@code via} 를 — 이유를 따로 받은 일(삭제)은 그 이유도 */
+  private static void putVia(Map<String, Object> details, String via, String reason) {
+    if (via != null) {
+      details.put("via", via);
+    }
+    if (reason != null && !reason.isBlank()) {
+      details.put("reason", reason.trim());
+    }
   }
 
   // ── 찾기 ───────────────────────────────────────────────────────────

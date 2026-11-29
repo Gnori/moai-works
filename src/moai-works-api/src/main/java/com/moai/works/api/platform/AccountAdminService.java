@@ -2,6 +2,7 @@ package com.moai.works.api.platform;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -79,6 +80,11 @@ public class AccountAdminService {
    * 시스템 관리자 계정에는 허용할 수 없다(409) — 워크스페이스를 만들지도 들어가지도 못하는 계정이다.
    */
   public AccountView setTeamWorkspaceLimit(UUID id, int limit, CurrentUser by) {
+    return setTeamWorkspaceLimit(id, limit, by, null);
+  }
+
+  /** @param via 경로 — {@code MCP} 면 감사에 {@code via} 를 남긴다(웹은 null — 2026-11-29 일감 #418) */
+  public AccountView setTeamWorkspaceLimit(UUID id, int limit, CurrentUser by, String via) {
     return tx.execute(s -> {
       UserProfile u = users.lockById(id)
           .orElseThrow(() -> ApiException.notFound("ACCOUNT_NOT_FOUND", "계정이 없습니다."));
@@ -87,8 +93,11 @@ public class AccountAdminService {
       }
       int before = u.getTeamWorkspaceLimit();
       u.allowTeamWorkspaces(limit);
-      audit.record(by.actor(), null, "account.team_workspace_limit", "user", id.toString(),
-          Map.of("before", before, "after", limit));
+      Map<String, Object> details = new LinkedHashMap<>();
+      details.put("before", before);
+      details.put("after", limit);
+      putVia(details, via, null);
+      audit.record(by.actor(), null, "account.team_workspace_limit", "user", id.toString(), details);
       return view(u);
     });
   }
@@ -103,28 +112,57 @@ public class AccountAdminService {
   }
 
   public AccountView approve(UUID id, CurrentUser by) {
-    AccountView v = change(id, AccountStatus.PENDING_APPROVAL, AccountStatus.ACTIVE, true, "account.approve", by);
+    return approve(id, by, null);
+  }
+
+  /** @param via 경로 — {@code MCP} 면 감사에 {@code via} 를 남긴다(웹은 null). 아래 reject · suspend · resume 도 같다 */
+  public AccountView approve(UUID id, CurrentUser by, String via) {
+    AccountView v = change(id, AccountStatus.PENDING_APPROVAL, AccountStatus.ACTIVE, true, "account.approve", by, via, null);
     provisioner.ensurePersonalWorkspace(id, by.actor());
     return v;
   }
 
   public AccountView reject(UUID id, CurrentUser by) {
-    return change(id, AccountStatus.PENDING_APPROVAL, AccountStatus.REJECTED, false, "account.reject", by);
+    return reject(id, by, null, null);
+  }
+
+  /** @param reason 거절 이유 — 화면은 받지 않고 MCP 는 받아 감사에 남긴다(비워도 된다) */
+  public AccountView reject(UUID id, CurrentUser by, String via, String reason) {
+    return change(id, AccountStatus.PENDING_APPROVAL, AccountStatus.REJECTED, false, "account.reject", by, via, reason);
   }
 
   public AccountView suspend(UUID id, CurrentUser by) {
+    return suspend(id, by, null, null);
+  }
+
+  /** @param reason 정지 이유 — 화면은 받지 않고 MCP 는 꼭 받아 감사에 남긴다 */
+  public AccountView suspend(UUID id, CurrentUser by, String via, String reason) {
     if (id.equals(by.id())) {
       throw ApiException.badRequest("SELF_SUSPEND", "자기 계정은 정지할 수 없습니다.");
     }
-    return change(id, AccountStatus.ACTIVE, AccountStatus.SUSPENDED, false, "account.suspend", by);
+    return change(id, AccountStatus.ACTIVE, AccountStatus.SUSPENDED, false, "account.suspend", by, via, reason);
   }
 
   public AccountView resume(UUID id, CurrentUser by) {
-    return change(id, AccountStatus.SUSPENDED, AccountStatus.ACTIVE, true, "account.resume", by);
+    return resume(id, by, null);
+  }
+
+  public AccountView resume(UUID id, CurrentUser by, String via) {
+    return change(id, AccountStatus.SUSPENDED, AccountStatus.ACTIVE, true, "account.resume", by, via, null);
+  }
+
+  /** MCP 로 온 일은 감사에 {@code via} 를 — 이유를 따로 받은 일(정지 · 거절)은 그 이유도 */
+  private static void putVia(Map<String, Object> details, String via, String reason) {
+    if (via != null) {
+      details.put("via", via);
+    }
+    if (reason != null && !reason.isBlank()) {
+      details.put("reason", reason.trim());
+    }
   }
 
   private AccountView change(UUID id, AccountStatus from, AccountStatus to, boolean enabled, String action,
-      CurrentUser by) {
+      CurrentUser by, String via, String reason) {
     UserProfile user = users.findById(id).orElseThrow(() -> ApiException.notFound("ACCOUNT_NOT_FOUND", "계정이 없습니다."));
     if (user.getStatus() != from) {
       throw ApiException.conflict("INVALID_STATE", "계정 상태가 " + from + " 가 아닙니다: " + user.getStatus());
@@ -133,7 +171,11 @@ public class AccountAdminService {
     return tx.execute(s -> {
       UserProfile u = users.findById(id).orElseThrow();
       u.changeStatus(to, Instant.now(clock));
-      audit.record(by.actor(), null, action, "user", id.toString(), Map.of("before", from.name(), "after", to.name()));
+      Map<String, Object> details = new LinkedHashMap<>();
+      details.put("before", from.name());
+      details.put("after", to.name());
+      putVia(details, via, reason);
+      audit.record(by.actor(), null, action, "user", id.toString(), details);
       return view(u);
     });
   }

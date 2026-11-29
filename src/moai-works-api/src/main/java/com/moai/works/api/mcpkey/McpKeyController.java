@@ -28,8 +28,9 @@ import jakarta.validation.constraints.Size;
  * MCP 키 발급 · 관리 (2026-11-22 사용자 결정 — ADR-022 · ADR-024, 2026-11-23 키는 사용자의 것 — ADR-029).
  *
  * <ul>
- *   <li>{@code /me/mcp-keys}: 내 키 — 받기(워크스페이스를 고르지 않는다, 원문은 응답에 한 번만) · 목록 · 만료시키기. 시스템 관리자 계정은
- *       막힌다({@link UserApi} 기본). {@code mcp.key.issue.personal} 이 있는 워크스페이스가 하나도 없으면 받을 수 없다</li>
+ *   <li>{@code /me/mcp-keys}: 내 키 — 받기(워크스페이스를 고르지 않는다, 원문은 응답에 한 번만) · 목록 · 만료시키기.
+ *       {@code mcp.key.issue.personal} 이 있는 워크스페이스가 하나도 없으면 받을 수 없다. 시스템 관리자 계정도 쓴다
+ *       ({@code systemAdmin = true} — 2026-11-29 ADR-031, 일감 #418) — 그 키는 시스템 관리 입구 {@code /mcp/system} 에서만 일한다</li>
  *   <li>{@code /workspaces/{workspace}/mcp-keys}: {@code mcp.key.manage}(기본 역할로는 소유자 · 관리자)가 그 워크스페이스 멤버들의 키를
  *       본다(만료된 것까지 발급 이력). 보기만 한다 — 키는 주인의 다른 워크스페이스에도 닿으므로 주인만 만료시킨다</li>
  *   <li>지우기는 없다</li>
@@ -56,7 +57,7 @@ public class McpKeyController {
 
   @PostMapping(MINE)
   @ResponseStatus(HttpStatus.CREATED)
-  @UserApi
+  @UserApi(systemAdmin = true)
   public McpKeyService.Issued issue(CurrentUser user, @RequestBody IssueRequest r,
       @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent) {
     return service.issue(user, r.name(), r.days(), userAgent);
@@ -64,14 +65,14 @@ public class McpKeyController {
 
   /** 내 키 — @param status ACTIVE · EXPIRED · ALL(기본) */
   @GetMapping(MINE)
-  @UserApi
+  @UserApi(systemAdmin = true)
   public List<McpKeyService.KeyView> mine(CurrentUser user, @RequestParam(required = false) String status) {
     return service.mine(user, status);
   }
 
   /** 내 키를 만료시킨다 — 남의 키는 404 */
   @PostMapping(MINE + "/{id}/expire")
-  @UserApi
+  @UserApi(systemAdmin = true)
   public McpKeyService.KeyView expire(CurrentUser user, @PathVariable UUID id,
       @Valid @RequestBody(required = false) ExpireRequest r,
       @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent) {

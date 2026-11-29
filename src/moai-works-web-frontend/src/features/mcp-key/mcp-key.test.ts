@@ -12,6 +12,7 @@ import {
   keyEndReason,
   keyEndReasons,
   keyPeriodPresets,
+  mcpEntriesFor,
   mcpUrl,
   personName,
   readKeyFilters,
@@ -38,6 +39,14 @@ describe('연결 안내', () => {
     expect(claudeAddCommand('https://localhost:11003/mcp/project', 'mai-wks-Ab12xyz', 'project')).toBe(
       'claude mcp add --scope user --transport http moai-works-project https://localhost:11003/mcp/project --header "Authorization: Bearer mai-wks-Ab12xyz"',
     );
+  });
+
+  it('입구마다 서버 이름 — 보통 계정은 일감 · 프로젝트 관리 · 워크스페이스 관리, 시스템 관리자는 시스템 관리 하나(ADR-031)', () => {
+    expect(mcpEntriesFor(false)).toEqual(['issue', 'project', 'admin']);
+    expect(mcpEntriesFor(true)).toEqual(['system']);
+    expect(mcpUrl('https://works.example.com', 'system')).toBe('https://works.example.com/mcp/system');
+    expect(claudeAddCommand('https://w/mcp/admin', 'mai-wks-x', 'admin')).toContain(' moai-works-admin https://w/mcp/admin ');
+    expect(claudeAddCommand('https://w/mcp/system', 'mai-wks-x', 'system')).toContain(' moai-works-system https://w/mcp/system ');
   });
 
   it('기간은 30 · 90 · 180 · 365일, 기본 90일 (api 기본 · 최대와 같다)', () => {

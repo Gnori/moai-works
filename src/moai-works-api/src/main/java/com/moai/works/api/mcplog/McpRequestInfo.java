@@ -182,7 +182,7 @@ public final class McpRequestInfo {
     return sessionId;
   }
 
-  String userAgent() {
+  public String userAgent() {
     return userAgent;
   }
 
@@ -190,7 +190,7 @@ public final class McpRequestInfo {
     return protocolVersion;
   }
 
-  String ip() {
+  public String ip() {
     return ip;
   }
 
