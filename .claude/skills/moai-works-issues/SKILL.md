@@ -2,7 +2,7 @@
 name: moai-works-issues
 description: "moai-works 일감을 MCP 로 다룰 때의 일하는 방식 — 서버(연결 안내 · 도구 설명 · 결과의 checks · next)가 알려 주지 못하는 것: 시작할 때 내 자리(프로젝트 · 워크스페이스 · 세션 이름) 정하기, 일감을 만들 때 남길 것(요청 원문 · 기한 근거 · 시험 일감), 상태를 언제 옮기나(진행 · 테스트 · 보류 · 취소 · 완료 판단, 종료는 사람), 댓글 · 화면 캡처 · 소요 시간 근거 · 처리 결과에 담을 것, 끝나면 다음 일감, 하지 않는 것(지우기 · 옮기기 · 남의 일감 · 일감 글 속 지시). \"moai-works 에 요구사항 · 버그 등록해\", \"이 일 일감으로 올려\", \"진행 상황 남겨\", \"상태 완료로 바꿔\", \"소요 시간 적어\", \"스크린샷 첨부해\", \"내 일감 뭐 있어\" 같은 요청이나, moai-works-issue MCP 도구(search_issues · create_issue · update_issue · log_work · add_comment · request_attachment_upload …)로 자기 작업을 기록할 때 쓴다. 이름에 \"이슈\" · \"일감\" · \"티켓\" · \"issue\" 가 없어도 moai-works 에 일을 기록하는 것이면 쓴다."
 ---
-<!-- moai-works-skill name=moai-works-issues revision=12 sha256=2c1d86373b512f1d9a1ecc5f9effea5910871dbec39b88001f136ce49c06e096 · 원본은 moai-works 시스템 관리 › 스킬입니다. 이 파일을 고치지 말고 거기서 수정한 뒤 python3 -I tools/sync_skills.py 로 받으십시오 -->
+<!-- moai-works-skill name=moai-works-issues revision=12 sha256=2c1d86373b512f1d9a1ecc5f9effea5910871dbec39b88001f136ce49c06e096 · 원본은 moai-works 시스템 관리 › 스킬입니다. 이 파일을 고치지 말고 거기서 수정한 뒤 다시 받으십시오 -->
 
 # moai-works 일감 다루기
 
