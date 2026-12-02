@@ -460,6 +460,9 @@ Keycloak 의 화면(`resetPasswordAllowed`)은 그대로 끄고, 우리 화면 �
 
 워커 모듈이 없으므로 api 를 부르는 우리 서비스는 web-backend 하나다. 나머지는 바깥에서 붙는 것이다.
 
+- **api 가 부르는 내부 서비스**는 지금 Keycloak 관리 API 하나다(api 서비스 계정 — client_credentials, §6.6). 내부 서비스가 생기면 **api 가 부르는 쪽**이 되어 이 서비스 계정 토큰만 쓴다 — 내부 서비스가 api 에서 받아 가게 하지 않는다. 그러면 그 서비스에 새 Keycloak 클라이언트 · 비밀값이 생긴다(비밀값을 늘리지 않는 쪽 — 2026-12-03 moai-wiki 결정과 같다. moai-wiki 는 임베딩 서비스에 모델 목록을 이렇게 보낸다). 받는 쪽은 `azp` 로 api 인지 보고, 질문 · 본문 같은 사용자 글은 로그에 남기지 않는다.
+- moai-works 는 AI 를 api 안에 넣지 않으므로(모델 · 임베딩 · 재순위 서비스가 없다) moai-wiki 의 시스템 관리자 전용 모델 등록 입구에 해당하는 것은 없다. 시스템 관리자 전용 플랫폼 설정(가입 정책 · 계정 · 워크스페이스 · Agent 스킬)은 같은 규칙이다 — `@PlatformApi(system-admin)`, 감사 이름도 moai-wiki 와 같다(§6.3 · §6.8).
+
 ### 8.1 바깥 자동화의 REST 호출 (나중 후보)
 
 - 화면이 쓰는 `/moai-works-api/v1/**` 가 곧 공개 REST API 다. 사람이 아닌 바깥 자동화(CI · 스크립트)는 Keycloak 서비스 계정 클라이언트를 따로 받아 client_credentials 토큰으로 부른다. 클라이언트 이름 규칙과 렐름 JSON 의 `users` 항목은 §3.2 와 같다.
