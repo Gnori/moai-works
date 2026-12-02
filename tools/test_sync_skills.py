@@ -30,7 +30,7 @@ def assemble(name, description, body, revision):
     plain = head + '\n' + body + '\n'
     sha = hashlib.sha256(plain.encode('utf-8')).hexdigest()
     marker = (f'<!-- moai-works-skill name={name} revision={revision} sha256={sha} · 원본은 moai-works 시스템 관리 › 스킬입니다. '
-              '이 파일을 고치지 말고 거기서 수정한 뒤 python3 -I tools/sync_skills.py 로 받으십시오 -->')
+              '이 파일을 고치지 말고 거기서 수정한 뒤 다시 받으십시오 -->')
     return head + marker + '\n\n' + body + '\n'
 
 

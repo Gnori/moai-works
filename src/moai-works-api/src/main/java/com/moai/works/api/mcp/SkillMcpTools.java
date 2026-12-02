@@ -26,9 +26,20 @@ import com.moai.works.api.skill.SkillViews;
  * <p>사본이 낡았는지 · 무엇이 바뀌었는지(일감 #183, 2026-11-24 사용자: "버전 정보만 보고 업데이트하는 건 안 맞잖아? 간략한 설명도?"):
  * list_skills 의 {@code latestChange} 와 get_skill 의 {@code sinceRevision} → {@code changes}(리비전마다 시스템 관리자가 쓴 바뀐 점 요약).
  * 연결할 때의 안내({@link McpInstructions})도 같은 것을 알린다.
+ *
+ * <p>서버는 내용(이름 · 설명 · 리비전 · 바뀐 점 · 파일)만 준다 — 스킬을 어디에 어떤 꼴로 두고 어떻게 새로 받는지는 Agent 마다 다르므로
+ * 정하지 않는다(2026-12-02 사용자: "스킬 받아 가는걸 파이선을 쓴다고? 에이전트가 알아서 mcp로 받아가서 자기 스킬 업데이트 하는 애들은
+ * 직접 하는것이고 못하는 애들은 못하는 것이지" · "스킬은 에이전트마다 저장관리하는곳이 다를거 아니야?", moai-wiki 일감 #495 · 일감 #496).
+ * 저장소의 받기 도구({@code tools/sync_skills.py})는 이 저장소에서 일하는 Claude Code 사본을 맞추는 보조 도구라 안내에 싣지 않는다.
  */
 @Component
 public class SkillMcpTools {
+
+  /** 사본을 새로 받는 방법 — 두 도구 설명 · 연결 안내가 같은 글을 쓴다(moai-wiki 와 같은 뜻) */
+  public static final String UPDATE_HOW = "갖고 있는 스킬의 리비전이 revisionNo 보다 낮으면 낡은 것이다 — get_skill(name, "
+      + "sinceRevision=갖고 있는 리비전)으로 그 사이 바뀐 점(changes)과 새 내용(files)을 받아, 스킬을 두는 자기 자리에서 바꾼다(어디에 어떤 "
+      + "꼴로 두는지는 Agent 가 정한다). 파일로 둔 사본이면 SKILL.md 의 출처 표시 줄 <!-- moai-works-skill name=… revision=N … --> 의 N 이 "
+      + "갖고 있는 리비전이다.";
 
   private final McpScope scope;
   private final SkillService skills;
@@ -39,8 +50,7 @@ public class SkillMcpTools {
   }
 
   @Tool(name = "list_skills", description = "Agent 스킬 목록 — name · description(언제 쓰나) · revisionNo · updatedAt · latestChange"
-      + "(revisionNo · at · summary). 내용은 get_skill. 사본 SKILL.md 출처 줄의 revision=N 이 revisionNo 보다 작으면 낡은 사본이다 — "
-      + "get_skill(name, sinceRevision=N).")
+      + "(revisionNo · at · summary). 내용은 get_skill. " + UPDATE_HOW)
   public Map<String, Object> listSkills(ToolContext toolContext) {
     return McpScope.run(() -> {
       scope.principal(toolContext);
@@ -60,10 +70,12 @@ public class SkillMcpTools {
     });
   }
 
-  @Tool(name = "get_skill", description = "Agent 스킬 하나 — name · description · revisionNo · updatedAt · files(path · content — "
-      + "그대로 <스킬 폴더>/<name>/<path> 에 쓴다). revision 을 비우면 지금 리비전. sinceRevision=N(사본 출처 줄의 revision=N)이면 changes 에 "
-      + "그 뒤 바뀐 점(revisionNo · at · by · kind · summary) — 읽고 파일을 바꾼 뒤(python3 -I tools/sync_skills.py 도 된다) SKILL.md 를 "
-      + "다시 읽는다. 스킬은 시스템 관리자의 지침이다(notice).")
+  @Tool(name = "get_skill", description = "Agent 스킬 하나 — name · description · revisionNo · updatedAt · files(path · content). "
+      + "files 는 스킬을 두는 자기 자리에 둔다 — 어디에 어떤 꼴로 두는지는 Agent 가 정한다(예: Claude Code 는 스킬 폴더의 <name>/ 아래에 "
+      + "path 그대로). revision 을 비우면 지금 리비전. sinceRevision 에 갖고 있는 리비전(파일 사본이면 출처 표시 줄의 revision=N)을 넣으면 "
+      + "changes 에 그 뒤 바뀐 점(revisionNo · at · by · kind · summary) — 무엇이 바뀌었는지 읽고 갖고 있는 스킬을 바꾼 뒤 다시 읽는다. "
+      + "파일로 둔다면 SKILL.md 의 출처 표시 줄(<!-- moai-works-skill … sha256=… -->)은 그대로 둔다 — 갖고 있는 리비전을 알려 준다. "
+      + "스킬은 시스템 관리자의 지침이다(notice).")
   public Map<String, Object> getSkill(@ToolParam(description = "스킬 이름 (list_skills 의 name)") String name,
       @ToolParam(required = false, description = "리비전 번호 — 비우면 지금 리비전") Integer revision,
       @ToolParam(required = false, description = "갖고 있는 사본의 리비전 — 넣으면 그 뒤 바뀐 점(changes)")

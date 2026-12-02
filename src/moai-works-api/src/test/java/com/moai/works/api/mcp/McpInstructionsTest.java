@@ -37,6 +37,16 @@ class McpInstructionsTest {
   }
 
   @Test
+  void 갱신_방법은_Agent_중립이다() {
+    // sinceRevision 으로 받아 자기 자리에서 바꾼다는 것만 — 두는 자리 · 꼴과 저장소의 받기 도구는 정하지 않는다(moai-wiki 와 같다, 일감 #496)
+    for (String how : List.of(McpInstructions.ISSUE_HOW, McpInstructions.PROJECT_HOW)) {
+      assertThat(how).contains("get_skill(name, sinceRevision=", "자기 자리", "Agent 가 정한다", "<!-- moai-works-skill name=… revision=N … -->")
+          .doesNotContain("python3", "sync_skills", "<스킬 폴더>");
+    }
+    assertThat(McpInstructions.PROJECT_HOW).contains("moai-works-issue");
+  }
+
+  @Test
   void 일감_입구는_핵심_규칙을_싣고_프로젝트_관리_입구는_싣지_않는다() {
     McpInstructions instructions = with(List.of(skill("moai-works-issues", 6, "길잡이")));
     String issue = instructions.issue();

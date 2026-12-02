@@ -175,7 +175,7 @@ public final class SkillFile {
 
   static String marker(String name, int revisionNo, String sha256) {
     return MARKER_PREFIX + "name=" + name + " revision=" + revisionNo + " sha256=" + sha256
-        + " · 원본은 moai-works 시스템 관리 › 스킬입니다. 이 파일을 고치지 말고 거기서 수정한 뒤 python3 -I tools/sync_skills.py 로 받으십시오 -->";
+        + " · 원본은 moai-works 시스템 관리 › 스킬입니다. 이 파일을 고치지 말고 거기서 수정한 뒤 다시 받으십시오 -->";
   }
 
   /**

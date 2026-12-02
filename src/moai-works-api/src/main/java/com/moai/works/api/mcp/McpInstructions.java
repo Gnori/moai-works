@@ -76,16 +76,18 @@ public class McpInstructions {
 
   static final String UNAVAILABLE = "Agent 스킬의 지금 리비전 · 마지막 바뀐 점은 list_skills(latestChange)로 본다.";
 
-  static final String ISSUE_HOW = "스킬 사본 갱신: 사본 SKILL.md 의 출처 표시 줄 <!-- moai-works-skill name=… revision=N … --> 의 N 이 "
-      + "지금 리비전보다 작으면 get_skill(name, sinceRevision=N) 으로 바뀐 점(changes)을 읽고, files 를 <스킬 폴더>/<name>/ 에 쓰거나 "
-      + "python3 -I tools/sync_skills.py 를 돌린 뒤 SKILL.md 를 다시 읽는다. 사본이 없으면 list_skills 로 보고 get_skill 로 받는다.";
+  /**
+   * 스킬 사본 갱신 — 받는 방법은 도구 설명과 같은 글({@link SkillMcpTools#UPDATE_HOW}). 두는 자리 · 꼴과 저장소의 받기 도구는 정하지 않는다
+   * (Agent 마다 다르다 — 2026-12-02 사용자, moai-wiki 와 같다, 일감 #496).
+   */
+  static final String ISSUE_HOW = "스킬 사본 갱신: " + SkillMcpTools.UPDATE_HOW
+      + " 사본이 없으면 list_skills 로 보고 get_skill 로 받는다.";
 
   static final String SYSTEM_HOW = "스킬을 고칠 때: get_skill 로 지금 description · body · revisionNo 를 읽고 update_skill(baseRevisionNo, "
       + "changeNote — 바뀐 점 요약)로 새 리비전을 만든다. Agent 들은 연결할 때 이 리비전 · 요약을 본다.";
 
-  static final String PROJECT_HOW = "스킬 사본 갱신: 사본 SKILL.md 의 출처 표시 줄 <!-- moai-works-skill name=… revision=N … --> 의 N 이 "
-      + "지금 리비전보다 작으면 moai-works-issue 서버의 get_skill(name, sinceRevision=N) 으로 바뀐 점(changes)을 읽고 사본을 바꾸거나 "
-      + "python3 -I tools/sync_skills.py 를 돌린 뒤 SKILL.md 를 다시 읽는다.";
+  /** 일감이 아닌 입구 — 스킬 도구(list_skills · get_skill)는 일감 서버에 있다 */
+  static final String PROJECT_HOW = "스킬 사본 갱신(list_skills · get_skill 은 moai-works-issue 서버에): " + SkillMcpTools.UPDATE_HOW;
 
   private final SkillService skills;
 
