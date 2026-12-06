@@ -20,7 +20,10 @@ import com.moai.works.api.issue.IssueViews;
  *   <li>일감 본문(get_issue · create_issue · update_issue): 맨 위 {@code summary} 에 있는 칸({@link #IN_SUMMARY})은 다시 싣지 않는다.
  *       상위 · 하위 · 연결의 {@code project} 는 key, 연결의 id 는 뺀다(MCP 에 연결 id 를 받는 도구가 없다)</li>
  *   <li>이력(journal): 설명이 바뀐 줄은 전 · 후 글 대신 글자 수 {@code chars: {before, after}} — 설명을 고칠 때마다 전 · 후 글 전체가
- *       이력에 쌓여 바쁜 일감의 get_issue 가 3~4만 자였다. 글은 include=["journalDescription"] 로 받는다. 댓글 글(notes)은 그대로.
+ *       이력에 쌓여 바쁜 일감의 get_issue 가 3~4만 자였다. 글은 include=["journalDescription"] 로 받는다. 댓글 글(notes)도
+ *       {@value #NOTES_HEAD}자를 넘으면 한 줄로 편 앞부분 {@code notesHead} 와 글자 수 {@code notesChars} 만 — 이력 20줄에 댓글 본문이 들어
+ *       get_issue 가 회당 1만 자였고 같은 댓글을 list_comments 로 또 읽었다(2026-12-06 moai-echoworld PM 의 잰 값, 일감 #675). 전문은
+ *       include=["journalNotes"] 나 list_comments.
  *       한 사람은 {@code actor}(아이디, 표시 이름이 다르면 {username, name}), 줄 id 는 댓글 줄에만(update_comment · delete_comment 의 commentId).
  *       get_issue 는 최근 {@value #JOURNAL_RECENT}줄(journalCount 가 전체 수) — 모두는 include=["journal"]</li>
  *   <li>찾기 줄: {@code project} 는 key(이름은 결과 맨 위 {@code projects} 에 한 번), 모듈은 key, 하위가 없으면 {@code childCount} 를 뺀다</li>
@@ -30,6 +33,9 @@ final class IssueShapes {
 
   /** get_issue 가 기본으로 싣는 최근 이력 줄 수 */
   static final int JOURNAL_RECENT = 20;
+
+  /** 이력의 댓글 글(notes)을 그대로 싣는 길이 — 넘으면 앞부분(notesHead) · 글자 수(notesChars)만(일감 #675) */
+  static final int NOTES_HEAD = 120;
 
   /** summary 에 있어 일감 본문에서 다시 싣지 않는 칸 — summary 는 이 칸들(project 는 key, modules 는 key 목록)을 늘 싣는다 */
   static final List<String> IN_SUMMARY = List.of("number", "project", "type", "title", "status", "priority", "rowVersion", "dueDate",
@@ -151,8 +157,10 @@ final class IssueShapes {
    * createdAt · notes · changes · revisionNo · 댓글의 rowVersion · editedAt · deleted · deletedAt · deletedBy. 빈 값은 {@link McpResults} 가 뺀다.
    *
    * @param descriptionText true 면 설명이 바뀐 줄에 전 · 후 글 전체(include=["journalDescription"]), 아니면 글자 수만
+   * @param notesText       true 면 댓글 글 전체(include=["journalNotes"]), 아니면 {@value #NOTES_HEAD}자를 넘는 글은 앞부분 · 글자 수만
    */
-  static List<Map<String, Object>> journal(List<IssueViews.Journal> lines, Map<UUID, UserProfile> users, boolean descriptionText) {
+  static List<Map<String, Object>> journal(List<IssueViews.Journal> lines, Map<UUID, UserProfile> users, boolean descriptionText,
+      boolean notesText) {
     List<Map<String, Object>> out = new ArrayList<>(lines.size());
     for (IssueViews.Journal j : lines) {
       Map<String, Object> m = new LinkedHashMap<>();
@@ -167,7 +175,7 @@ final class IssueShapes {
       m.put("via", j.via());
       m.put("agentSession", j.agentSession());
       m.put("createdAt", McpTime.format(j.createdAt()));
-      m.put("notes", j.notes());
+      notes(m, j.notes(), notesText);
       m.put("changes", changes(j.changes(), users, descriptionText));
       m.put("revisionNo", j.revisionNo());
       m.put("rowVersion", j.rowVersion());
@@ -179,6 +187,19 @@ final class IssueShapes {
       out.add(m);
     }
     return out;
+  }
+
+  /**
+   * 이력 줄의 댓글 글 — 짧으면 notes 그대로, {@value #NOTES_HEAD}자를 넘으면 notesHead(한 줄로 편 앞부분, 끝에 …) · notesChars(전체 글자 수).
+   * 지운 댓글은 글이 없다(null)
+   */
+  static void notes(Map<String, Object> m, String notes, boolean full) {
+    if (notes == null || full || notes.codePointCount(0, notes.length()) <= NOTES_HEAD) {
+      m.put("notes", notes);
+      return;
+    }
+    m.put("notesHead", McpInstructions.oneLine(notes, NOTES_HEAD));
+    m.put("notesChars", notes.codePointCount(0, notes.length()));
   }
 
   /**

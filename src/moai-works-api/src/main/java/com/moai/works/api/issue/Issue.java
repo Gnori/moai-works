@@ -262,6 +262,13 @@ public class Issue {
   @Column(name = "deleted_at")
   private Instant deletedAt;
 
+  /**
+   * 마지막으로 댓글이 달린 때(V34, 일감 #675) — 댓글 줄을 남길 때 {@code IssueService} 가 SQL 로만 쓴다. 엔티티는 쓰지 않아(insertable ·
+   * updatable false) 댓글이 일감의 rowVersion · updatedAt 을 바꾸지 않는다. 댓글이 없으면 null
+   */
+  @Column(name = "last_commented_at", insertable = false, updatable = false)
+  private Instant lastCommentedAt;
+
   @Version
   @Column(name = "row_version", nullable = false)
   private int rowVersion;
@@ -296,6 +303,10 @@ public class Issue {
 
   public boolean isDeleted() {
     return deletedAt != null;
+  }
+
+  public Instant getLastCommentedAt() {
+    return lastCommentedAt;
   }
 
   // 값 바꾸기 — 규칙 검사와 이력은 IssueService 가 한다

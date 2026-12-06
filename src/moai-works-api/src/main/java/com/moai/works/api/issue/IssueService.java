@@ -372,7 +372,8 @@ public class IssueService {
         person(people, i.getManagerId()), person(people, i.getAssigneeId()),
         i.getParentId() == null ? null : parentNumbers.get(i.getParentId()),
         i.getDueDate(), i.getStartDate(), i.getPlannedEndDate(), i.getCompletedOn(), i.getClosedOn(),
-        i.getUpdatedAt(), childCounts.getOrDefault(i.getId(), 0L).intValue(), overdue(i, today), i.getEstimatedHours(),
+        i.getUpdatedAt(), i.getLastCommentedAt(), childCounts.getOrDefault(i.getId(), 0L).intValue(), overdue(i, today),
+        i.getEstimatedHours(),
         spentById.getOrDefault(i.getId(), BigDecimal.ZERO), i.getAgentSession(),
         moduleRefs.getOrDefault(i.getId(), List.of()), i.getRowVersion(),
         statusSince.getOrDefault(i.getId(), i.getCreatedAt()))).toList();
@@ -407,6 +408,7 @@ public class IssueService {
       case "start" -> "startDate";
       case "planned" -> "plannedEndDate";
       case "created" -> "createdAt";
+      case "commented" -> "lastCommentedAt";   // 마지막 댓글 시각 — 댓글이 없는 일감은 끝에(일감 #675)
       case "status" -> "statusRank";   // 등록 < 요구사항 확인 둘 < 진행 < 테스트 < 확인 둘 < 보류 < 완료 < 종료 < 취소 (코드값 글자순이 아니라)
       case "priority" -> "priorityRank";   // 긴급 < 높음 < 보통 < 낮음 — 오름차순이 급한 것부터(일감 #302)
       case "title" -> "title";
@@ -1469,10 +1471,29 @@ public class IssueService {
    */
   @Transactional(readOnly = true)
   public IssueViews.CommentPage comments(ProjectContext ctx, int number, int page, int size) {
+    return comments(ctx, number, null, page, size);
+  }
+
+  /**
+   * since 의 끝 — MCP 결과의 시각은 밀리초까지라(DB 는 마이크로초) 받은 시각을 그대로 견주면 방금 읽은 줄이 다시 나온다. 그 밀리초 안의 것은
+   * 읽은 것으로 보고 그 밀리초의 마지막 마이크로초를 돌려준다(이것보다 뒤 = 다음 밀리초부터, 일감 #675)
+   */
+  public static Instant afterMillisecond(Instant since) {
+    return since.truncatedTo(java.time.temporal.ChronoUnit.MILLIS).plus(999, java.time.temporal.ChronoUnit.MICROS);
+  }
+
+  /**
+   * 댓글 목록 — {@code since} 를 주면 그 시각 뒤에 달리거나 고치거나 지운 댓글만(그 시각은 빼고, 일감 #675: 새 댓글만 읽게). 차례 · 쪽은
+   * {@link #comments(ProjectContext, int, int, int)} 와 같다.
+   */
+  @Transactional(readOnly = true)
+  public IssueViews.CommentPage comments(ProjectContext ctx, int number, Instant since, int page, int size) {
     Issue issue = requireIssue(ctx, number);
     int p = Math.max(page, 0);
     int n = Math.min(Math.max(size, 1), MAX_COMMENT_PAGE);
-    org.springframework.data.domain.Page<IssueJournal> result = journals.findComments(issue.getId(), PageRequest.of(p, n));
+    org.springframework.data.domain.Page<IssueJournal> result = since == null
+        ? journals.findComments(issue.getId(), PageRequest.of(p, n))
+        : journals.findCommentsSince(issue.getId(), afterMillisecond(since), PageRequest.of(p, n));
     Map<UUID, UserProfile> deleters = people(result.getContent().stream().map(IssueJournal::getNotesDeletedBy).toList());
     List<IssueViews.Comment> items = result.getContent().stream()
         .map(j -> new IssueViews.Comment(j.getId(), j.getActorType(), j.getActorId(), j.getActorName(), j.getVia(),
@@ -1481,6 +1502,51 @@ public class IssueService {
         .toList();
     return new IssueViews.CommentPage(number, items, result.getTotalElements(), p, n, result.getTotalPages(),
         result.hasNext());
+  }
+
+  /** list_changes 한 쪽의 기본 · 가장 큰 줄 수(일감 #676) */
+  public static final int CHANGE_PAGE = 50;
+  public static final int MAX_CHANGE_PAGE = 100;
+
+  /** list_changes 에 since 를 비웠을 때 보는 창 — 지금부터 하루 전까지(일감 #676) */
+  public static final java.time.Duration CHANGE_WINDOW = java.time.Duration.ofDays(1);
+
+  /**
+   * 프로젝트에서 바뀐 것(일감 #676 — moai-echoworld PM 세션의 제안 "프로젝트 활동 피드 since · agentSession 거름(정기 점검이 전수 대신 이것만
+   * 보게)") — 그 프로젝트(지금)의 지우지 않은 일감들의 이력 줄 가운데 {@code since} 뒤의 것을 오래된 것부터 한 쪽씩. 이력 줄은 일감 보기와 같은
+   * 모양(지운 댓글은 글 없이)이다. 읽기 판정은 부르는 쪽(issue.read).
+   *
+   * @param since     이 시각 뒤(그 밀리초는 빼고 — {@link #afterMillisecond}). null 이면 {@link #CHANGE_WINDOW} 전부터
+   * @param session   이 세션이 쓴 줄만(대소문자 무시) — null 이면 모두
+   * @param noSession true 면 세션 이름이 없는 줄만(웹 · 시스템)
+   */
+  @Transactional(readOnly = true)
+  public IssueViews.ChangePage projectChanges(ProjectContext ctx, Instant since, String session, boolean noSession, int page,
+      int size) {
+    UUID projectId = ctx.project().getId();
+    Instant from = since == null ? Instant.now(clock).minus(CHANGE_WINDOW) : since;
+    Instant after = afterMillisecond(from);
+    int p = Math.max(page, 0);
+    int n = Math.min(Math.max(size, 1), MAX_CHANGE_PAGE);
+    PageRequest request = PageRequest.of(p, n);
+    org.springframework.data.domain.Page<IssueJournal> result = noSession
+        ? journals.findProjectChangesWithoutSession(projectId, after, request)
+        : session != null
+            ? journals.findProjectChangesBySession(projectId, after, session.toLowerCase(java.util.Locale.ROOT), request)
+            : journals.findProjectChanges(projectId, after, request);
+    Map<UUID, Issue> byId = new HashMap<>();
+    issues.findAllById(result.getContent().stream().map(IssueJournal::getIssueId).distinct().toList())
+        .forEach(i -> byId.put(i.getId(), i));
+    Map<UUID, UserProfile> deleters = people(result.getContent().stream().map(IssueJournal::getNotesDeletedBy).toList());
+    List<IssueViews.ProjectChange> items = new ArrayList<>();
+    Map<Integer, IssueViews.Ref> refs = new java.util.TreeMap<>();
+    IssueViews.ProjectRef project = projectRef(ctx.project());
+    for (IssueJournal j : result.getContent()) {
+      Issue i = byId.get(j.getIssueId());
+      items.add(new IssueViews.ProjectChange(i.getNumber(), journalView(j, deleters)));
+      refs.putIfAbsent(i.getNumber(), new IssueViews.Ref(i.getNumber(), project, i.getTitle(), i.getStatus(), i.getIssueType()));
+    }
+    return new IssueViews.ChangePage(items, refs, from, result.getTotalElements(), p, n, result.hasNext());
   }
 
   /**
@@ -2243,9 +2309,16 @@ public class IssueService {
   private IssueJournal journal(UUID issueId, Actor actor, IssueJournal.Via via, String label, String notes,
       List<Map<String, Object>> changes) {
     String actorType = actor.type() == Actor.Type.USER ? "USER" : "SERVICE";
-    return journals.save(new IssueJournal(issueId, actor.type() == Actor.Type.USER ? actor.id() : null, actorType,
+    IssueJournal saved = journals.save(new IssueJournal(issueId, actor.type() == Actor.Type.USER ? actor.id() : null, actorType,
         actor.name() == null ? actorType : actor.name(), via, via == IssueJournal.Via.MCP ? label : null,
         Instant.now(clock), notes, json.writeValueAsString(changes)));
+    if (notes != null) {
+      // 마지막 댓글 시각(V34, 일감 #675) — SQL 로만 쓴다: 엔티티를 고치면 일감의 rowVersion · updatedAt 이 바뀐다(댓글은 바꾸지 않는다).
+      // 두 댓글이 겹쳐도 늦은 시각이 남게 GREATEST(NULL 은 건너뛴다)
+      jdbc.update("UPDATE issue SET last_commented_at = GREATEST(last_commented_at, :at) WHERE id = :id",
+          new MapSqlParameterSource("at", java.sql.Timestamp.from(saved.getCreatedAt())).addValue("id", issueId));
+    }
+    return saved;
   }
 
   /**

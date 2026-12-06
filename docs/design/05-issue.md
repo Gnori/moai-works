@@ -343,6 +343,8 @@ SELECT bool_or(id = :new_parent_id) AS makes_cycle, max(h) AS height FROM sub;
 
 - `POST …/issues/{number}/comments` `{notes}` — `issue.comment`(기본 역할은 모두 가진다). 본문은 Markdown, 앞뒤 공백을 뺀 1~30,000자. 비면 400 `INVALID_COMMENT`, 넘으면 400 `COMMENT_TOO_LONG`.
 - `notes` 만 있는 이력 한 줄이 된다. 일감 행은 바꾸지 않는다(`rowVersion` · `updated_at` 그대로 — 댓글이 다른 사람의 고치기와 부딪히지 않게). 감사 `issue.comment`.
+- **마지막 댓글 시각**(2026-12-06, V34 — moai-works 일감 #675): 일감의 `last_commented_at` 은 댓글 줄(`notes` 가 있는 이력 줄 — 고치며 단 까닭 포함)이 생길 때 그 줄의 시각으로 바뀐다. 엔티티는 이 칸을 쓰지 않고(`insertable` · `updatable` false) 서비스가 SQL 한 줄(`GREATEST` — 겹쳐도 늦은 시각)로만 쓴다 — 그래서 위 규칙대로 `rowVersion` · `updated_at` 은 그대로다. 고치거나 지워도 바뀌지 않는다. 목록 줄의 `lastCommentAt` · 정렬 `commented`([§13](#is-list)). 댓글로 `updated` 정렬이 움직이지 않아 새 댓글이 달린 일감을 찾을 수 없었다(moai-echoworld PM 세션의 제안).
+- **새 댓글만**(2026-12-06, 일감 #675): 댓글 목록은 `since`(그 시각 뒤에 달리거나 고치거나 지운 것)를 받는다 — 지금은 MCP `list_comments` 만 넘긴다.
 - 닫힌 일감에도 달 수 있다. 보관한 프로젝트에는 달 수 없다(409 `PROJECT_NOT_WRITABLE`).
 - 고치면서 함께 다는 댓글: `PATCH` 본문에 `notes` 를 넣으면 같은 이력 줄의 `notes` 가 된다(그때는 서비스가 `issue.comment` 도 본다).
 - 멘션은 나중 후보다. 알림은 [알림 설계](07-notification.md) — 앞서 댓글을 단 사람을 셀 때 지운 댓글은 빼고, 고치기 · 지우기는 알리지 않는다.
@@ -709,7 +711,7 @@ SELECT bool_or(id = :new_parent_id) AS makes_cycle, max(h) AS height FROM sub;
 | `agentSession` (2026-11-23) | 세션 이름 · `none` | 그 세션의 일감(대소문자 무시) · 세션이 없는 일감 |
 | `module` (2026-11-23) | 여러 번(모듈 key) | 그 가운데 하나라도 붙은 일감. 없는 key 는 400 `UNKNOWN_MODULE` |
 | `priority` (2026-11-26) | 여러 번(`LOW` · `NORMAL` · `HIGH` · `URGENT`) | 그 가운데 하나인 일감([§10-6](#is-priority)) |
-| `sort` | `number` · `created` · `updated` · `due` · `start` · `planned` · `status` · `priority` · `title`, 앞에 `-` 면 내림차순 | API 기본 `-number`. 빈 날짜는 오름 · 내림 모두 뒤에. 같으면 번호로 정한다(내림차순). `priority` 는 긴급부터 |
+| `sort` | `number` · `created` · `updated` · `commented`(마지막 댓글 시각, 2026-12-06) · `due` · `start` · `planned` · `status` · `priority` · `title`, 앞에 `-` 면 내림차순 | API 기본 `-number`. 빈 날짜 · 댓글이 없는 일감은 오름 · 내림 모두 뒤에. 같으면 번호로 정한다(내림차순). `priority` 는 긴급부터 |
 | `page` · `size` | 0부터 · 1~100 | 기본 0 · 50. 100 을 넘게 달라고 하면 100 |
 
 모르는 필터 값(없는 상태 · 유형, 숫자가 아닌 상위, 사람 id 모양이 아님)은 400 `INVALID_FILTER`, 모르는 정렬은 400 `INVALID_SORT`.

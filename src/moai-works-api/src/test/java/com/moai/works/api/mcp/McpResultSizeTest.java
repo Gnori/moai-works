@@ -31,6 +31,12 @@ class McpResultSizeTest {
   private static final String P = "size";
   private static final JsonMapper JSON = new JsonMapper();
 
+  /**
+   * 잰 뒤에 더한 도구 — 25% 줄이기는 그때 있던 도구들로 본다(새 도구는 제 몫만큼 늘린다). update_issues(일감 #420) · list_changes(일감 #676 —
+   * 정기 점검이 일감마다 get_issue · list_comments 를 다시 읽던 것을 한 번으로)
+   */
+  static final java.util.Set<String> ADDED_AFTER = java.util.Set.of("update_issues", "list_changes");
+
   /** 줄이기 전(2026-11-25, 같은 시험 데이터)의 크기 — 글자 수 */
   static final int TOOLS_BEFORE = 38_872;
   static final int ISSUE_BEFORE = 59_679;
@@ -93,8 +99,13 @@ class McpResultSizeTest {
     List<Object> tools = read(mcp.toolsJson(), "$.result.tools");
     int toolsSize = JSON.writeValueAsString(tools).length();
     List<String> perTool = new ArrayList<>();
+    int added = 0;
     for (Object t : tools) {
-      perTool.add(read(t, "$.name") + "=" + JSON.writeValueAsString(t).length());
+      int one = JSON.writeValueAsString(t).length();
+      perTool.add(read(t, "$.name") + "=" + one);
+      if (ADDED_AFTER.contains((String) read(t, "$.name"))) {
+        added += one;
+      }
     }
 
     // 2. 바쁜 일감 — 설명을 고칠 때마다 이력이 전 · 후 글을 품는다
@@ -130,15 +141,16 @@ class McpResultSizeTest {
     String issueAll = mcp.call("get_issue", args("number", n, "include", List.of("journal")));
     String issueText = mcp.call("get_issue", args("number", n, "include", List.of("journal", "journalDescription")));
 
-    System.out.println("[mcp-size] tools/list(/mcp/issue) " + tools.size() + "개 = " + toolsSize + "자(전 " + TOOLS_BEFORE + ")");
+    System.out.println("[mcp-size] tools/list(/mcp/issue) " + tools.size() + "개 = " + toolsSize + "자 — 잰 뒤 더한 도구 " + ADDED_AFTER
+        + " " + added + "자 빼면 " + (toolsSize - added) + "자(전 " + TOOLS_BEFORE + ")");
     System.out.println("[mcp-size] 도구별 " + perTool);
     System.out.println("[mcp-size] get_issue(이력 " + read(issue, "$.journalCount") + "줄 — 설명 고침 14 · 댓글 8 · 작업 시간 6) 기본 "
         + issue.length() + "자 · 이력 모두 " + issueAll.length() + "자 · 이력 모두 + 설명 글 " + issueText.length() + "자(전 "
         + ISSUE_BEFORE + ")");
     System.out.println("[mcp-size] search_issues 30줄 = " + search.length() + "자(전 " + SEARCH_BEFORE + ")");
 
-    // 줄인 만큼 — 도구 정의 25% 넘게, 바쁜 일감 · 찾기는 크게
-    assertThat(toolsSize).isLessThanOrEqualTo(TOOLS_BEFORE * 3 / 4);
+    // 줄인 만큼 — 도구 정의 25% 넘게(그때 있던 도구들), 바쁜 일감 · 찾기는 크게
+    assertThat(toolsSize - added).isLessThanOrEqualTo(TOOLS_BEFORE * 3 / 4);
     assertThat(issue.length()).isLessThanOrEqualTo(ISSUE_BEFORE / 5);
     assertThat(issueAll.length()).isLessThan(issueText.length() / 3);
     assertThat(search.length()).isLessThanOrEqualTo(SEARCH_BEFORE * 3 / 5);

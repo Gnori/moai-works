@@ -1,5 +1,6 @@
 package com.moai.works.api.issue;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -67,6 +68,36 @@ public final class IssueRepositories {
     /** 그 일감의 댓글(지운 것 포함) — 오래된 것부터 한 쪽씩 */
     @Query("select j from IssueJournal j where j.issueId = ?1 and j.notes is not null order by j.createdAt asc, j.id asc")
     org.springframework.data.domain.Page<IssueJournal> findComments(UUID issueId, org.springframework.data.domain.Pageable page);
+
+    /** 프로젝트에서 바뀐 것(list_changes, 일감 #676) — 그 프로젝트(지금) 의 지우지 않은 일감들의 이력 줄, 그 시각 뒤의 것을 오래된 것부터 */
+    @Query(value = "select j from IssueJournal j, Issue i where i.id = j.issueId and i.projectId = ?1 and i.deletedAt is null "
+        + "and j.createdAt > ?2 order by j.createdAt asc, j.id asc",
+        countQuery = "select count(j) from IssueJournal j, Issue i where i.id = j.issueId and i.projectId = ?1 and i.deletedAt is null "
+            + "and j.createdAt > ?2")
+    org.springframework.data.domain.Page<IssueJournal> findProjectChanges(UUID projectId, Instant since,
+        org.springframework.data.domain.Pageable page);
+
+    /** 위와 같고 그 세션이 쓴 줄만(세션 이름은 소문자로 견준다) */
+    @Query(value = "select j from IssueJournal j, Issue i where i.id = j.issueId and i.projectId = ?1 and i.deletedAt is null "
+        + "and j.createdAt > ?2 and lower(j.agentSession) = ?3 order by j.createdAt asc, j.id asc",
+        countQuery = "select count(j) from IssueJournal j, Issue i where i.id = j.issueId and i.projectId = ?1 and i.deletedAt is null "
+            + "and j.createdAt > ?2 and lower(j.agentSession) = ?3")
+    org.springframework.data.domain.Page<IssueJournal> findProjectChangesBySession(UUID projectId, Instant since, String session,
+        org.springframework.data.domain.Pageable page);
+
+    /** 위와 같고 세션 이름이 없는 줄만(웹에서 사람이 쓴 줄 · 시스템 줄 · 세션 없는 일감의 MCP 줄) */
+    @Query(value = "select j from IssueJournal j, Issue i where i.id = j.issueId and i.projectId = ?1 and i.deletedAt is null "
+        + "and j.createdAt > ?2 and j.agentSession is null order by j.createdAt asc, j.id asc",
+        countQuery = "select count(j) from IssueJournal j, Issue i where i.id = j.issueId and i.projectId = ?1 and i.deletedAt is null "
+            + "and j.createdAt > ?2 and j.agentSession is null")
+    org.springframework.data.domain.Page<IssueJournal> findProjectChangesWithoutSession(UUID projectId, Instant since,
+        org.springframework.data.domain.Pageable page);
+
+    /** 그 시각 뒤에 달리거나 고치거나 지운 댓글 — 오래된 것부터 한 쪽씩(list_comments since, 일감 #675) */
+    @Query("select j from IssueJournal j where j.issueId = ?1 and j.notes is not null and (j.createdAt > ?2 or j.notesEditedAt > ?2 "
+        + "or j.notesDeletedAt > ?2) order by j.createdAt asc, j.id asc")
+    org.springframework.data.domain.Page<IssueJournal> findCommentsSince(UUID issueId, Instant since,
+        org.springframework.data.domain.Pageable page);
 
     /** 댓글을 고치거나 지울 때 — 같은 댓글을 동시에 바꾸지 못하게 줄을 잠근다 */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)

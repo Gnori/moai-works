@@ -18,7 +18,7 @@ import com.moai.works.api.common.ApiException;
  *   <li>agentSession: 에이전트 세션 이름(대소문자 무시), 또는 none(세션이 비어 있는 것만)</li>
  *   <li>module: 모듈 key — 여러 번 줄 수 있고 그 가운데 하나라도 붙은 일감(없는 key 는 400 UNKNOWN_MODULE)</li>
  *   <li>priority: {@link Issue.Priority#CODES} 가운데 — 여러 번 줄 수 있고 그 가운데 하나인 일감(일감 #302)</li>
- *   <li>sort: number · updated · due · start · planned · created · status · priority(긴급 먼저) · title (앞에 - 면 내림차순)</li>
+ *   <li>sort: number · updated · commented(마지막 댓글, 일감 #675) · due · start · planned · created · status · priority(긴급 먼저) · title (앞에 - 면 내림차순)</li>
  * </ul>
  * 알 수 없는 값은 400 INVALID_FILTER.
  */

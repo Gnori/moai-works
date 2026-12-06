@@ -42,11 +42,12 @@ public final class IssueViews {
    * @param rowVersion   고칠 때 보내는 판 — 목록에서 바로 고치게(MCP search_issues 가 get_issue 를 따로 부르지 않게, 일감 #199)
    * @param statusChangedAt 지금 상태가 된 때 — {@link Detail#statusChangedAt} 와 같은 규칙(일감 #199)
    * @param priority     우선순위 — 늘 있다(비우면 NORMAL, 일감 #302)
+   * @param lastCommentAt 마지막으로 댓글이 달린 때 — 댓글은 updatedAt 을 바꾸지 않는다. 댓글이 없으면 null(일감 #675)
    */
   public record Summary(int number, ProjectRef project, String type, String title, Issue.Status status,
       Issue.Priority priority, Person manager, Person assignee,
       Integer parent, LocalDate dueDate, LocalDate startDate, LocalDate plannedEndDate, LocalDate completedOn,
-      LocalDate closedOn, Instant updatedAt, int childCount, boolean overdue, BigDecimal estimatedHours,
+      LocalDate closedOn, Instant updatedAt, Instant lastCommentAt, int childCount, boolean overdue, BigDecimal estimatedHours,
       BigDecimal spentHours, String agentSession, List<ModuleRef> modules, int rowVersion, Instant statusChangedAt) {
   }
 
@@ -123,6 +124,20 @@ public final class IssueViews {
       Instant createdAt,
       String notes, int rowVersion, Instant editedAt, boolean deleted, Instant deletedAt, Person deletedBy,
       boolean withChanges) {
+  }
+
+  /** 프로젝트에서 바뀐 것 한 줄 — 어느 일감(번호)의 어떤 이력 줄(list_changes, 일감 #676) */
+  public record ProjectChange(int number, Journal line) {
+  }
+
+  /**
+   * 프로젝트에서 바뀐 것 한 쪽 — 오래된 것부터(list_changes, 일감 #676).
+   *
+   * @param issues 줄에 나온 일감들(번호 → 지금 제목 · 상태 · 유형) — 줄마다 되풀이하지 않게 한 번
+   * @param since  실제로 견준 시각(비웠으면 기본 창의 시작)
+   */
+  public record ChangePage(List<ProjectChange> items, Map<Integer, Ref> issues, Instant since, long total, int page, int size,
+      boolean hasNext) {
   }
 
   /** 댓글 한 쪽 — 오래된 것부터. {@code page} 0 부터 · {@code hasNext} 다음 쪽이 있는가 */

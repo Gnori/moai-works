@@ -405,7 +405,7 @@ class McpKeyRuleTest {
         Timestamp.from(now.plus(80, ChronoUnit.DAYS)));
 
     McpTestClient mcp = new McpTestClient(mvc, token);
-    assertThat(mcp.tools()).hasSize(25).contains("list_workspaces", "update_issues");
+    assertThat(mcp.tools()).hasSize(26).contains("list_workspaces", "update_issues", "list_changes");
     assertThat((List<String>) read(mcp.call("list_projects", Map.of()), "$.projects[*].key")).contains("legacy");
     assertThat((List<String>) read(mcp.call("list_workspaces", Map.of()), "$.workspaces[*].slug")).contains(s.ws());
     api.get(s.member(), MINE).andExpect(jsonPath("$[0].name").value("my-home-mac (옛 키)"))
@@ -424,7 +424,7 @@ class McpKeyRuleTest {
     String key = key(s.member(), "한 키");
 
     List<String> issueTools = new McpTestClient(mvc, key, McpTestClient.ISSUE).tools();
-    assertThat(issueTools).hasSize(25).contains("list_workspaces", "list_projects", "search_issues", "create_issue", "update_issues",
+    assertThat(issueTools).hasSize(26).contains("list_workspaces", "list_projects", "search_issues", "create_issue", "update_issues", "list_changes",
         "delete_issue", "delete_work_log", "request_attachment_upload", "get_issue_template", "list_modules", "list_skills", "get_skill",
         "get_markdown_guide")
         .doesNotContain("set_module");
