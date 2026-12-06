@@ -81,7 +81,9 @@ public class McpInstructions {
    * (Agent 마다 다르다 — 2026-12-02 사용자, moai-wiki 와 같다, 일감 #496).
    */
   static final String ISSUE_HOW = "스킬 사본 갱신: " + SkillMcpTools.UPDATE_HOW
-      + " 사본이 없으면 list_skills 로 보고 get_skill 로 받는다.";
+      + " 사본이 없으면 list_skills 로 보고 get_skill 로 받는다.\n"
+      + "스킬 찾기: 일에 맞는 스킬은 list_skills(q=찾을 말)로 찾는다 — 이름 · 설명 · 본문에서 맞는 것과 맞은 곳. 설치하지 않은 스킬도 get_skill 로 받아 "
+      + "따른다.";
 
   static final String SYSTEM_HOW = "스킬을 고칠 때: get_skill 로 지금 description · body · revisionNo 를 읽고 update_skill(baseRevisionNo, "
       + "changeNote — 바뀐 점 요약)로 새 리비전을 만든다. Agent 들은 연결할 때 이 리비전 · 요약을 본다.";

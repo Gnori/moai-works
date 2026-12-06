@@ -49,25 +49,49 @@ public class SkillMcpTools {
     this.skills = skills;
   }
 
+  /** 찾은 줄의 본문 한 줄 최대 글자 수 */
+  static final int BODY_LINE_MAX = 120;
+
+  /** 찾았는데 없을 때의 다음 걸음 */
+  public static final String NOT_FOUND_NEXT = "맞는 스킬이 없다 — 이 일을 부르는 다른 낱말(짧게)로 다시 찾거나 q 없이 list_skills 로 전체를 본다.";
+
   @Tool(name = "list_skills", description = "Agent 스킬 목록 — name · description(언제 쓰나) · revisionNo · updatedAt · latestChange"
-      + "(revisionNo · at · summary). 내용은 get_skill. " + UPDATE_HOW)
-  public Map<String, Object> listSkills(ToolContext toolContext) {
+      + "(revisionNo · at · summary). q 로 찾으면 이름 · 설명 · 본문에 낱말이 맞는 것만 맞는 차례로, 줄에 matched(맞은 곳) · matchedTerms · "
+      + "bodyLine(본문에서 맞은 줄) — 설치하지 않은 스킬도 get_skill 로 받아 따른다. 내용은 get_skill. " + UPDATE_HOW)
+  public Map<String, Object> listSkills(
+      @ToolParam(required = false, description = "찾을 말 — 빈칸으로 나눈 낱말 가운데 하나라도 맞으면(대소문자 무시). 비우면 전체") String q,
+      ToolContext toolContext) {
     return McpScope.run(() -> {
       scope.principal(toolContext);
-      List<Map<String, Object>> items = skills.list(false, false).stream().map(s -> {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("name", s.name());
-        m.put("description", s.description());
-        m.put("revisionNo", s.revisionNo());
-        m.put("updatedAt", McpTime.format(s.updatedAt()));
-        m.put("latestChange", latestChange(s.latestChange()));
-        return m;
-      }).toList();
       Map<String, Object> out = new LinkedHashMap<>();
-      out.put("skills", items);
+      if (q == null || q.isBlank()) {
+        out.put("skills", skills.list(false, false).stream().map(SkillMcpTools::row).toList());
+      } else {
+        List<SkillService.Match> found = skills.search(q);
+        out.put("skills", found.stream().map(f -> {
+          Map<String, Object> m = row(f.skill());
+          m.put("matched", f.matched());
+          m.put("matchedTerms", f.matchedTerms());
+          m.put("bodyLine", f.bodyLine() == null ? null : McpInstructions.oneLine(f.bodyLine(), BODY_LINE_MAX));
+          return m;
+        }).toList());
+        if (found.isEmpty()) {
+          out.put("next", List.of(NOT_FOUND_NEXT));
+        }
+      }
       out.put("notice", SkillService.AGENT_NOTICE);
       return out;
     });
+  }
+
+  private static Map<String, Object> row(SkillViews.Summary s) {
+    Map<String, Object> m = new LinkedHashMap<>();
+    m.put("name", s.name());
+    m.put("description", s.description());
+    m.put("revisionNo", s.revisionNo());
+    m.put("updatedAt", McpTime.format(s.updatedAt()));
+    m.put("latestChange", latestChange(s.latestChange()));
+    return m;
   }
 
   @Tool(name = "get_skill", description = "Agent 스킬 하나 — name · description · revisionNo · updatedAt · files(path · content). "

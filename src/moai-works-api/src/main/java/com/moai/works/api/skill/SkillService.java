@@ -91,6 +91,114 @@ public class SkillService {
         person(people, s.getDeletedBy()), latest.get(s.getId()))).toList();
   }
 
+  // ── 찾기 (일감 #711) ──────────────────────────────────────────────
+
+  /** 찾을 말의 최대 글자 수 · 낱말 수 */
+  public static final int SEARCH_Q_MAX = 200;
+  static final int SEARCH_TERMS_MAX = 10;
+
+  /** 맞은 곳의 무게 — 이름 > 설명 > 본문 */
+  private static final int NAME_WEIGHT = 3;
+  private static final int DESCRIPTION_WEIGHT = 2;
+  private static final int BODY_WEIGHT = 1;
+
+  /**
+   * 찾은 스킬 하나.
+   *
+   * @param matched      맞은 곳 — name · description · body 가운데, 이 차례로
+   * @param matchedTerms 맞은 낱말 수(어느 곳이든)
+   * @param bodyLine     본문에서 낱말이 가장 많이 맞은 첫 줄(앞뒤 빈칸만 걷은 원문) — 본문에서 안 맞으면 null
+   */
+  public record Match(SkillViews.Summary skill, List<String> matched, int matchedTerms, String bodyLine) {
+  }
+
+  /**
+   * 낱말로 찾기(일감 #711 — moai-echoworld PM: 세션은 설치된 스킬만 알아 등록된 스킬을 찾을 길이 없다). 찾을 말을 빈칸으로 나눈 낱말 가운데 하나라도
+   * 이름 · 설명 · 본문(지금 리비전)에 들어 있는 스킬만(대소문자 무시 · NFC). 차례: 맞은 낱말 수 → 맞은 곳의 무게(이름 3 · 설명 2 · 본문 1의 합) →
+   * 이름. 지운 스킬은 목록과 같이 보이지 않는다. 찾을 말이 비었거나 {@value #SEARCH_Q_MAX}자를 넘으면 400 {@code INVALID_ARGUMENT}(field q).
+   */
+  @Transactional(readOnly = true)
+  public List<Match> search(String q) {
+    List<String> terms = terms(q);
+    Map<String, SkillViews.Summary> summaries = new HashMap<>();
+    list(false, false).forEach(s -> summaries.put(s.name(), s));
+    record Scored(Match match, int score) {
+    }
+    List<Scored> found = new ArrayList<>();
+    for (Skill s : skills.findLive()) {
+      SkillViews.Summary summary = summaries.get(s.getName());
+      if (summary == null) {
+        continue;   // 그 사이 지워졌다
+      }
+      String name = fold(s.getName());
+      String description = fold(s.getDescription());
+      String body = fold(s.getBody());
+      boolean inName = false, inDescription = false, inBody = false;
+      int matchedTerms = 0, score = 0;
+      for (String t : terms) {
+        boolean n = name.contains(t), d = description.contains(t), b = body.contains(t);
+        if (n || d || b) {
+          matchedTerms++;
+          score += (n ? NAME_WEIGHT : 0) + (d ? DESCRIPTION_WEIGHT : 0) + (b ? BODY_WEIGHT : 0);
+        }
+        inName |= n;
+        inDescription |= d;
+        inBody |= b;
+      }
+      if (matchedTerms == 0) {
+        continue;
+      }
+      List<String> matched = new ArrayList<>();
+      if (inName) {
+        matched.add("name");
+      }
+      if (inDescription) {
+        matched.add("description");
+      }
+      if (inBody) {
+        matched.add("body");
+      }
+      found.add(new Scored(new Match(summary, matched, matchedTerms, inBody ? bodyLine(s.getBody(), terms) : null), score));
+    }
+    found.sort(java.util.Comparator.comparingInt((Scored x) -> -x.match().matchedTerms()).thenComparingInt(x -> -x.score())
+        .thenComparing(x -> x.match().skill().name()));
+    return found.stream().map(Scored::match).toList();
+  }
+
+  /** 찾을 말 → 낱말(빈칸으로 나눔 · 소문자 · NFC · 겹침 없이 · {@value #SEARCH_TERMS_MAX}개까지) */
+  static List<String> terms(String q) {
+    String text = q == null ? "" : q.strip();
+    if (text.isEmpty() || text.length() > SEARCH_Q_MAX) {
+      throw ApiException.badRequest("INVALID_ARGUMENT", "q(찾을 말)는 1~" + SEARCH_Q_MAX + "자입니다 — 빈칸으로 나눈 낱말 가운데 하나라도 맞으면 "
+          + "찾는다.").with("field", "q");
+    }
+    return Arrays.stream(fold(text).split("\\s+")).filter(t -> !t.isEmpty()).distinct().limit(SEARCH_TERMS_MAX).toList();
+  }
+
+  private static String fold(String s) {
+    return s == null ? "" : java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFC).toLowerCase(java.util.Locale.ROOT);
+  }
+
+  /** 본문에서 낱말이 가장 많이 들어 있는 첫 줄 — 빈 줄은 건너뛴다. 원문 그대로(앞뒤 빈칸만 걷는다) */
+  private static String bodyLine(String body, List<String> terms) {
+    String best = null;
+    int bestCount = 0;
+    for (String line : body.split("\n")) {
+      String folded = fold(line);
+      int count = 0;
+      for (String t : terms) {
+        if (folded.contains(t)) {
+          count++;
+        }
+      }
+      if (count > bestCount && !line.isBlank()) {
+        best = line.strip();
+        bestCount = count;
+      }
+    }
+    return best;
+  }
+
   @Transactional(readOnly = true)
   public SkillViews.Detail get(String name, boolean admin) {
     return get(name, admin, null);

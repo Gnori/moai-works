@@ -280,6 +280,57 @@ class SkillTest {
   // ── 삭제 · 되살리기 ───────────────────────────────────────────────
 
   @Test
+  @SuppressWarnings("unchecked")
+  void list_skills_q_는_이름_설명_본문에서_맞는_스킬을_맞는_차례로_주고_지운_스킬은_찾지_않는다() throws Exception {
+    // 일감 #711 — 시험끼리 스킬을 같이 쓰므로 이 시험에만 있는 낱말로 찾는다
+    People p = people();
+    String tk = "k" + UUID.randomUUID().toString().substring(0, 8);
+    String tk2 = "j" + UUID.randomUUID().toString().substring(0, 8);
+    String inName = "alpha-" + tk;
+    String inDescription = uniqueName("beta");
+    String inBody = uniqueName("gamma");
+    String gone = "delta-" + tk;
+    create(p.sysadmin(), inName, "위키 조회 품질 시험을 할 때", "본문");
+    create(p.sysadmin(), inDescription, tk + " 를 다룰 때", "본문");
+    create(p.sysadmin(), inBody, "다른 일", "# 제목\n\n첫 줄\n둘째 줄 " + tk + " 여기\n셋째 줄 " + tk + " · " + tk2 + "\n");
+    create(p.sysadmin(), gone, "지울 것 " + tk, "본문 " + tk);
+    api.delete(p.sysadmin(), ADMIN + "/{name}", gone).andExpect(status().isOk());
+    McpTestClient mcp = new McpTestClient(mvc, mcpKey(p.member()));
+
+    // 이름 > 설명 > 본문, 지운 스킬은 없다 — 대소문자 무시
+    String found = mcp.call("list_skills", args("q", tk.toUpperCase()));
+    assertThat((List<String>) read(found, "$.skills[*].name")).containsExactly(inName, inDescription, inBody);
+    assertThat((List<String>) read(found, "$.skills[0].matched")).containsExactly("name");
+    assertThat((List<String>) read(found, "$.skills[1].matched")).containsExactly("description");
+    assertThat((List<String>) read(found, "$.skills[2].matched")).containsExactly("body");
+    assertThat((Integer) read(found, "$.skills[2].matchedTerms")).isEqualTo(1);
+    assertThat((String) read(found, "$.skills[2].bodyLine")).isEqualTo("둘째 줄 " + tk + " 여기");   // 맞은 첫 줄
+    assertThat((Map<String, Object>) read(found, "$.skills[0]")).containsKeys("description", "revisionNo", "updatedAt")
+        .doesNotContainKey("bodyLine");
+    assertThat((String) read(found, "$.notice")).isEqualTo(SkillService.AGENT_NOTICE);
+    assertThat((Map<String, Object>) read(found, "$")).doesNotContainKey("next");
+
+    // 낱말 여럿 — 많이 맞은 스킬이 먼저, 본문 한 줄은 낱말이 가장 많이 맞은 줄
+    String two = mcp.call("list_skills", args("q", tk + "  " + tk2));
+    assertThat((List<String>) read(two, "$.skills[*].name")).startsWith(inBody);
+    assertThat((Integer) read(two, "$.skills[0].matchedTerms")).isEqualTo(2);
+    assertThat((String) read(two, "$.skills[0].bodyLine")).isEqualTo("셋째 줄 " + tk + " · " + tk2);
+    // 한국어 낱말 — 설명의 글 그대로
+    assertThat((List<String>) read(mcp.call("list_skills", args("q", "품질 " + tk)), "$.skills[*].name")).startsWith(inName);
+
+    // 없는 말 — 빈 목록과 다음 걸음
+    String none = mcp.call("list_skills", args("q", "없는말" + tk2 + "x"));
+    assertThat((List<Object>) read(none, "$.skills")).isEmpty();
+    assertThat((List<String>) read(none, "$.next")).containsExactly(com.moai.works.api.mcp.SkillMcpTools.NOT_FOUND_NEXT);
+    // 비우면 전체, 너무 길면 INVALID_ARGUMENT
+    assertThat((List<String>) read(mcp.call("list_skills", args("q", " ")), "$.skills[*].name")).contains(inName, inBody)
+        .doesNotContain(gone);
+    String tooLong = mcp.call("list_skills", args("q", "가".repeat(SkillService.SEARCH_Q_MAX + 1)));
+    assertThat((String) read(tooLong, "$.error.code")).isEqualTo("INVALID_ARGUMENT");
+    assertThat((String) read(tooLong, "$.error.field")).isEqualTo("q");
+  }
+
+  @Test
   void 삭제하면_사용자와_MCP_에서_숨고_되살리면_돌아오며_리비전은_남는다() throws Exception {
     People p = people();
     String name = uniqueName("soft");
