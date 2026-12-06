@@ -310,6 +310,61 @@ class McpGuideTest {
   }
 
   @Test
+  @SuppressWarnings("unchecked")
+  void 템플릿에_지식_절이_있으면_진행_때_next_로_완료_때_checks_로_알리고_없으면_나가지_않는다() throws Exception {
+    // 일감 #704 — 켜고 끄는 자리는 템플릿: 이 프로젝트의 feature 에만 두 절을 둔다
+    Space s = space();
+    String template = "## 배경\n왜\n\n## 읽은 위키 (선택)\n읽은 쪽 주소 — 가져온 것\n\n## 요구사항\n- [ ] 할 것\n\n"
+        + "## 남긴 지식 (선택)\n고친 쪽 주소 — 다음에 무엇에 쓰이나\n\n## 처리 결과 (선택)\n";
+    api.put(s.owner(), "/workspaces/{ws}/projects/{p}/issue-templates/feature", Map.of("body", template), s.ws(), P)
+        .andExpect(status().isOk());
+    McpTestClient mcp = client(s.curator());
+    String created = mcp.call("create_issue", args("project", P, "type", "feature", "title", "지식", "description", template,
+        "dueDate", TODAY, "agentSession", "moai-works"));
+    int n = read(created, "$.summary.number");
+    assertThat(String.join("\n", (List<String>) read(created, "$.next"))).doesNotContain("위키");
+
+    // 진행 — 읽은 위키가 안내 글 그대로면 찾아 읽으라고(한 줄만)
+    String started = mcp.call("update_issue", args("number", n, "rowVersion", read(created, "$.summary.rowVersion"), "status",
+        "IN_PROGRESS", "startDate", TODAY, "plannedEndDate", TODAY, "estimatedHours", 1));
+    List<String> next = read(started, "$.next");
+    assertThat(next).contains(IssueGuide.KNOWLEDGE_READ_NEXT).doesNotContain(IssueGuide.KNOWLEDGE_LEFT_NEXT);
+    assertThat(next.indexOf(IssueGuide.KNOWLEDGE_READ_NEXT)).isEqualTo(next.size() - 2);   // 상태의 다음 걸음 바로 앞
+    assertThat(codes(started)).doesNotContain("KNOWLEDGE_READ_EMPTY", "KNOWLEDGE_LEFT_EMPTY");
+
+    // 읽은 위키를 채우면 남길 지식으로
+    String filled = mcp.call("update_issue", args("number", n, "rowVersion", read(started, "$.summary.rowVersion"), "setSection",
+        Map.of("heading", "읽은 위키", "content", "moai-works 개발 › 겪은 함정 — 템플릿 절 이름은 고정")));
+    assertThat((List<String>) read(filled, "$.next")).contains(IssueGuide.KNOWLEDGE_LEFT_NEXT)
+        .doesNotContain(IssueGuide.KNOWLEDGE_READ_NEXT);
+
+    // 완료 — 남긴 지식이 비었으면 checks(막지 않는다), 읽은 위키는 찼으니 없다
+    String done = mcp.call("update_issue", args("number", n, "rowVersion", read(filled, "$.summary.rowVersion"), "status", "DONE",
+        "setSection", Map.of("heading", "처리 결과", "content", "됨"), "checkItems", "all"));
+    assertThat(read(done, "$.summary.status").toString()).isEqualTo("DONE");
+    assertThat(codes(done)).contains("KNOWLEDGE_LEFT_EMPTY").doesNotContain("KNOWLEDGE_READ_EMPTY", "RESULT_SECTION_EMPTY");
+    assertThat(check(done, "KNOWLEDGE_LEFT_EMPTY", "message")).contains("'## 남긴 지식' 절이 비어 있습니다").contains("해당 없음 — 까닭");
+    assertThat(check(done, "KNOWLEDGE_LEFT_EMPTY", "level")).isEqualTo("WARN");
+    assertThat(String.join("\n", (List<String>) read(done, "$.next"))).doesNotContain(IssueGuide.KNOWLEDGE_LEFT_NEXT);
+    String left = mcp.call("update_issue", args("number", n, "rowVersion", read(done, "$.summary.rowVersion"), "setSection",
+        Map.of("heading", "남긴 지식", "content", "해당 없음 — 이번 일은 이 프로젝트에서만 쓰는 값")));
+    assertThat(codes(left)).doesNotContain("KNOWLEDGE_LEFT_EMPTY", "KNOWLEDGE_READ_EMPTY");
+
+    // 절이 아예 없어도 빈 것 — 둘 다
+    String bare = mcp.call("create_issue", args("project", P, "type", "feature", "title", "절 없음", "description",
+        "## 배경\n왜\n## 요구사항\n- [x] 됨\n## 처리 결과\n됨", "status", "DONE"));
+    assertThat(codes(bare)).contains("KNOWLEDGE_LEFT_EMPTY", "KNOWLEDGE_READ_EMPTY");
+
+    // 템플릿에 지식 절이 없는 유형(버그 — 처음 템플릿)에는 나가지 않는다
+    String bug = mcp.call("create_issue", args("project", P, "type", "bug", "title", "버그", "description",
+        "## 현상\n가\n## 확인 방법\n- [x] 됨\n## 처리 결과\n고침", "status", "IN_PROGRESS", "startDate", TODAY, "plannedEndDate", TODAY));
+    assertThat(String.join("\n", (List<String>) read(bug, "$.next"))).doesNotContain("위키");
+    String bugDone = mcp.call("update_issue", args("number", read(bug, "$.summary.number"), "rowVersion",
+        read(bug, "$.summary.rowVersion"), "status", "DONE"));
+    assertThat(codes(bugDone)).doesNotContain("KNOWLEDGE_LEFT_EMPTY", "KNOWLEDGE_READ_EMPTY");
+  }
+
+  @Test
   void 보류_취소의_까닭은_reason_으로도_되고_comment_와_함께_주면_이어_붙인다() throws Exception {
     Space s = space();
     McpTestClient mcp = client(s.curator());

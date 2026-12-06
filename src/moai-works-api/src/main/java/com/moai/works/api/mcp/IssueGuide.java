@@ -59,6 +59,20 @@ class IssueGuide {
   /** 완료할 때 채우는 절 — 유형 템플릿에 있는 것(새기능 · 버그 처리 결과, 테스트 테스트 결과, 기술조사 결론). 템플릿에 없으면 처리 결과 */
   static final List<String> RESULT_HEADINGS = List.of("처리 결과", "테스트 결과", "결론");
 
+  /**
+   * 지식 절(일감 #704 — moai-echoworld PM: 세션들은 결과의 next · checks 는 따르지만 찾아가야 보이는 위키는 거의 보지 않는다). 그 유형 템플릿에
+   * 이 제목의 절이 있을 때만 진행 · 완료 때 알린다 — 템플릿(워크스페이스 기본 · 프로젝트 덮어쓰기)이 켜고 끄는 자리다. 위키를 쓰지 않는 프로젝트에는
+   * 나가지 않는다
+   */
+  static final String KNOWLEDGE_READ = "읽은 위키";
+  static final String KNOWLEDGE_LEFT = "남긴 지식";
+
+  static final String KNOWLEDGE_READ_NEXT = "계획 전에 맡은 위키에서 이 일의 주제를 찾아 읽고 update_issue(setSection={heading: \""
+      + KNOWLEDGE_READ + "\", content: 읽은 쪽 주소 — 가져온 것})로 적는다. 찾았는데 없으면 '찾은 말 · 없음'.";
+  static final String KNOWLEDGE_LEFT_NEXT = "끝내기 전에 다음 비슷한 일에 다시 쓸 지식(절차 · 함정 · 잰 값과 출처 · 정한 규칙과 까닭)을 위키에 "
+      + "남기고 update_issue(setSection={heading: \"" + KNOWLEDGE_LEFT + "\", content: 고친 쪽 주소 — 다음에 무엇에 쓰이나})로 적는다. "
+      + "남길 것이 없으면 '해당 없음 — 까닭'.";
+
   static final String WARN = "WARN";
   static final String INFO = "INFO";
 
@@ -215,12 +229,65 @@ class IssueGuide {
             items(unchecked)));
       }
     }
+    Knowledge knowledge = Knowledge.of(template, d.description());
+    if (status == Issue.Status.DONE && knowledge.leftEmpty()) {
+      checks.add(check("KNOWLEDGE_LEFT_EMPTY", WARN, "'## " + KNOWLEDGE_LEFT + "' 절이 비어 있습니다 — 이 일에서 다음 비슷한 일에 다시 쓸 "
+          + "지식(절차 · 함정 · 잰 값과 출처 · 정한 규칙과 까닭)을 위키에 남겼으면 고친 쪽 주소와 다음에 무엇에 쓰이나를, 남길 것이 없으면 "
+          + "'해당 없음 — 까닭'을 update_issue(setSection={heading: \"" + KNOWLEDGE_LEFT + "\", …})로 적으십시오. 그날 한 일 · 진척 · "
+          + "일감 번호는 위키에 쓰지 않습니다.", null));
+    }
+    if (status == Issue.Status.DONE && knowledge.readEmpty()) {
+      checks.add(check("KNOWLEDGE_READ_EMPTY", WARN, "'## " + KNOWLEDGE_READ + "' 절이 비어 있습니다 — 이 일에서 읽은 위키 쪽 주소와 거기서 "
+          + "가져온 것을, 찾았는데 없었으면 '찾은 말 · 없음'을 update_issue(setSection={heading: \"" + KNOWLEDGE_READ + "\", …})로 "
+          + "적으십시오.", null));
+    }
     if (fill && templateCheck.missing() != null && !templateCheck.missing().isEmpty()) {
       checks.add(check("TEMPLATE_SECTIONS_MISSING", WARN, "설명에 그 유형 템플릿의 필수 항목(items)이 없습니다 — get_issue_template 의 "
           + "## 제목 그대로 절을 채우십시오(update_issue 의 setSection 으로 하나씩 붙일 수 있습니다. 해당 없으면 '해당 없음').",
           items(templateCheck.missing())));
     }
-    return new Guide(summary(d, lastWorkLogAt, now), checks, next(d, checks, heading), templateCheck);
+    return new Guide(summary(d, lastWorkLogAt, now), checks, next(d, checks, heading, knowledge.next(status)), templateCheck);
+  }
+
+  /**
+   * 지식 절의 상태(일감 #704) — 템플릿에 그 절이 없으면 끈 것(비었다고 보지 않는다). 절이 설명에 없거나 비었거나 템플릿 안내 글 그대로면 빈 것.
+   *
+   * @param readEmpty 템플릿에 '읽은 위키' 가 있고 일감에서 비었다
+   * @param leftEmpty 템플릿에 '남긴 지식' 이 있고 일감에서 비었다
+   */
+  record Knowledge(boolean readEmpty, boolean leftEmpty) {
+
+    static final Knowledge OFF = new Knowledge(false, false);
+
+    static Knowledge of(IssueTemplateService.TemplateView template, String description) {
+      if (template == null || template.sections() == null) {
+        return OFF;
+      }
+      return new Knowledge(empty(template, description, KNOWLEDGE_READ), empty(template, description, KNOWLEDGE_LEFT));
+    }
+
+    private static boolean empty(IssueTemplateService.TemplateView template, String description, String heading) {
+      boolean on = template.sections().stream().anyMatch(s -> heading.equalsIgnoreCase(s.title().strip()));
+      if (!on) {
+        return false;
+      }
+      String body = DescriptionEdit.sectionBody(description, heading);
+      return body == null || emptySection(body, DescriptionEdit.sectionBody(template.body(), heading));
+    }
+
+    /**
+     * 지금 상태에서 낼 지식 한 줄 — 없으면 null. 진행 중 '읽은 위키' 가 비었으면 그것, 아니고 진행 · 테스트 · 확인완료 중 '남긴 지식' 이
+     * 비었으면 그것(한 번에 한 줄)
+     */
+    String next(Issue.Status status) {
+      if (status == Issue.Status.IN_PROGRESS && readEmpty) {
+        return KNOWLEDGE_READ_NEXT;
+      }
+      if ((status == Issue.Status.IN_PROGRESS || status == Issue.Status.TESTING || status == Issue.Status.CONFIRMED) && leftEmpty) {
+        return KNOWLEDGE_LEFT_NEXT;
+      }
+      return null;
+    }
   }
 
   /**
@@ -397,8 +464,15 @@ class IssueGuide {
     return s;
   }
 
-  /** 다음 할 일 — 1~3줄: 지난 구간의 시간 · 빠진 것 채우기 · 지금 상태에서 흔한 다음 걸음 */
+  /** 다음 할 일 — 1~4줄: 지난 구간의 시간 · 빠진 것 채우기 · 지식 절(일감 #704) · 지금 상태에서 흔한 다음 걸음 */
   static List<String> next(IssueViews.Detail d, List<Map<String, Object>> checks, String heading) {
+    return next(d, checks, heading, null);
+  }
+
+  /**
+   * @param knowledge 지식 절 한 줄({@link Knowledge#next}) — 없으면 null. 지금 상태의 흔한 다음 걸음 앞에 싣는다
+   */
+  static List<String> next(IssueViews.Detail d, List<Map<String, Object>> checks, String heading, String knowledge) {
     List<String> out = new ArrayList<>();
     if (checks.stream().anyMatch(c -> "WORK_LOG_MISSING".equals(c.get("code")))) {
       out.add("먼저 지난 구간의 시간을 log_work 로 적는다(checks 의 WORK_LOG_MISSING).");
@@ -407,6 +481,9 @@ class IssueGuide {
       boolean unchecked = checks.stream().anyMatch(c -> "UNCHECKED_ITEMS".equals(c.get("code")));
       out.add("checks 의 빠진 것을 update_issue(number=" + d.number() + ", rowVersion=" + d.rowVersion() + ", …) 한 번으로 채운다."
           + (unchecked ? " 확인 못 한 항목은 새 일감으로 떼어 " + splitOff(d) + "." : ""));
+    }
+    if (knowledge != null) {
+      out.add(knowledge);
     }
     out.add(switch (d.status()) {
       case NEW -> "시작하면 update_issue(status=IN_PROGRESS, startDate, plannedEndDate, estimatedHours, agentSession, assignee=me).";

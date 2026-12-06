@@ -1306,7 +1306,7 @@ Agent 스킬(시스템 관리자가 관리하는 지침) — 이름 · 지금 �
 |---|---|---|
 | 1 | `summary` | `number` · `project`(key) · `type` · `title` · `status` · `priority`(2026-11-26 — 늘 싣는다, 보통도) · `rowVersion` · `dueDate` · `startDate` · `plannedEndDate` · `completedOn` · `closedOn` · `estimatedHours` · `spentHours` · `spentHoursHuman`(그 가운데 사람이 한 시간 — 2026-11-24 일감 #204) · `agentSession` · `modules`(key 배열) · `statusChangedAt` · `lastWorkLogAt`(키 주인의 마지막 작업 시간 기록) · `serverTime` — 세 시각 모두 한국 시간 ISO(`+09:00`, 일감 #204) |
 | 2 | `checks` | `[{code, level, message, items?}]` — 빠진 것 · 놓친 것. `level` 은 `WARN` · `INFO`. **막지 않는다** |
-| 3 | `next` | 다음 할 일 1~3줄(한국어) |
+| 3 | `next` | 다음 할 일 1~4줄(한국어) |
 | 4 | `descriptionEdit` | `setSection` · `checkItems` · `uncheckItems` 를 줬을 때([§8.6](#mc-t-update-issue)) |
 | 5 | 나머지 | 예전 결과에서 `summary` 에 있는 칸 · `description` · `workLogs` · `journal` 을 뺀 일감 값 + `journalCount` · `omitted`(뺀 칸 이름). 빈 값은 싣지 않는다 |
 
@@ -1335,6 +1335,8 @@ Agent 스킬(시스템 관리자가 관리하는 지침) — 이름 · 지금 �
 | `SECTION_REPLACED_LARGE` (2026-11-25, 일감 #237) | WARN | **이번 `update_issue` 의** `setSection`(`mode=replace`)이 옛 본문에서 새 글에 없는 소절 제목(`###`) · 코드 블록을 하나라도, 또는 새 글에 없는 옛 글을 500자 넘게 지웠다(`descriptionEdit.section.removed`). `checks` 맨 앞에 온다. 메시지는 수만 — 사용자 글은 넣지 않는다 | 지울 뜻이 아니었으면 `descriptionEdit.section.previous.text`(앞 4000자, `truncated` 면 웹 일감 보기의 리비전 탭에서 바로 앞 리비전)로 되돌리고, 절에 더하려면 `setSection(mode=append)`. 막지 않는다 — 쓰기는 이미 됐다 |
 | `UNCHECKED_ITEMS` | WARN | 완료인데 `- [ ]` 줄이 남았다(코드 블록 밖, 다른 일감으로 넘긴 줄은 빼고 — [§8.6](#mc-t-update-issue)) | `items`(5개까지 · 줄마다 60자)를 `checkItems` 로 체크하고, 확인 못 한 항목은 새 일감으로 떼어 표시한다 — 메시지가 한 줄로 알린다: `create_issue(project=<이 프로젝트>, type=bug · test · feature 가운데 맞는 것, parent=<이 번호>) → update_issue(number=<이 번호>, moveItems=[{item: 줄의 글, to: 새 번호}])`(일감 #204). 줄 끝에 ` → #번호`. 그 번호는 결과 절에도 |
 | `TEMPLATE_SECTIONS_MISSING` | WARN | 열린 일감 · 완료인데 템플릿의 필수 항목(`items`)이 없다 | `items` 의 절을 채운다 |
+| `KNOWLEDGE_LEFT_EMPTY` (2026-12-06, 일감 #704) | WARN | 완료인데, 그 유형 템플릿에 `## 남긴 지식` 절이 있고 일감에서 그 절이 없거나 비었다(아래 **지식 절**) | 다음 비슷한 일에 다시 쓸 지식(절차 · 함정 · 잰 값과 출처 · 정한 규칙과 까닭)을 위키에 남겼으면 고친 쪽 주소 · 쓰임을, 없으면 '해당 없음 — 까닭'을 `setSection` 으로. 그날 한 일 · 진척 · 일감 번호는 위키에 쓰지 않는다 |
+| `KNOWLEDGE_READ_EMPTY` (2026-12-06, 일감 #704) | WARN | 완료인데, 그 유형 템플릿에 `## 읽은 위키` 절이 있고 일감에서 그 절이 없거나 비었다 | 읽은 위키 쪽 주소 · 가져온 것을, 찾았는데 없었으면 '찾은 말 · 없음'을 `setSection` 으로 |
 | `NOTE_TIME_IN_FUTURE` (`log_work`) | WARN | 오늘 날짜 기록의 `note` 에 지금(한국 시간)의 시:분보다 늦은 시각(`HH:MM`)이 있다 — 같은 분은 괜찮다(00:29:07 에 00:29 는 되고 00:30 은 앞날). 자정을 넘는 구간(`HH:MM → HH:MM`, 끝 < 시작)은 시작이 지금 이하면 끝이 내일(앞날), 아니면 시작이 어제라 끝만 견준다(2026-11-25, 일감 #275 — 아래) | 끝 시각은 `serverTime` 의 시:분 그대로(초는 버린다 — 올리지 않는다). 틀렸으면 `delete_work_log` 후 다시 |
 | `HOURS_OVER_ELAPSED` (`log_work`) | WARN · INFO | 키 주인이 오늘 날짜로 이 구간(`statusChangedAt` 뒤)에 적은 시간의 합(이번 기록 포함)이 `statusChangedAt` 부터 지금까지보다 1분 남짓 넘게 길다(2026-11-24 일감 #199 에서 셈을 바꿈 — 아래). 이번 기록이 사람의 시간(`byHuman` — 일감 #204)이거나 `note` 에 맞는 근거 시각이 있으면 INFO | WARN: 그 앞에 한 일이면 근거 시각을 `note` 에, 사람의 시간이면 `byHuman=true` 로, 아니면 실제 시간으로 — `delete_work_log` 후 다시. INFO: 근거가 맞는지만 본다 |
 | `STARTED_WITHOUT_IN_PROGRESS` (`log_work`, 2026-11-24, 일감 #199) | WARN | 등록(`NEW`) 일감에 작업 시간을 적었다 | 일을 시작했으면 `update_issue(status=IN_PROGRESS, startDate)` |
@@ -1344,10 +1346,11 @@ Agent 스킬(시스템 관리자가 관리하는 지침) — 이름 · 지금 �
 - **채울 것은 열린 일감과 완료에만 묻는다** — 종료(사람이 확인해 닫음) · 취소한 일감에는 묻지 않는다(옛 일감을 읽은 Agent 가 닫힌 일감을 고치러 가지 않게). `WORK_LOG_MISSING` 만은 어느 상태로 옮기든 본다(보류 · 취소 · 종료 전에도 시간을 적는다).
 - 시작일 · 완료 예정일은 진행 · 테스트 · 확인요청 · 확인완료 · 완료에서만 묻는다 — 보류 · 취소 · 요구사항 확인 둘은 손대기 전에 갈 수 있다.
 - **결과 절** — 그 유형 템플릿의 `처리 결과` · `테스트 결과` · `결론` 가운데 템플릿에 있는 것(새기능 · 버그 처리 결과, 테스트 테스트 결과, 기술조사 결론, 없으면 처리 결과). `setSection` 과 같은 규칙으로 찾고(`## ` 두 단계 제목 · 끝의 " (선택)" 무시 · 대소문자 무시 · 코드 블록 밖 — `DescriptionEdit.sectionBody`), 주석만 있거나 템플릿의 안내 글 그대로면 빈 것으로 본다.
+- **지식 절**(2026-12-06, 일감 #704 — moai-echoworld PM 의 잰 값: 세션 넷의 하루 도구 호출 3,849 번 가운데 위키를 찾아 읽은 것은 약 45 번. 세션은 저절로 실리는 지침 · 결과의 `next` · `checks` 는 따르지만 찾아가야 보이는 위키는 거의 보지 않는다) — 일을 시작할 때 · 끝낼 때 위키를 찾고 남기게 알린다. **켜고 끄는 자리는 템플릿**이다: 그 유형 템플릿(워크스페이스 기본 · 프로젝트 덮어쓰기 — [일감 설계 §10-2](05-issue.md#is-templates))에 `## 읽은 위키` · `## 남긴 지식` 절(이름 고정, 끝에 「(선택)」을 붙여 만들 때 필수로 묻지 않게)이 있을 때만 그 절을 알린다. 위키를 쓰지 않는 프로젝트 · 유형에는 나가지 않고, 새 프로젝트 설정 · 화면 · 권한이 없다(템플릿은 이미 `project.manage` 가 웹 · `set_issue_template` 으로 고친다). 빈 것은 결과 절과 같은 규칙(없음 · 주석만 · 템플릿 안내 글 그대로). `next` 에는 한 번에 한 줄 — 진행 중 '읽은 위키' 가 비었으면 "계획 전에 맡은 위키에서 이 일의 주제를 찾아 읽고 update_issue(setSection={heading: \"읽은 위키\", …})로 적는다", 아니고 진행 · 테스트 · 확인완료 중 '남긴 지식' 이 비었으면 "끝내기 전에 다음 비슷한 일에 다시 쓸 지식을 위키에 남기고 setSection(남긴 지식)으로 적는다 — 없으면 '해당 없음 — 까닭'". 완료에는 `KNOWLEDGE_LEFT_EMPTY` · `KNOWLEDGE_READ_EMPTY`(막지 않는다). 절 제목은 서버의 고정 글이다 — 사용자 글은 `message` · `next` 에 들어가지 않는다.
 - **사용자 글은 `message` 에 넣지 않는다** — 체크 목록 줄 · 템플릿 제목은 `items` 에 한 줄로 펴서(제어 · 보이지 않는 서식 문자를 걷고) 자른다. `message` 는 서버가 만든 글뿐이라 Agent 가 지시로 읽어도 되는 자리를 사용자 글이 차지하지 않는다([§9](#mc-result)).
 - `WORK_LOG_MISSING` 의 앞 구간 — `update_issue` 는 상태를 받으면 고치기 전에 `IssueService.statusSince`(지금 상태와 그 상태가 된 때, `statusChangedAt` 과 같은 규칙)를 읽어 둔다. 구간의 끝은 이번 변경(옮긴 뒤의 `statusChangedAt`)이다. 다른 사람의 기록 · 지운 기록은 세지 않는다. 이 일감에 적은 것이 없을 때만 하위 일감의 기록(`IssueService.childWorkLogs`)을 읽는다(일감 #275).
 
-**next** — 1~3줄: ① `WORK_LOG_MISSING` 이 있으면 "먼저 지난 구간의 시간을 log_work 로" ② WARN 이 있으면 "checks 의 빠진 것을 update_issue(number, rowVersion, …) 한 번으로"(`UNCHECKED_ITEMS` 가 있으면 "확인 못 한 항목은 새 일감으로 떼어 `create_issue(project, type, parent=<이 번호>) → update_issue(number, moveItems=[…])`" 를 덧붙인다 — 일감 #199 · #204) ③ 지금 상태의 흔한 다음 걸음:
+**next** — 1~4줄: ① `WORK_LOG_MISSING` 이 있으면 "먼저 지난 구간의 시간을 log_work 로" ② WARN 이 있으면 "checks 의 빠진 것을 update_issue(number, rowVersion, …) 한 번으로"(`UNCHECKED_ITEMS` 가 있으면 "확인 못 한 항목은 새 일감으로 떼어 `create_issue(project, type, parent=<이 번호>) → update_issue(number, moveItems=[…])`" 를 덧붙인다 — 일감 #199 · #204) ③ 템플릿에 지식 절이 있으면 그 한 줄(위 **지식 절** — 2026-12-06, 일감 #704) ④ 지금 상태의 흔한 다음 걸음:
 
 | 상태 | 줄 |
 |---|---|
