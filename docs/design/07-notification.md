@@ -16,7 +16,8 @@
 | 원칙 | 내용 |
 |---|---|
 | 내 것만 | 알림 API 는 `/v1/me/notifications/**`(`@UserApi`) 뿐이다. 받는 사람 = 로그인한 사람. 남의 알림 id 는 404 |
-| 본문 없음 | `params` 에는 화면이 문장 · 링크를 만드는 값(프로젝트 key · 이름 · 일감 번호 · 제목 · 수 · 경로)만 넣는다. 설명 · 댓글 본문은 넣지 않는다. 눌러서 들어간 화면이 지금 권한으로 다시 판정한다 — 권한을 잃은 사람에게는 알림의 제목만 남는다 |
+| 본문 없음 | `params` 에는 화면이 문장 · 링크를 만드는 값(프로젝트 key · 이름 · 일감 번호 · 제목 · 수 · 경로)만 넣는다. 설명 · 댓글 본문은 넣지 않는다. 눌러서 들어간 화면이 지금 권한으로 다시 판정한다 — 권한을 잃은 사람에게는 그 전 알림의 제목만 남는다 |
+| 볼 수 있는 사람에게만 쌓기 | **일감 알림은 받는 사람이 지금 그 일감을 볼 수 있을 때만 쌓는다** — 활성 워크스페이스의 활성 멤버 ∧ 그 일감의 지금 프로젝트의 독자 ∧ `issue.read`(지운 일감은 `issue.deleted` 만). 관리자 · 담당자 값은 그 사람이 떠나도 남고, 앞서 댓글을 단 사람 · 지정 멤버 프로젝트에서 역할을 잃은 사람도 받는 사람 목록에 남는다 — 그들에게 그 뒤의 제목 · 프로젝트 이름이 새지 않게 한다. 아침 알림(사람 없이 도는 일꾼)도 같다. 판정은 메일을 보낼 때와 같은 `NotificationAudience`(2026-12-07, 일감 #758) |
 | 자기 일은 빼기 | `NotificationService.notify` 가 받는 사람 = 한 사람이면 쌓지 않는다 |
 | 같은 트랜잭션 | 그 일을 하는 서비스가 자기 트랜잭션 안에서 부른다 — 일이 되돌려지면 알림도 없다. 알림을 쌓지 못하면 그 일도 실패한다 |
 | 묶기 | 같은 사람 · 같은 종류 · 같은 대상(`subject_id`)의 읽지 않은 알림이 있으면 `count` 를 올리고 마지막 값 · 시각 · 한 사람으로 바꾼다 |
@@ -142,7 +143,7 @@ notification_mail (id, notification_id UNIQUE → notification, recipient_id →
 | 보내기 | `NotificationMailSender` — `moai-works.mail.outbox-cron`(기본 30초마다)에 돈다. 한 번에 50줄까지, **한 줄 = 한 트랜잭션**: `PENDING` ∧ 때가 된 줄 하나를 `FOR UPDATE OF m SKIP LOCKED` 로 잠그고 → 다시 판정 → 메일 만들기 → 보내기 → `SENT` 를 적고 끝낸다. 여러 인스턴스 · 스레드가 함께 돌아도 한 줄은 한 곳만 집는다 |
 | 한 번만 | 보내기 전에 죽으면 줄은 `PENDING` 그대로라 다음에 보낸다(잃지 않음). 보낸 줄은 `SENT` 라 다시 집지 않는다. 메일 서버가 받은 뒤 `SENT` 를 적기 전의 아주 짧은 틈에 죽으면 한 번 더 갈 수 있다 — SMTP 와 DB 를 한 번에 묶을 방법은 없어서, Message-ID 를 줄 id(`<id>.notification@<보내는 주소의 도메인>`)로 정해 받는 쪽이 같은 메일로 보게 했다 |
 | 다시 보내기 | 보내지 못하면(메일 서버 오류 · 예외) `attempts` + 1, 1분 · 5분 · 30분 · 2시간 뒤에 다시. 5번째에도 못 하면 `FAILED` 로 두고 더 집지 않는다. `last_error` 에는 예외 이름과 짧은 글만(주소는 `***` 로 가린다) |
-| 보낼 때 다시 판정 | 알림함 · REST 와 같은 판정(`WorkspaceAccessService` · `ProjectAccessService`)을 보낼 때 다시 한다. 아니면 `SKIPPED` + 까닭: 계정이 활성이 아님(`ACCOUNT_INACTIVE`) · 시스템 관리자(`SYSTEM_ADMIN`) · 지금은 그 종류의 메일이나 알림함을 끔(`EMAIL_OFF`) · 워크스페이스가 활성이 아니거나 활성 멤버가 아님(`NOT_MEMBER`) · 대상을 볼 수 없음(`NO_ACCESS` — 가입 신청은 `member.request.review`, 프로젝트 역할은 그 프로젝트의 독자, 일감은 그 프로젝트의 독자 ∧ `issue.read`, MCP 키는 지금도 그 사람의 키) · 대상이 없어짐(`GONE` — 지운 일감, `issue.deleted` 만 빼고) · 만료 예정이던 키가 이미 끝남(`OBSOLETE`). `member.removed` · `join.rejected` 는 멤버가 아니게 된 일 자체를 알리므로 계정만 본다 |
+| 보낼 때 다시 판정 | 알림함 · REST 와 같은 판정(`WorkspaceAccessService` · `ProjectAccessService` — 일감은 알림함에 쌓을 때와 같은 `NotificationAudience`)을 보낼 때 다시 한다(쌓은 뒤 보낼 때까지 권한이 바뀔 수 있다). 아니면 `SKIPPED` + 까닭: 계정이 활성이 아님(`ACCOUNT_INACTIVE`) · 시스템 관리자(`SYSTEM_ADMIN`) · 지금은 그 종류의 메일이나 알림함을 끔(`EMAIL_OFF`) · 워크스페이스가 활성이 아니거나 활성 멤버가 아님(`NOT_MEMBER`) · 대상을 볼 수 없음(`NO_ACCESS` — 가입 신청은 `member.request.review`, 프로젝트 역할은 그 프로젝트의 독자, 일감은 그 프로젝트의 독자 ∧ `issue.read`, MCP 키는 지금도 그 사람의 키) · 대상이 없어짐(`GONE` — 지운 일감, `issue.deleted` 만 빼고) · 만료 예정이던 키가 이미 끝남(`OBSOLETE`). `member.removed` · `join.rejected` 는 멤버가 아니게 된 일 자체를 알리므로 계정만 본다 |
 | 글 | 글자만(plain text, `NotificationMailContent`). 제목 `[moai-works] <무슨 일인지>`(한 줄 · 200자까지 · 제어 문자는 띄어쓰기). 본문은 무슨 일인지 · 워크스페이스 · 그 화면 링크(`moai-works.web.base-url` + 화면 경로 — 일감 보기 · 프로젝트 · 가입 신청 · 워크스페이스 홈 · 내 MCP 키 `?settings=mcp-keys`, 지운 일감 · 내보내짐 · 가입 거절은 링크 없음) · 받는 까닭 · 알림 설정 링크. **일감 설명 · 댓글 본문은 싣지 않는다** — 링크를 열면 화면이 지금 권한으로 다시 판정한다. 값은 보낼 때 읽은 지금 값(일감 번호 · 제목 · 프로젝트 · 워크스페이스 이름)과 알림의 값이다 |
 | 언어 | 받는 사람의 `user_profile.locale` 이 `en` 이면 영어, 아니면 한국어. 화면 언어는 지금 브라우저에만 있어 이 열을 바꾸는 곳이 아직 없다 — 사실상 한국어 |
 | 받는 주소 | 계정 사본의 이메일(`user_profile.email`, Keycloak 계정 이메일) |

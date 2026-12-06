@@ -26,7 +26,6 @@ import com.moai.works.api.project.ProjectRepository;
 import com.moai.works.api.security.access.WorkspaceContext;
 import com.moai.works.api.workspace.Permission;
 import com.moai.works.api.workspace.Workspace;
-import com.moai.works.api.workspace.WorkspaceAccessService;
 import com.moai.works.api.workspace.WorkspaceRepositories;
 
 import tools.jackson.core.type.TypeReference;
@@ -61,7 +60,7 @@ public class NotificationMailSender {
   private final NamedParameterJdbcTemplate jdbc;
   private final TransactionTemplate tx;
   private final NotificationService notifications;
-  private final WorkspaceAccessService workspaceAccess;
+  private final NotificationAudience audience;
   private final ProjectAccessService projectAccess;
   private final WorkspaceRepositories.Workspaces workspaces;
   private final ProjectRepository projects;
@@ -71,13 +70,13 @@ public class NotificationMailSender {
   private final String baseUrl;
 
   public NotificationMailSender(NamedParameterJdbcTemplate jdbc, PlatformTransactionManager txManager,
-      NotificationService notifications, WorkspaceAccessService workspaceAccess, ProjectAccessService projectAccess,
+      NotificationService notifications, NotificationAudience audience, ProjectAccessService projectAccess,
       WorkspaceRepositories.Workspaces workspaces, ProjectRepository projects, Mailer mailer, JsonMapper json, Clock clock,
       MoaiWorksProperties properties) {
     this.jdbc = jdbc;
     this.tx = new TransactionTemplate(txManager);
     this.notifications = notifications;
-    this.workspaceAccess = workspaceAccess;
+    this.audience = audience;
     this.projectAccess = projectAccess;
     this.workspaces = workspaces;
     this.projects = projects;
@@ -211,9 +210,7 @@ public class NotificationMailSender {
       default -> {
       }
     }
-    Optional<WorkspaceContext> found = r.workspaceId() == null ? Optional.empty()
-        : workspaces.findById(r.workspaceId()).filter(Workspace::isActive)
-            .flatMap(w -> workspaceAccess.contextFor(w, r.recipientId()));
+    Optional<WorkspaceContext> found = audience.member(r.workspaceId(), r.recipientId());
     if (found.isEmpty()) {
       return Target.skip("NOT_MEMBER");
     }
@@ -240,7 +237,7 @@ public class NotificationMailSender {
     }
   }
 
-  /** 일감 알림 — 그 프로젝트의 독자이고 일감을 읽을 수 있어야 한다(일감 화면과 같은 판정). 지운 일감은 "지워짐" 알림만 */
+  /** 일감 알림 — 그 프로젝트의 독자이고 일감을 읽을 수 있어야 한다({@link NotificationAudience#issue}). 지운 일감은 "지워짐" 알림만 */
   private record IssueRow(UUID projectId, int number, String title, boolean deleted) {
   }
 
@@ -253,16 +250,13 @@ public class NotificationMailSender {
       return Target.skip("GONE");
     }
     IssueRow row = issue.get(0);
-    Optional<Project> project = projects.findById(row.projectId());
-    boolean reader = project.flatMap(p -> projectAccess.contextFor(ws, p))
-        .filter(p -> p.has(Permission.ISSUE_READ)).isPresent();
-    if (!reader) {
-      return Target.skip("NO_ACCESS");
+    // 알림함에 쌓을 때와 같은 판정(일감 #758)
+    NotificationAudience.IssueSight sight = audience.issue(ws, row.projectId(), row.deleted(), kind);
+    if (sight.denied() != null) {
+      return Target.skip(sight.denied());
     }
-    if (row.deleted() && kind != NotificationKind.ISSUE_DELETED) {
-      return Target.skip("GONE");
-    }
-    return input(r, kind, wsName, slug, project.get().getKey(), project.get().getName(), row.number(), row.title());
+    Project project = sight.project();
+    return input(r, kind, wsName, slug, project.getKey(), project.getName(), row.number(), row.title());
   }
 
   /** MCP 키 알림 — 지금도 그 사람의 키여야 하고, 만료 예정 알림은 아직 쓰는 키일 때만 */

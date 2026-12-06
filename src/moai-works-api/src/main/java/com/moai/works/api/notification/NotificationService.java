@@ -29,6 +29,9 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li><b>자기가 한 일은 자기에게 알리지 않는다</b></li>
  *   <li>글에는 제목 · 이름 · 주소 같은 값만 넣는다. 본문은 넣지 않는다 — 눌러서 들어간 화면이 지금 권한으로 다시 판정한다</li>
  *   <li>같은 사람 · 같은 종류 · 같은 대상의 읽지 않은 알림이 있으면 그 알림에 묶는다(여러 번 고쳐도 알림은 한 줄)</li>
+ *   <li><b>일감 알림은 지금 그 일감을 볼 수 있는 사람에게만 쌓는다</b> — 활성 멤버 ∧ 그 일감의 지금 프로젝트의 독자 ∧ {@code issue.read}
+ *       (메일을 보낼 때와 같은 {@link NotificationAudience}, 일감 #758). 떠난 관리자 · 담당자, 권한을 잃은 댓글 단 사람에게 그 뒤의 제목이
+ *       새지 않게 한다</li>
  *   <li>받는 사람이 그 종류를 껐으면 쌓지 않는다. 꼭 받아야 하는 종류({@link NotificationKind#mandatory()})는 끌 수 없다</li>
  *   <li>메일을 켠 종류의 알림이 새로 생기면 보낼 통({@code notification_mail})에 한 줄을 같은 트랜잭션으로 넣는다 —
  *       보내기 · 다시 판정 · 다시 보내기는 {@link NotificationMailSender} 가 한다 (FR-NOTI-006, Flyway V18)</li>
@@ -38,17 +41,21 @@ import tools.jackson.databind.json.JsonMapper;
 public class NotificationService {
 
   static final int PAGE_SIZE = 30;
+  /** 일감에 관한 알림의 대상 종류({@link NotificationKind#subjectType()}) */
+  private static final String ISSUE_SUBJECT = "issue";
   private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {
   };
 
   private final NamedParameterJdbcTemplate jdbc;
   private final JsonMapper json;
   private final Clock clock;
+  private final NotificationAudience audience;
 
-  public NotificationService(NamedParameterJdbcTemplate jdbc, JsonMapper json, Clock clock) {
+  public NotificationService(NamedParameterJdbcTemplate jdbc, JsonMapper json, Clock clock, NotificationAudience audience) {
     this.jdbc = jdbc;
     this.json = json;
     this.clock = clock;
+    this.audience = audience;
   }
 
   // ── 쌓기 ───────────────────────────────────────────────────────────
@@ -77,6 +84,10 @@ public class NotificationService {
     // (2026-11-25 사용자: "Agent 가 사람의 키로 한 일도 알림 가야한다", 일감 #286 · moai-wiki #278 과 같은 규칙). 화면에서 한 일은 그대로 건너뛴다
     boolean byAgent = params != null && "MCP".equals(params.get("via"));
     if (recipientId == null || (!evenToActor && !byAgent && actor != null && recipientId.equals(actor.id()))) {
+      return;
+    }
+    // 일감 알림은 지금 그 일감을 볼 수 있는 사람에게만 — 관리자 · 담당자 값은 떠나도 남는다(일감 #758)
+    if (ISSUE_SUBJECT.equals(kind.subjectType()) && !audience.canSeeIssue(recipientId, workspaceId, subjectId, kind)) {
       return;
     }
     Choice choice = choice(recipientId, kind);

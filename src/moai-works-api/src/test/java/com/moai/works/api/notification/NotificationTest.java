@@ -260,6 +260,49 @@ class NotificationTest {
     assertThat(kinds(s.admin())).contains("issue.manager_assigned");
   }
 
+  /**
+   * 일감을 볼 수 없게 된 사람에게는 새 일감 알림을 쌓지 않는다(일감 #758) — 관리자 · 담당자 값은 떠나도 남고 댓글 단 사람도 권한을 잃을 수
+   * 있다. 알림에는 지금 제목 · 프로젝트 이름이 실리므로, 메일을 보낼 때와 같은 판정(활성 멤버 ∧ 지금 프로젝트의 독자 ∧ issue.read)을 쌓을 때 한다.
+   */
+  @Test
+  void 일감을_볼_수_없게_된_관리자_담당자_댓글_단_사람에게는_새_알림을_쌓지_않는다() throws Exception {
+    Space s = space();
+    LocalDate today = LocalDate.now(SEOUL);
+    int n = issue(s, s.alice(), Map.of("assigneeId", s.bob().id().toString(), "dueDate", today.plusDays(1).toString()));
+    api.post(s.admin(), "/workspaces/{ws}/issues/{n}/comments", Map.of("notes", "확인 부탁"), s.ws(), n)
+        .andExpect(status().is2xxSuccessful());
+    // 담당자 bob · 댓글 단 admin 이 워크스페이스를 떠난다(담당자 값은 남는다)
+    api.delete(s.owner(), "/workspaces/{ws}/members/{user}", s.ws(), s.bob().id()).andExpect(status().is2xxSuccessful());
+    api.delete(s.owner(), "/workspaces/{ws}/members/{user}", s.ws(), s.admin().id()).andExpect(status().is2xxSuccessful());
+    for (TestUser u : List.of(s.alice(), s.bob(), s.admin())) {
+      clear(u);
+    }
+
+    patch(s, s.owner(), n, Map.of("title", "떠난 뒤 바꾼 제목", "status", "IN_PROGRESS"));
+    api.post(s.owner(), "/workspaces/{ws}/issues/{n}/comments", Map.of("notes", "다음 단계"), s.ws(), n)
+        .andExpect(status().is2xxSuccessful());
+    reminders.run();
+    assertThat(kinds(s.bob())).isEmpty();
+    assertThat(kinds(s.admin())).isEmpty();
+    // 남은 관리자는 그대로 받는다
+    assertThat(kinds(s.alice())).contains("issue.status_changed", "issue.updated", "issue.commented", "issue.due_soon");
+
+    // 지정 멤버 프로젝트에서 역할을 잃은 담당자도 같다
+    api.post(s.owner(), "/workspaces/{ws}/projects", Map.of("key", "secret", "name", "지정", "visibility", "RESTRICTED"), s.ws())
+        .andExpect(status().isCreated());
+    api.put(s.owner(), "/workspaces/{ws}/projects/{project}/roles/{user}", Map.of("roles", List.of("project-editor")), s.ws(),
+        "secret", s.alice().id()).andExpect(status().isOk());
+    int k = TestApi.<Integer>read(api.post(s.owner(), "/workspaces/{ws}/projects/{project}/issues",
+        Map.of("type", "feature", "title", "지정 일감", "assigneeId", s.alice().id().toString()), s.ws(), "secret")
+        .andExpect(status().isCreated()), "$.number");
+    assertThat(kinds(s.alice())).contains("issue.assigned");
+    api.put(s.owner(), "/workspaces/{ws}/projects/{project}/roles/{user}", Map.of("roles", List.of()), s.ws(), "secret",
+        s.alice().id()).andExpect(status().isOk());
+    clear(s.alice());
+    patch(s, s.owner(), k, Map.of("title", "역할을 뺀 뒤 바꾼 제목", "status", "IN_PROGRESS"));
+    assertThat(kinds(s.alice())).isEmpty();
+  }
+
   @Test
   void 받기_설정으로_끄고_꼭_받아야_하는_것은_끌_수_없다() throws Exception {
     Space s = space();
