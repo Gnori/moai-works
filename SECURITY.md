@@ -568,7 +568,7 @@ moai-wiki 세션이 알려 온 찾기 도구의 결정(본문을 훑는 질의�
 | `canGrantRole` · `canIncludePermission` · `canEditRole` | `features/workspace/role-rules.ts` | §6.5 와 같은 규칙. 못 하는 항목은 꺼 두고 이유를 보인다 |
 | 프로젝트 · 일감의 `myPermissions` · `myActions` **(계획)** | (프로젝트 · 일감 기능 폴더) | 응답이 준 값으로만 단추(편집 · 상태 바꾸기 · 지우기 …)와 허용 전이를 보인다. 화면이 규칙을 다시 계산하지 않는다 |
 
-- **저장** — 토큰은 없다. 내 정보(`Me`)는 메모리(쿼리 캐시)에만. localStorage 에는 언어 · 스킨 · 탭 간 신호(`shared/lib/storage.ts` 의 `moai-works.*` 키)와 밝기(MUI 가 저장)만 둔다 — 개인 정보 · 토큰 없음. 저장소가 막혀 있어도 기본값으로 돈다(`storage.ts` 가 try/catch).
+- **저장** — 토큰은 없다. 내 정보(`Me`)는 메모리(쿼리 캐시)에만. localStorage 에는 언어 · 스킨 · 탭 간 신호 · 일감 목록 표에 보일 칸(칸 key 목록, 일감 #779)(`shared/lib/storage.ts` 의 `moai-works.*` 키)과 밝기(MUI 가 저장)만 둔다 — 개인 정보 · 토큰 없음. 저장소가 막혀 있어도 기본값으로 돈다(`storage.ts` 가 try/catch).
 - **CSRF** — 상태를 바꾸는 요청에 `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더로(`shared/api/http.ts`). 같은 출처의 `/api` 만 부른다.
 - **401** — 어느 요청이든 401 이면(로그인 실패 `INVALID_CREDENTIALS` 제외) 이 사람의 캐시를 모두 지우고(`App.tsx` → `resetUserData`) 로그인으로 보낸다. 세션이 만료됐으면 `returnTo` 를 달고, **사람이 직접 로그아웃했으면(다른 탭 포함) 달지 않는다**(`signedOutByUser`) — 같은 컴퓨터의 다음 사람이 앞 사람의 화면으로 가지 않게.
 - **열린 리디렉트 금지** — `returnTo` 는 `safeReturnPath` 를 통과한 같은 사이트 화면 경로만(`//` · `\` · 제어 문자 · 인증 화면(로그인 · 가입 · 비밀번호 찾기 `/password-reset` — 2026-11-24) · `/api` 거부, 테스트 있음).

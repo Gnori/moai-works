@@ -27,10 +27,20 @@ vi.mock('@/shared/api/endpoints', async (importOriginal) => {
   const actual = await importOriginal<typeof Endpoints>();
   return {
     ...actual,
-    issueApi: { ...actual.issueApi, list: vi.fn(), types: vi.fn(), agentSessions: vi.fn(), detail: vi.fn() },
+    issueApi: {
+      ...actual.issueApi,
+      list: vi.fn(),
+      types: vi.fn(),
+      agentSessions: vi.fn(),
+      detail: vi.fn(),
+      workspaceList: vi.fn(),
+      workspaceTypes: vi.fn(),
+      workspaceAgentSessions: vi.fn(),
+      workspaceModules: vi.fn(),
+    },
     issueTemplateApi: { ...actual.issueTemplateApi, project: vi.fn() },
     attachmentApi: { ...actual.attachmentApi, list: vi.fn() },
-    projectApi: { ...actual.projectApi, modules: vi.fn(), createModule: vi.fn(), updateModule: vi.fn(), reorderModules: vi.fn() },
+    projectApi: { ...actual.projectApi, list: vi.fn(), modules: vi.fn(), createModule: vi.fn(), updateModule: vi.fn(), reorderModules: vi.fn() },
   };
 });
 
@@ -622,5 +632,121 @@ describe('프로젝트 모듈 화면', () => {
     await waitFor(() =>
       expect(projectApi.updateModule).toHaveBeenCalledWith('a', 'web', 'api', { name: 'API 서버', description: 'REST · MCP', rowVersion: 0 }),
     );
+  });
+});
+
+describe('일감 목록 표의 칸 고르기 (일감 #779)', () => {
+  const rows = {
+    items: [
+      summary(3, {
+        assignee: { id: ME, username: 'kim', displayName: '김철수' },
+        manager: { id: 'bbbbbbbb-0000-0000-0000-000000000002', username: 'lee', displayName: '이영희' },
+        estimatedHours: 1.5,
+        spentHours: 0.75,
+      }),
+    ],
+    total: 1,
+    page: 0,
+    size: 50,
+    totalPages: 1,
+    hasNext: false,
+  };
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    desktopScreen();
+    vi.mocked(issueApi.list).mockResolvedValue(rows);
+  });
+
+  afterEach(() => {
+    window.localStorage.clear();
+    vi.unstubAllGlobals();
+  });
+
+  function renderList() {
+    return render(
+      <Providers path="/w/a/projects/web">
+        <IssueList slug="a" project={project(['issue.read'])} />
+      </Providers>,
+    );
+  }
+
+  // 메뉴가 열려 있으면 뒤의 표는 보조 기술에서 가려진다(aria-hidden) — 가려진 것도 센다
+  const headers = (table: HTMLElement) => within(table).getAllByRole('columnheader', { hidden: true }).map((th) => th.textContent?.trim() ?? '');
+
+  it('처음에는 기본 칸 — 담당자 · 관리자는 없고, 프로젝트 목록이라 프로젝트 칸도 없다', async () => {
+    renderList();
+    const table = await screen.findByRole('table');
+    expect(headers(table)).toEqual(['', '번호', '제목', '유형', '상태', '우선순위', '완료 기한', '완료 예정일', '수정일', '']);
+    expect(within(table).queryByText('김철수')).not.toBeInTheDocument();
+  });
+
+  it('담당자 · 관리자 · 예상 공수를 켜고 유형을 끄면 표에 보이고, 브라우저에 남아 다시 열어도 그대로다', async () => {
+    const first = renderList();
+    const table = await screen.findByRole('table');
+    fireEvent.click(within(table).getByRole('button', { name: '보일 칸 고르기' }));
+    const menu = await screen.findByRole('menu', { name: '보일 칸' });
+    // 프로젝트 목록에는 프로젝트 칸을 고를 수 없다
+    expect(within(menu).queryByRole('menuitemcheckbox', { name: '프로젝트' })).not.toBeInTheDocument();
+    expect(within(menu).getByRole('menuitemcheckbox', { name: '담당자' })).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(within(menu).getByRole('menuitemcheckbox', { name: '담당자' }));
+    fireEvent.click(within(menu).getByRole('menuitemcheckbox', { name: '관리자' }));
+    fireEvent.click(within(menu).getByRole('menuitemcheckbox', { name: '예상 공수' }));
+    fireEvent.click(within(menu).getByRole('menuitemcheckbox', { name: '유형' }));
+    // 메뉴는 열린 채로 바뀐 것을 보인다
+    expect(within(menu).getByRole('menuitemcheckbox', { name: '담당자' })).toHaveAttribute('aria-checked', 'true');
+    expect(headers(table)).toEqual(['', '번호', '제목', '상태', '우선순위', '담당자', '관리자', '완료 기한', '완료 예정일', '예상 공수', '수정일', '']);
+    expect(within(table).getAllByText('김철수').length).toBeGreaterThan(0);
+    expect(within(table).getByText('이영희')).toBeInTheDocument();
+    expect(within(table).getByText('1.5시간')).toBeInTheDocument();
+    // 프로젝트 칸은 이 목록에 없지만 같은 설정을 쓰는 워크스페이스 목록을 위해 그대로 남는다
+    expect(JSON.parse(window.localStorage.getItem('moai-works.issue-columns') ?? 'null')).toEqual([
+      'project',
+      'status',
+      'priority',
+      'assignee',
+      'manager',
+      'dueDate',
+      'plannedEndDate',
+      'estimatedHours',
+      'updatedAt',
+    ]);
+
+    first.unmount();
+    renderList();
+    const again = await screen.findByRole('table');
+    expect(headers(again)).toEqual(['', '번호', '제목', '상태', '우선순위', '담당자', '관리자', '완료 기한', '완료 예정일', '예상 공수', '수정일', '']);
+  });
+
+  it('기본 칸으로 되돌리면 저장한 값을 지우고, 기본 칸일 때는 되돌리기를 끈다', async () => {
+    window.localStorage.setItem('moai-works.issue-columns', JSON.stringify(['assignee']));
+    renderList();
+    const table = await screen.findByRole('table');
+    expect(headers(table)).toEqual(['', '번호', '제목', '담당자', '']);
+    fireEvent.click(within(table).getByRole('button', { name: '보일 칸 고르기' }));
+    const menu = await screen.findByRole('menu', { name: '보일 칸' });
+    fireEvent.click(within(menu).getByRole('menuitem', { name: '기본 칸으로 되돌리기' }));
+    expect(headers(table)).toEqual(['', '번호', '제목', '유형', '상태', '우선순위', '완료 기한', '완료 예정일', '수정일', '']);
+    expect(window.localStorage.getItem('moai-works.issue-columns')).toBeNull();
+    expect(within(menu).getByRole('menuitem', { name: '기본 칸으로 되돌리기' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('워크스페이스 목록에서는 프로젝트 칸이 기본으로 보이고 고를 수 있다', async () => {
+    vi.mocked(issueApi.workspaceList).mockResolvedValue(rows);
+    vi.mocked(issueApi.workspaceTypes).mockResolvedValue([]);
+    vi.mocked(issueApi.workspaceAgentSessions).mockResolvedValue([]);
+    vi.mocked(issueApi.workspaceModules).mockResolvedValue([]);
+    vi.mocked(projectApi.list).mockResolvedValue([]);
+    render(
+      <Providers path="/w/a/issues" route="/w/:slug/issues">
+        <IssueList slug="a" />
+      </Providers>,
+    );
+    const table = await screen.findByRole('table');
+    expect(headers(table)).toEqual(['', '번호', '제목', '프로젝트', '유형', '상태', '우선순위', '완료 기한', '완료 예정일', '수정일', '']);
+    fireEvent.click(within(table).getByRole('button', { name: '보일 칸 고르기' }));
+    const menu = await screen.findByRole('menu', { name: '보일 칸' });
+    fireEvent.click(within(menu).getByRole('menuitemcheckbox', { name: '프로젝트' }));
+    expect(headers(table)).not.toContain('프로젝트');
   });
 });

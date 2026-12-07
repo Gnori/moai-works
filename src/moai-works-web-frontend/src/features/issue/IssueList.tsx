@@ -3,18 +3,23 @@ import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded';
 import FilterAltOffRounded from '@mui/icons-material/FilterAltOffRounded';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 import TaskAltRounded from '@mui/icons-material/TaskAltRounded';
+import ViewColumnRounded from '@mui/icons-material/ViewColumnRounded';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Checkbox from '@mui/material/Checkbox';
+import Divider from '@mui/material/Divider';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import LinearProgress from '@mui/material/LinearProgress';
 import Link from '@mui/material/Link';
 import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
+import ListSubheader from '@mui/material/ListSubheader';
+import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Pagination from '@mui/material/Pagination';
 import Stack from '@mui/material/Stack';
@@ -26,9 +31,10 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TableSortLabel from '@mui/material/TableSortLabel';
 import TextField from '@mui/material/TextField';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useSearchParams } from 'react-router';
 
@@ -41,6 +47,7 @@ import { useLabels } from '@/shared/lib/labels';
 import { useDebounced } from '@/shared/lib/use-debounced';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
 
+import { isDefaultIssueColumns, issueColumnKeys, useIssueColumns, type IssueColumnKey } from './issue-columns';
 import { personName, useIssueTypeName } from './issue-labels';
 import {
   hasIssueFilters,
@@ -58,12 +65,14 @@ import { IssuePriorityChip } from './IssuePriorityChip';
 import { IssueStatusChip } from './IssueStatusChip';
 import { IssueTags } from './IssueTags';
 import { useAgentSessionsQuery, useIssueListQuery, useIssueTypesQuery, useWorkspaceModulesQuery } from './queries';
+import { formatHours } from './work-hours';
 
 /**
  * 일감 목록 — 찾기 · 상태 · 우선순위 · 유형 · 담당자 · 관리자 · 모듈 · 에이전트 세션 · 맨 위만 · 정렬 · 쪽. 조건은 모두 주소에 남는다(링크로 같은 목록을 나눈다).
  * project 를 주면 그 프로젝트의 목록, 주지 않으면 워크스페이스의 목록(내가 읽을 수 있는 프로젝트 모두 — Redmine 의 /issues, 2026-11-24)이다.
  * 워크스페이스 목록에는 프로젝트 칸과 프로젝트 거르기(여럿)가 더 있다. 찾는 글이 번호 하나(#123)면 그 일감으로 바로 가는 링크를 보인다.
  * 넓은 화면은 표(머리를 눌러 정렬), 좁은 화면(390px)은 카드 목록으로 그린다. 페이지 전체가 가로로 밀리지 않는다.
+ * 표의 칸은 고른다 — 번호 · 제목은 늘, 나머지는 기본 칸에 더하고 뺀다(담당자 · 관리자는 골라서 더하는 칸). 고른 칸은 브라우저에 남는다(일감 #779).
  * 줄마다 체크 칸으로 골라 상태 · 유형을 한 번에 바꾼다(2026-11-29, 일감 #420 — 고르기는 이 쪽 안에서만, 조건 · 쪽을 바꾸면 풀린다).
  */
 /** 고른 것 없음 */
@@ -79,6 +88,7 @@ export function IssueList({ slug, project }: { slug: string; project?: ProjectDe
   const request = useMemo(() => toIssueListParams(filters, me.id, workspaceScope), [filters, me.id, workspaceScope]);
   const query = useIssueListQuery(slug, project?.key ?? null, request);
   const canCreate = project?.myActions.includes('createIssue') ?? false;
+  const columns = useIssueColumns();
   const jumpNumber = issueNumberQuery(filters.q);
   // 고른 일감 번호 — 이 쪽의 줄에서만. 조건 · 쪽이 바뀌면 풀린다(고를 때의 목록 열쇠가 다르면 없는 것으로 본다).
   // 보낼 판(rowVersion)은 늘 지금 목록의 줄에서 읽는다(다시 읽으면 새 판)
@@ -147,6 +157,9 @@ export function IssueList({ slug, project }: { slug: string; project?: ProjectDe
       <IssueTable
         slug={slug}
         showProject={workspaceScope}
+        columns={columns.columns}
+        onToggleColumn={columns.toggle}
+        onResetColumns={columns.reset}
         items={data.items}
         picked={picked}
         onToggle={toggle}
@@ -525,10 +538,16 @@ function FilterBar({ slug, projectKey, filters, onChange, onClear }: {
   );
 }
 
-/** 넓은 화면의 표 — 덜 중요한 열은 좁으면 숨긴다. 첫 열(번호 · 제목)이 이름 노릇을 한다. 워크스페이스 목록은 프로젝트 열을 더한다 */
-function IssueTable({ slug, showProject, items, picked, onToggle, onToggleAll, sort, onSort }: {
+/**
+ * 넓은 화면의 표 — 첫 열(번호 · 제목)이 이름 노릇을 하고 늘 보인다. 나머지 칸은 고른 것만(useIssueColumns), 차례는 정해져 있다.
+ * 프로젝트 칸은 워크스페이스 목록에만 있다. 칸이 많아 넘치면 표 상자 안에서만 가로로 밀린다(페이지는 밀리지 않는다).
+ */
+function IssueTable({ slug, showProject, columns, onToggleColumn, onResetColumns, items, picked, onToggle, onToggleAll, sort, onSort }: {
   slug: string;
   showProject: boolean;
+  columns: readonly IssueColumnKey[];
+  onToggleColumn: (key: IssueColumnKey) => void;
+  onResetColumns: () => void;
   items: IssueSummary[];
   picked: ReadonlySet<number>;
   onToggle: (number: number) => void;
@@ -538,17 +557,61 @@ function IssueTable({ slug, showProject, items, picked, onToggle, onToggleAll, s
 }) {
   const { t } = useTranslation('issue');
   const typeName = useIssueTypeName();
-  const wideCol = { display: { xs: 'none', lg: 'table-cell' } } as const;
-  const sortable = (key: IssueSortKey, label: string, sx?: object) => {
-    const direction = sortDirection(sort, key);
-    return (
-      <TableCell sx={{ whiteSpace: 'nowrap', ...sx }} sortDirection={direction}>
-        <TableSortLabel active={direction !== false} direction={direction || 'asc'} onClick={() => onSort(key)}>
-          {label}
-        </TableSortLabel>
-      </TableCell>
-    );
+  /** 칸마다 머리 글 · 정렬 key · 줄의 칸 */
+  const defs: Record<IssueColumnKey, { label: string; sort?: IssueSortKey; cell: (item: IssueSummary) => ReactNode }> = {
+    project: {
+      label: t('fields.project'),
+      cell: (item) => (
+        <TableCell sx={{ maxWidth: 180 }}>
+          <ProjectLink slug={slug} project={item.project} />
+        </TableCell>
+      ),
+    },
+    type: { label: t('fields.type'), cell: (item) => <TableCell sx={{ whiteSpace: 'nowrap', color: 'text.secondary' }}>{typeName(item.type)}</TableCell> },
+    status: {
+      label: t('fields.status'),
+      cell: (item) => (
+        <TableCell>
+          <IssueStatusChip status={item.status} />
+        </TableCell>
+      ),
+    },
+    priority: {
+      label: t('fields.priority'),
+      sort: 'priority',
+      cell: (item) => (
+        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+          <IssuePriorityChip priority={item.priority} normal />
+        </TableCell>
+      ),
+    },
+    assignee: { label: t('fields.assignee'), cell: (item) => <PersonCell name={personName(item.assignee)} /> },
+    manager: { label: t('fields.manager'), cell: (item) => <PersonCell name={personName(item.manager)} /> },
+    dueDate: {
+      label: t('fields.dueDate'),
+      sort: 'due',
+      cell: (item) => <DateCell value={item.dueDate} note={item.overdue ? t('list.overdue') : undefined} />,
+    },
+    startDate: { label: t('fields.startDate'), sort: 'start', cell: (item) => <DateCell value={item.startDate} /> },
+    plannedEndDate: { label: t('fields.plannedEndDate'), sort: 'planned', cell: (item) => <DateCell value={item.plannedEndDate} /> },
+    completedOn: { label: t('fields.completedOn'), cell: (item) => <DateCell value={item.completedOn} /> },
+    estimatedHours: { label: t('fields.estimatedHours'), cell: (item) => <HoursCell hours={item.estimatedHours} /> },
+    spentHours: { label: t('fields.spentHours'), cell: (item) => <HoursCell hours={item.spentHours} /> },
+    updatedAt: {
+      label: t('fields.updatedAt'),
+      sort: 'updated',
+      cell: (item) => (
+        <TableCell sx={{ whiteSpace: 'nowrap', color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+          {fromNow(item.updatedAt)}
+          <Typography component="time" dateTime={item.updatedAt} variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
+            {dateTimeMs(item.updatedAt)}
+          </Typography>
+        </TableCell>
+      ),
+    },
   };
+  const available = issueColumnKeys.filter((key) => key !== 'project' || showProject);
+  const shown = available.filter((key) => columns.includes(key));
   return (
     <TableContainer>
       <Table size="small">
@@ -563,17 +626,28 @@ function IssueTable({ slug, showProject, items, picked, onToggle, onToggleAll, s
                 slotProps={{ input: { 'aria-label': t('bulk.pickAll') } }}
               />
             </TableCell>
-            {sortable('number', t('fields.number'), { width: 72 })}
+            <SortableHead label={t('fields.number')} direction={sortDirection(sort, 'number')} onSort={() => onSort('number')} sx={{ width: 72 }} />
             <TableCell>{t('fields.title')}</TableCell>
-            {showProject && <TableCell sx={{ whiteSpace: 'nowrap' }}>{t('fields.project')}</TableCell>}
-            <TableCell sx={{ whiteSpace: 'nowrap' }}>{t('fields.type')}</TableCell>
-            <TableCell sx={{ whiteSpace: 'nowrap' }}>{t('fields.status')}</TableCell>
-            {sortable('priority', t('fields.priority'))}
-            <TableCell sx={{ whiteSpace: 'nowrap' }}>{t('fields.assignee')}</TableCell>
-            <TableCell sx={{ whiteSpace: 'nowrap', ...wideCol }}>{t('fields.manager')}</TableCell>
-            {sortable('due', t('fields.dueDate'))}
-            {sortable('planned', t('fields.plannedEndDate'), wideCol)}
-            {sortable('updated', t('fields.updatedAt'), wideCol)}
+            {shown.map((key) => {
+              const { label, sort: sortKey } = defs[key];
+              return sortKey ? (
+                <SortableHead key={key} label={label} direction={sortDirection(sort, sortKey)} onSort={() => onSort(sortKey)} />
+              ) : (
+                <TableCell key={key} sx={{ whiteSpace: 'nowrap' }}>
+                  {label}
+                </TableCell>
+              );
+            })}
+            {/* 칸이 많아 표가 가로로 밀려도 칸 고르기 단추는 오른쪽 끝에 붙어 있다(머리 칸 배경은 테마가 채운다) */}
+            <TableCell padding="checkbox" align="right" sx={{ pr: 1, position: 'sticky', right: 0, zIndex: 1 }}>
+              <ColumnPicker
+                available={available.map((key) => ({ key, label: defs[key].label }))}
+                shown={shown}
+                isDefault={isDefaultIssueColumns(columns)}
+                onToggle={onToggleColumn}
+                onReset={onResetColumns}
+              />
+            </TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -605,34 +679,84 @@ function IssueTable({ slug, showProject, items, picked, onToggle, onToggleAll, s
                   )}
                   <IssueTags agentSession={item.agentSession} modules={item.modules} />
                 </TableCell>
-                {showProject && (
-                  <TableCell sx={{ maxWidth: 180 }}>
-                    <ProjectLink slug={slug} project={item.project} />
-                  </TableCell>
-                )}
-                <TableCell sx={{ whiteSpace: 'nowrap', color: 'text.secondary' }}>{typeName(item.type)}</TableCell>
-                <TableCell>
-                  <IssueStatusChip status={item.status} />
-                </TableCell>
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                  <IssuePriorityChip priority={item.priority} normal />
-                </TableCell>
-                <PersonCell name={personName(item.assignee)} />
-                <PersonCell name={personName(item.manager)} sx={wideCol} />
-                <DateCell value={item.dueDate} note={item.overdue ? t('list.overdue') : undefined} />
-                <DateCell value={item.plannedEndDate} sx={wideCol} />
-                <TableCell sx={{ whiteSpace: 'nowrap', color: 'text.secondary', fontVariantNumeric: 'tabular-nums', ...wideCol }}>
-                  {fromNow(item.updatedAt)}
-                  <Typography component="time" dateTime={item.updatedAt} variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
-                    {dateTimeMs(item.updatedAt)}
-                  </Typography>
-                </TableCell>
+                {shown.map((key) => (
+                  <Fragment key={key}>{defs[key].cell(item)}</Fragment>
+                ))}
+                <TableCell padding="checkbox" />
               </TableRow>
             );
           })}
         </TableBody>
       </Table>
     </TableContainer>
+  );
+}
+
+/** 눌러 정렬하는 머리 칸 */
+function SortableHead({ label, direction, onSort, sx }: { label: string; direction: 'asc' | 'desc' | false; onSort: () => void; sx?: object }) {
+  return (
+    <TableCell sx={{ whiteSpace: 'nowrap', ...sx }} sortDirection={direction}>
+      <TableSortLabel active={direction !== false} direction={direction || 'asc'} onClick={onSort}>
+        {label}
+      </TableSortLabel>
+    </TableCell>
+  );
+}
+
+/**
+ * 칸 고르기 — 표 머리 끝의 단추. 메뉴에서 칸마다 켜고 끄며(메뉴는 열린 채), 기본 칸으로 되돌릴 수 있다. 번호 · 제목은 늘 보여 목록에 없다.
+ */
+function ColumnPicker({ available, shown, isDefault, onToggle, onReset }: {
+  available: { key: IssueColumnKey; label: string }[];
+  shown: readonly IssueColumnKey[];
+  isDefault: boolean;
+  onToggle: (key: IssueColumnKey) => void;
+  onReset: () => void;
+}) {
+  const { t } = useTranslation('issue');
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      <Tooltip title={t('list.columns.button')}>
+        <IconButton
+          size="small"
+          aria-label={t('list.columns.button')}
+          aria-haspopup="menu"
+          aria-expanded={anchor !== null ? 'true' : undefined}
+          onClick={(event) => setAnchor(event.currentTarget)}
+        >
+          <ViewColumnRounded fontSize="small" />
+        </IconButton>
+      </Tooltip>
+      <Menu
+        anchorEl={anchor}
+        open={anchor !== null}
+        onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{ list: { dense: true, 'aria-label': t('list.columns.title') } }}
+      >
+        <ListSubheader sx={{ lineHeight: 1.4, py: 1 }}>
+          {t('list.columns.title')}
+          <Typography variant="caption" component="div" sx={{ color: 'text.secondary' }}>
+            {t('list.columns.help')}
+          </Typography>
+        </ListSubheader>
+        {available.map((column) => {
+          const on = shown.includes(column.key);
+          return (
+            <MenuItem key={column.key} role="menuitemcheckbox" aria-checked={on} onClick={() => onToggle(column.key)}>
+              <Checkbox size="small" checked={on} tabIndex={-1} disableRipple sx={{ p: 0.5, mr: 1 }} slotProps={{ input: { 'aria-hidden': true } }} />
+              <ListItemText primary={column.label} />
+            </MenuItem>
+          );
+        })}
+        <Divider />
+        <MenuItem disabled={isDefault} onClick={onReset}>
+          {t('list.columns.reset')}
+        </MenuItem>
+      </Menu>
+    </>
   );
 }
 
@@ -655,6 +779,16 @@ function DateCell({ value, sx, note }: { value: string | null; sx?: object; note
           {note}
         </Typography>
       )}
+    </TableCell>
+  );
+}
+
+/** 시간 칸(예상 공수 · 소요 시간) — 없으면 줄표 */
+function HoursCell({ hours }: { hours: number | null }) {
+  const { t } = useTranslation('issue');
+  return (
+    <TableCell sx={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: hours !== null ? 'text.primary' : 'text.secondary' }}>
+      {hours !== null ? t('hours.value', { hours: formatHours(hours) }) : '—'}
     </TableCell>
   );
 }

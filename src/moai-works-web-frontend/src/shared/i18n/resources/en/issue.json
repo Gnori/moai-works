@@ -189,7 +189,13 @@
     "projectAll": "All projects",
     "jumpTo": "Go to #{{number}}",
     "jumpToHelp": "Numbers are unique in the workspace — opens that issue directly.",
-    "emptyBodyWorkspace": "Issues of the projects you can read gather here. Create issues from a project page."
+    "emptyBodyWorkspace": "Issues of the projects you can read gather here. Create issues from a project page.",
+    "columns": {
+      "button": "Choose columns",
+      "title": "Columns",
+      "help": "Number and title are always shown. Your choice is kept in this browser.",
+      "reset": "Reset to default columns"
+    }
   },
   "bulk": {
     "region": "Change selected issues",
