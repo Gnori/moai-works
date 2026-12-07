@@ -2079,7 +2079,7 @@ MCP 키는 사람의 것이라 이력에는 키 주인 이름과 `MCP` 만 남�
 **`get_effort`** — 서버가 Agent 에게 보내는 설명(원문):
 
 ```text
-공수 집계 — 예상 공수 대비 실제 투입 공수(작업 시간 기록), 화면의 공수와 같다. 키 주인이 읽을 수 있는 프로젝트의 기록만 든다(읽을 수 없는 프로젝트를 주면 PROJECT_NOT_FOUND). 결과: from · to · groupBy · rows(key · label · project · issue · person · type · period · estimatedHours · actualHours · diffHours · ratio(실제÷예상 %) · issueCount · logCount) · total · removedLogs(지운 기록 수) · projects · types · people(고를 수 있는 값). 틀린 조건은 INVALID_FILTER. 권한 workspace.read.
+공수 집계 — 예상 공수 대비 실제 투입 공수(작업 시간 기록), 화면의 공수와 같다. 키 주인이 읽을 수 있는 프로젝트의 기록만 든다(읽을 수 없는 프로젝트를 주면 PROJECT_NOT_FOUND). 결과: from · to · groupBy · rows(key · label · project · issue · person · type · period · estimatedHours · actualHours · diffHours · ratio(실제÷예상 %) · issueCount(시간 기록이 있는 일감 수) · logCount · registeredCount(같은 조건으로 그 기간에 등록된 일감 수 — 상태 상관없이, 사람은 등록한 사람, 일감으로 모으면 null) · statusCounts(등록 일감의 지금 상태별 수)) · total(같은 칸 + personCount) · removedLogs(지운 기록 수) · projects · types · people · agentSessions(고를 수 있는 값). 틀린 조건은 INVALID_FILTER. 권한 workspace.read.
 ```
 
 | 입력 | 필수 | 설명 |
@@ -2088,6 +2088,7 @@ MCP 키는 사람의 것이라 이력에는 키 주인 이름과 `MCP` 만 남�
 | `project` · `type` |  | 프로젝트 key · 일감 유형 key — 여럿이면 하나라도 |
 | `person` |  | 아이디 또는 `me` — 여럿이면 하나라도. 없는 아이디는 아무 기록도 맞지 않는다 |
 | `groupBy` |  | `person` · `project`(기본) · `issue` · `type` · `day` · `week` · `month` |
+| `agentSession` |  | 일감의 에이전트 세션 이름(대소문자 무시) — 여럿이면 하나라도, `none` 은 세션이 빈 일감(2026-12-07, 일감 #784) |
 | `workspace` |  | 워크스페이스 주소 — 키로 일할 수 있는 곳이 하나면 비워도 된다(여럿이면 `WORKSPACE_REQUIRED`) |
 
 - REST `GET /workspaces/{ws}/effort` 와 같은 `EffortService.report` — 결과는 그 `Report` 에 `workspace` 를 더한 것(사람은 아이디, 빈 값은 빠진다 — `rows` 는 비어도 있다).

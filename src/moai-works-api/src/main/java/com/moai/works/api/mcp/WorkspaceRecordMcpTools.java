@@ -262,9 +262,10 @@ public class WorkspaceRecordMcpTools {
 
   @Tool(name = "get_effort", description = "공수 집계 — 예상 공수 대비 실제 투입 공수(작업 시간 기록), 화면의 공수와 같다. 키 주인이 읽을 수 "
       + "있는 프로젝트의 기록만 든다(읽을 수 없는 프로젝트를 주면 PROJECT_NOT_FOUND). 결과: from · to · groupBy · rows(key · label · "
-      + "project · issue · person · type · period · estimatedHours · actualHours · diffHours · ratio(실제÷예상 %) · issueCount · "
-      + "logCount) · total · removedLogs(지운 기록 수) · projects · types · people(고를 수 있는 값). 틀린 조건은 INVALID_FILTER. 권한 "
-      + "workspace.read.")
+      + "project · issue · person · type · period · estimatedHours · actualHours · diffHours · ratio(실제÷예상 %) · issueCount(시간 "
+      + "기록이 있는 일감 수) · logCount · registeredCount(같은 조건으로 그 기간에 등록된 일감 수 — 상태 상관없이, 사람은 등록한 사람, "
+      + "일감으로 모으면 null) · statusCounts(등록 일감의 지금 상태별 수)) · total(같은 칸 + personCount) · removedLogs(지운 기록 수) · "
+      + "projects · types · people · agentSessions(고를 수 있는 값). 틀린 조건은 INVALID_FILTER. 권한 workspace.read.")
   public Map<String, Object> getEffort(
       @ToolParam(required = false, description = "이날부터(yyyy-MM-dd, 포함)") String from,
       @ToolParam(required = false, description = "이날까지(yyyy-MM-dd, 포함)") String to,
@@ -272,6 +273,8 @@ public class WorkspaceRecordMcpTools {
       @ToolParam(required = false, description = "일한 사람의 아이디(username) 또는 me — 여럿이면 하나라도") List<String> person,
       @ToolParam(required = false, description = "일감 유형 key — 여럿이면 하나라도") List<String> type,
       @ToolParam(required = false, description = "모으는 기준 person · project(기본) · issue · type · day · week · month") String groupBy,
+      @ToolParam(required = false, description = "일감의 에이전트 세션 이름(대소문자 무시) — 여럿이면 하나라도, none 은 세션이 빈 일감")
+      List<String> agentSession,
       @ToolParam(required = false, description = WorkspaceAdminMcpTools.WORKSPACE_PARAM) String workspace,
       ToolContext toolContext) {
     return WorkspaceAdminMcpTools.run(() -> {
@@ -287,7 +290,8 @@ public class WorkspaceRecordMcpTools {
         }
       }
       EffortService.Report report = effort.report(ws,
-          EffortService.parse(ws.userId(), from, to, project, people, type, groupBy == null ? null : groupBy.trim()));
+          EffortService.parse(ws.userId(), from, to, project, people, type, groupBy == null ? null : groupBy.trim(),
+              agentSession));
       Map<String, Object> out = new LinkedHashMap<>();
       out.put("workspace", ws.workspace().getSlug());
       out.putAll(json.convertValue(report, MAP));

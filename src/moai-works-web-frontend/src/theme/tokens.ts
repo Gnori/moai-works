@@ -90,3 +90,14 @@ export const layout = {
   sidebarCompactWidth: 68,
   topbarHeight: 56,
 } as const;
+
+/**
+ * 일감 상태 묶음 차트 색(공수 집계, 2026-12-07 일감 #784) — 등록 · 확인 · 진행 · 보류 · 완료 · 취소 차례로 쌓는다.
+ * SVG 의 fill 에는 CSS 변수를 쓸 수 없어 차트가 밝기별 값을 직접 읽는다(ChartCanvas 와 같은 까닭).
+ * dataviz 검사 도구(validate_palette.js)로 쌓는 이웃끼리 검사했다 — 라이트(바탕 #FFFFFF) 색각 이상 ΔE 11.8 · 보통 시각 23.8,
+ * 다크(바탕 neutral 900) 10.1 · 21.1. 라이트의 노랑 · 청록 · 분홍은 바탕 대비 3:1 아래라 범례 · 표에 수를 글로 함께 적는다.
+ */
+export const statusGroupChart = {
+  light: { registered: '#257de0', review: '#f2a600', progress: '#00b894', hold: '#6a4ce2', done: '#008a17', cancelled: '#ee7fac' },
+  dark: { registered: '#338ced', review: '#d28e05', progress: '#00a888', hold: '#9887ef', done: '#0aac23', cancelled: '#e24d8b' },
+} as const;

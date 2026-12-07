@@ -30,6 +30,9 @@
   "personAll": "Everyone",
   "type": "Issue type",
   "typeAll": "All types",
+  "agentSession": "Agent session",
+  "agentSessionAll": "Any session",
+  "agentSessionNone": "No session",
   "clear": "Clear filters",
   "download": "Download CSV",
   "downloaded": "CSV downloaded.",
@@ -41,13 +44,15 @@
     "ratio": "Of estimate",
     "hours": "{{hours}} h",
     "none": "—",
-    "counts": "Issues: {{issues}} · Entries: {{logs}} · People: {{people}}",
+    "counts": "Registered issues: {{registered}} · Issues with time: {{issues}} · Entries: {{logs}} · People: {{people}}",
     "estimateRule": "Estimated hours add the current estimate of each issue in this result (issues with matching entries) once.",
     "removed": "Removed work time entries not counted: {{count}}.",
     "period": "{{from}} – {{to}}",
     "periodAll": "All time",
     "periodFrom": "From {{from}}",
-    "periodTo": "Until {{to}}"
+    "periodTo": "Until {{to}}",
+    "registered": "Issues",
+    "registeredRule": "The issue count is every issue registered in the period under these conditions (period · project · type · person · agent session), whatever its status. Grouping or filtering by person uses who registered it."
   },
   "table": {
     "label": "Effort report table",
@@ -64,5 +69,23 @@
     "share": "{{percent}}% of the largest row"
   },
   "empty": "No work time entries match these filters.",
-  "emptyBody": "Try a wider period or other filters. Work time is logged on the issue page."
+  "emptyBody": "Try a wider period or other filters. Work time is logged on the issue page.",
+  "charts": {
+    "label": "Issues by status charts",
+    "overall": "All — issues by status",
+    "overallTotal": "{{count}} issues registered under these conditions",
+    "count": "{{count}}",
+    "share": "{{count}} · {{share}}%",
+    "byGroup": "{{group}} by status",
+    "groups": {
+      "registered": "New",
+      "review": "Review",
+      "progress": "In progress",
+      "hold": "On hold",
+      "done": "Done",
+      "cancelled": "Cancelled"
+    },
+    "groupsHelp": "Review = requirement review · requirement confirmed · review · confirmed, In progress = in progress · testing, Done = done · closed.",
+    "omitted": "Only the {{limit}} rows with the most issues are drawn — the other {{count}} are in the table below."
+  }
 }

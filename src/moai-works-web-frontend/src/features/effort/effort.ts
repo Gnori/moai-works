@@ -27,6 +27,8 @@ export interface EffortFilters {
   person: string | null;
   /** 일감 유형 key */
   type: string | null;
+  /** 일감의 에이전트 세션 이름 또는 none(세션 없음) — 2026-12-07 사용자: "AI Agent 별 필터가 없네" (일감 #784) */
+  agentSession: string | null;
 }
 
 const DEFAULT_RANGE: EffortRange = 'thisMonth';
@@ -102,6 +104,7 @@ export function readEffortFilters(params: URLSearchParams, scope: EffortScope): 
   const project = params.get('project');
   const person = params.get('person');
   const type = params.get('type');
+  const session = params.get('agentSession')?.trim() ?? '';
   return {
     range,
     from: range === 'custom' ? from : null,
@@ -110,6 +113,9 @@ export function readEffortFilters(params: URLSearchParams, scope: EffortScope): 
     project: scope === 'workspace' && project && KEY.test(project) ? project : null,
     person: person && UUID.test(person) ? person : null,
     type: type && KEY.test(type) ? type : null,
+    // 서버와 같은 모양 — 1~100자, 제어 문자 없음
+    // eslint-disable-next-line no-control-regex
+    agentSession: session && session.length <= 100 && !/[\u0000-\u001f\u007f]/.test(session) ? session : null,
   };
 }
 
@@ -142,6 +148,9 @@ export function writeEffortFilters(filters: EffortFilters, scope: EffortScope): 
   if (filters.type) {
     params.set('type', filters.type);
   }
+  if (filters.agentSession) {
+    params.set('agentSession', filters.agentSession);
+  }
   return params;
 }
 
@@ -172,6 +181,9 @@ export function toEffortQuery(filters: EffortFilters, today: string, fixedProjec
   }
   if (filters.type) {
     query.type = [filters.type];
+  }
+  if (filters.agentSession) {
+    query.agentSession = [filters.agentSession];
   }
   return query;
 }

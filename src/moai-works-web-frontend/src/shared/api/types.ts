@@ -1075,6 +1075,8 @@ export interface EffortQuery {
   person?: string[];
   type?: string[];
   groupBy: EffortGroupBy;
+  /** 일감의 에이전트 세션 이름(대소문자 무시) 또는 none(세션이 빈 일감) — 2026-12-07 일감 #784 */
+  agentSession?: string[];
 }
 
 /**
@@ -1095,8 +1097,13 @@ export interface EffortRow {
   actualHours: number;
   diffHours: number | null;
   ratio: number | null;
+  /** 시간 기록이 있는 일감 수 */
   issueCount: number;
   logCount: number;
+  /** 같은 조건으로 그 기간에 등록된 일감 수(상태 상관없이, 사람은 등록한 사람) — 일감으로 모으면 null (일감 #784) */
+  registeredCount: number | null;
+  /** 등록 일감의 지금 상태별 수(상태 차례, 0 은 없다) — 일감으로 모으면 null */
+  statusCounts: Partial<Record<IssueStatus, number>> | null;
 }
 
 export interface EffortTotals {
@@ -1107,6 +1114,8 @@ export interface EffortTotals {
   issueCount: number;
   logCount: number;
   personCount: number;
+  registeredCount: number;
+  statusCounts: Partial<Record<IssueStatus, number>>;
 }
 
 /**
@@ -1123,6 +1132,8 @@ export interface EffortReport {
   projects: { key: string; name: string }[];
   types: { key: string; name: string }[];
   people: IssuePerson[];
+  /** 고를 수 있는 에이전트 세션 이름 */
+  agentSessions: string[];
 }
 
 // ── 리비전(일감 · 스킬이 함께 쓰는 모양) ───────────────────────────────

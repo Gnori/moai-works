@@ -32,6 +32,8 @@ import type { EffortReport as Report, EffortRow, EffortTotals } from '@/shared/a
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
 import { VisuallyHidden } from '@/shared/ui/VisuallyHidden';
 
+import { EffortCharts } from './EffortCharts';
+
 import {
   barPercent,
   carriesEstimate,
@@ -65,7 +67,8 @@ const stickyCell = {
 const numberCell = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const;
 
 /**
- * 공수 집계 — 조건(기간 · 기준 · 프로젝트 · 사람 · 유형)과 표(줄마다 실제 투입 막대 · 예상 · 차이 · 비율)와 합계, CSV 내려받기.
+ * 공수 집계 — 조건(기간 · 기준 · 프로젝트 · 사람 · 유형 · 에이전트 세션)과 합계, 상태별 일감 차트, 표(줄마다 실제 투입 막대 · 예상 · 차이 ·
+ * 비율 · 등록 일감 수 · 기록 수), CSV 내려받기. 일감 수 · 차트는 같은 조건으로 그 기간에 등록된 일감(상태 상관없이 — 일감 #784).
  * 워크스페이스 화면(projectKey 없음)과 프로젝트 화면(그 프로젝트로 정해짐)이 같이 쓴다. 조건은 주소에 남긴다.
  * 어느 프로젝트의 기록이 들어가는지는 서버가 판정한다 — 화면은 받은 것을 그린다.
  */
@@ -209,6 +212,29 @@ export function EffortReport({ projectKey }: { projectKey?: string }) {
           ))}
           {filters.type && !data?.types.some((ty) => ty.key === filters.type) && <MenuItem value={filters.type}>{filters.type}</MenuItem>}
         </TextField>
+        {/* 에이전트 세션 — 모든 Agent 가 한 계정으로 시간을 적어도 Agent 마다 가른다(일감의 세션, 일감 목록과 같은 뜻) */}
+        <TextField
+          select
+          size="small"
+          label={t('agentSession')}
+          value={filters.agentSession ?? ''}
+          onChange={(e) => change({ agentSession: e.target.value || null })}
+          sx={{ width: { xs: '100%', sm: 180 } }}
+          slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+        >
+          <MenuItem value="">{t('agentSessionAll')}</MenuItem>
+          <MenuItem value="none">{t('agentSessionNone')}</MenuItem>
+          {(data?.agentSessions ?? []).map((name) => (
+            <MenuItem key={name} value={name} sx={{ overflowWrap: 'anywhere' }}>
+              {name}
+            </MenuItem>
+          ))}
+          {filters.agentSession &&
+            filters.agentSession !== 'none' &&
+            !data?.agentSessions.some((name) => name.toLowerCase() === filters.agentSession?.toLowerCase()) && (
+              <MenuItem value={filters.agentSession}>{filters.agentSession}</MenuItem>
+            )}
+        </TextField>
         {hasEffortFilters(filters, scope) && (
           <Button color="inherit" startIcon={<FilterAltOffRounded />} onClick={() => setParams(new URLSearchParams(), { replace: true })} sx={{ minHeight: 40 }}>
             {t('clear')}
@@ -229,6 +255,7 @@ export function EffortReport({ projectKey }: { projectKey?: string }) {
               </Button>
             }
           />
+          <EffortCharts report={data} />
           {data.rows.length === 0 ? (
             <EmptyState title={t('empty')} description={t('emptyBody')} />
           ) : (
@@ -240,7 +267,7 @@ export function EffortReport({ projectKey }: { projectKey?: string }) {
   );
 }
 
-/** 합계 — 실제 · 예상 · 차이 · 비율과 일감 · 기록 · 사람 수, 기간, 지운 기록 표시 */
+/** 합계 — 등록 일감 수 · 실제 · 예상 · 차이 · 비율과 일감 · 기록 · 사람 수, 기간, 지운 기록 표시 */
 function Summary({ report, action }: { report: Report; action: ReactNode }) {
   const { t } = useTranslation('effort');
   const total = report.total;
@@ -255,6 +282,7 @@ function Summary({ report, action }: { report: Report; action: ReactNode }) {
           : t('summary.periodAll');
   const over = total.ratio !== null && total.ratio > 100;
   const stats: { label: string; value: string; tone?: 'over' }[] = [
+    { label: t('summary.registered'), value: t('charts.count', { count: total.registeredCount }) },
     { label: t('summary.actual'), value: hours(total.actualHours) },
     { label: t('summary.estimate'), value: hours(total.estimatedHours) },
     { label: t('summary.diff'), value: total.diffHours === null ? t('summary.none') : t('summary.hours', { hours: signedHours(total.diffHours) }), tone: over ? 'over' : undefined },
@@ -263,7 +291,7 @@ function Summary({ report, action }: { report: Report; action: ReactNode }) {
   return (
     <Box component="section" aria-label={t('summary.label')} sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'flex-start' } }}>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, auto))' }, columnGap: 4, rowGap: 1.5 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(5, minmax(0, auto))' }, columnGap: 4, rowGap: 1.5 }}>
           {stats.map((s) => (
             <Box key={s.label} sx={{ minWidth: 0 }}>
               <Typography variant="caption" component="div" sx={{ color: 'text.secondary' }}>
@@ -279,10 +307,11 @@ function Summary({ report, action }: { report: Report; action: ReactNode }) {
         <Box sx={{ flexShrink: 0 }}>{action}</Box>
       </Stack>
       <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.5 }}>
-        {period} · {t('summary.counts', { issues: total.issueCount, logs: total.logCount, people: total.personCount })}
+        {period} ·{' '}
+        {t('summary.counts', { registered: total.registeredCount, issues: total.issueCount, logs: total.logCount, people: total.personCount })}
       </Typography>
       <Typography variant="caption" component="p" sx={{ color: 'text.secondary', mt: 0.5, maxWidth: 760 }}>
-        {t('summary.estimateRule')}
+        {t('summary.registeredRule')} {t('summary.estimateRule')}
         {report.removedLogs > 0 && ` ${t('summary.removed', { count: report.removedLogs })}`}
       </Typography>
     </Box>
@@ -352,7 +381,7 @@ function EffortTable({ report, scope, filters }: { report: Report; scope: Effort
                 )}
                 {withIssues && (
                   <TableCell align="right" sx={numberCell}>
-                    {row.issueCount}
+                    {row.registeredCount ?? 0}
                   </TableCell>
                 )}
                 <TableCell align="right" sx={numberCell}>
@@ -392,7 +421,7 @@ function TotalRow({ total, withEstimate, withIssues }: { total: EffortTotals; wi
       )}
       {withIssues && (
         <TableCell align="right" sx={cell}>
-          {total.issueCount}
+          {total.registeredCount}
         </TableCell>
       )}
       <TableCell align="right" sx={cell}>

@@ -17,8 +17,9 @@ final class EffortCsv {
   }
 
   private static final Map<String, List<String>> HEADERS = Map.of(
-      "ko", List.of("이름", "예상 공수(시간)", "실제 투입(시간)", "차이(시간)", "비율(%)", "일감 수", "기록 수"),
-      "en", List.of("Name", "Estimated (h)", "Actual (h)", "Difference (h)", "Ratio (%)", "Issues", "Logs"));
+      "ko", List.of("이름", "예상 공수(시간)", "실제 투입(시간)", "차이(시간)", "비율(%)", "등록 일감 수", "시간 기록 일감 수", "기록 수"),
+      "en", List.of("Name", "Estimated (h)", "Actual (h)", "Difference (h)", "Ratio (%)", "Registered issues", "Issues with time",
+          "Logs"));
 
   private static final Map<String, Map<String, String>> GROUP_NAMES = Map.of(
       "ko", Map.of("person", "사람", "project", "프로젝트", "issue", "일감", "type", "유형", "day", "날", "week", "주",
@@ -39,11 +40,13 @@ final class EffortCsv {
     for (EffortService.Row r : report.rows()) {
       line(out, List.of(text(keyOf(report.groupBy(), r)), text(r.label()), num(r.estimatedHours()),
           num(r.actualHours()), num(r.diffHours()), r.ratio() == null ? "" : r.ratio().toString(),
-          Integer.toString(r.issueCount()), Integer.toString(r.logCount())));
+          r.registeredCount() == null ? "" : r.registeredCount().toString(), Integer.toString(r.issueCount()),
+          Integer.toString(r.logCount())));
     }
     EffortService.Totals t = report.total();
     line(out, List.of(TOTAL.get(l), "", num(t.estimatedHours()), num(t.actualHours()), num(t.diffHours()),
-        t.ratio() == null ? "" : t.ratio().toString(), Integer.toString(t.issueCount()), Integer.toString(t.logCount())));
+        t.ratio() == null ? "" : t.ratio().toString(), Integer.toString(t.registeredCount()), Integer.toString(t.issueCount()),
+        Integer.toString(t.logCount())));
     return out.toString();
   }
 

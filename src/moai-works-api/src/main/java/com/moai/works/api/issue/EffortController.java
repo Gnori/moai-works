@@ -46,8 +46,8 @@ public class EffortController {
   public EffortService.Report report(WorkspaceContext ctx, @RequestParam(required = false) String from,
       @RequestParam(required = false) String to, @RequestParam(required = false) List<String> project,
       @RequestParam(required = false) List<String> person, @RequestParam(required = false) List<String> type,
-      @RequestParam(required = false) String groupBy) {
-    return effort.report(ctx, EffortService.parse(ctx.userId(), from, to, project, person, type, groupBy));
+      @RequestParam(required = false) String groupBy, @RequestParam(required = false) List<String> agentSession) {
+    return effort.report(ctx, EffortService.parse(ctx.userId(), from, to, project, person, type, groupBy, agentSession));
   }
 
   /**
@@ -60,9 +60,10 @@ public class EffortController {
   public void csv(WorkspaceContext ctx, CurrentUser user, @RequestParam(required = false) String from,
       @RequestParam(required = false) String to, @RequestParam(required = false) List<String> project,
       @RequestParam(required = false) List<String> person, @RequestParam(required = false) List<String> type,
-      @RequestParam(required = false) String groupBy, @RequestParam(defaultValue = "ko") String lang,
+      @RequestParam(required = false) String groupBy, @RequestParam(required = false) List<String> agentSession,
+      @RequestParam(defaultValue = "ko") String lang,
       HttpServletResponse response) throws IOException {
-    EffortService.Query q = EffortService.parse(ctx.userId(), from, to, project, person, type, groupBy);
+    EffortService.Query q = EffortService.parse(ctx.userId(), from, to, project, person, type, groupBy, agentSession);
     byte[] body = effort.exportCsv(ctx, q, lang, user.actor()).getBytes(StandardCharsets.UTF_8);
     String name = "effort-" + q.groupBy().code() + "-" + (q.from() == null ? "all" : q.from()) + "-"
         + (q.to() == null ? "all" : q.to()) + ".csv";

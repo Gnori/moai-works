@@ -30,6 +30,9 @@
   "personAll": "모든 사람",
   "type": "일감 유형",
   "typeAll": "모든 유형",
+  "agentSession": "에이전트 세션",
+  "agentSessionAll": "모든 세션",
+  "agentSessionNone": "세션 없음",
   "clear": "조건 지우기",
   "download": "CSV 내려받기",
   "downloaded": "CSV 를 내려받았습니다.",
@@ -41,13 +44,15 @@
     "ratio": "예상 대비",
     "hours": "{{hours}}시간",
     "none": "—",
-    "counts": "일감 {{issues}}개 · 기록 {{logs}}건 · 사람 {{people}}명",
+    "counts": "등록 일감 {{registered}}개 · 시간을 적은 일감 {{issues}}개 · 기록 {{logs}}건 · 사람 {{people}}명",
     "estimateRule": "예상 공수는 이 결과에 든 일감(조건에 맞는 기록이 있는 일감)의 지금 예상을 일감마다 한 번씩 더한 값입니다.",
     "removed": "지운 작업 시간 기록 {{count}}건은 빼고 셌습니다.",
     "period": "{{from}} ~ {{to}}",
     "periodAll": "전체 기간",
     "periodFrom": "{{from}} 부터",
-    "periodTo": "{{to}} 까지"
+    "periodTo": "{{to}} 까지",
+    "registered": "일감",
+    "registeredRule": "일감 수는 이 조건(기간 · 프로젝트 · 유형 · 사람 · 에이전트 세션)으로 그 기간에 등록된 일감을 상태와 상관없이 센 것입니다. 사람으로 모으거나 거르면 등록한 사람입니다."
   },
   "table": {
     "label": "공수 집계 표",
@@ -64,5 +69,23 @@
     "share": "가장 많은 줄 대비 {{percent}}%"
   },
   "empty": "이 조건에 맞는 작업 시간 기록이 없습니다.",
-  "emptyBody": "기간을 넓히거나 조건을 바꿔 보세요. 작업 시간은 일감 보기에서 적습니다."
+  "emptyBody": "기간을 넓히거나 조건을 바꿔 보세요. 작업 시간은 일감 보기에서 적습니다.",
+  "charts": {
+    "label": "상태별 일감 차트",
+    "overall": "전체 — 상태별 일감",
+    "overallTotal": "이 조건으로 등록된 일감 {{count}}개",
+    "count": "{{count}}개",
+    "share": "{{count}}개 · {{share}}%",
+    "byGroup": "{{group}} 상태별 집계",
+    "groups": {
+      "registered": "등록",
+      "review": "확인",
+      "progress": "진행",
+      "hold": "보류",
+      "done": "완료",
+      "cancelled": "취소"
+    },
+    "groupsHelp": "확인 = 요구사항 확인요청 · 요구사항 확인완료 · 확인요청 · 확인완료, 진행 = 진행 · 테스트, 완료 = 완료 · 종료.",
+    "omitted": "등록 일감이 많은 {{limit}}줄만 그렸습니다 — 나머지 {{count}}줄은 아래 표에 있습니다."
+  }
 }

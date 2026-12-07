@@ -46,16 +46,21 @@ describe('기간', () => {
 describe('조건 ↔ 주소', () => {
   it('비우면 이번 달 · 워크스페이스는 프로젝트별, 프로젝트 화면은 일감별', () => {
     expect(readEffortFilters(new URLSearchParams(), 'workspace')).toEqual({
-      range: 'thisMonth', from: null, to: null, groupBy: 'project', project: null, person: null, type: null,
+      range: 'thisMonth', from: null, to: null, groupBy: 'project', project: null, person: null, type: null, agentSession: null,
     });
     expect(readEffortFilters(new URLSearchParams(), 'project').groupBy).toBe('issue');
   });
 
   it('날짜가 있으면 직접 고름이고, 모르는 값 · 없는 날은 버린다', () => {
     const f = readEffortFilters(new URLSearchParams(`from=2026-10-01&to=2026-02-31&groupBy=year&person=${PERSON}&type=bug&project=Bad Key`), 'workspace');
-    expect(f).toEqual({ range: 'custom', from: '2026-10-01', to: null, groupBy: 'project', project: null, person: PERSON, type: 'bug' });
+    expect(f).toEqual({ range: 'custom', from: '2026-10-01', to: null, groupBy: 'project', project: null, person: PERSON, type: 'bug', agentSession: null });
     expect(readEffortFilters(new URLSearchParams('range=lastMonth&person=nope'), 'workspace')).toMatchObject({ range: 'lastMonth', person: null });
     expect(readEffortFilters(new URLSearchParams('range=custom'), 'workspace').range).toBe('thisMonth');
+    // 에이전트 세션 — 서버와 같은 모양(1~100자 · 제어 문자 없음)만, 앞뒤 빈칸은 뗀다 (일감 #784)
+    expect(readEffortFilters(new URLSearchParams('agentSession=%20Alpha%20'), 'workspace').agentSession).toBe('Alpha');
+    expect(readEffortFilters(new URLSearchParams('agentSession=none'), 'workspace').agentSession).toBe('none');
+    expect(readEffortFilters(new URLSearchParams(`agentSession=${'a'.repeat(101)}`), 'workspace').agentSession).toBeNull();
+    expect(readEffortFilters(new URLSearchParams('agentSession=a%0Ab'), 'workspace').agentSession).toBeNull();
   });
 
   it('프로젝트 화면은 프로젝트 조건 · 프로젝트별 기준을 받지 않는다', () => {
@@ -70,7 +75,7 @@ describe('조건 ↔ 주소', () => {
     const base = readEffortFilters(new URLSearchParams(), 'workspace');
     expect(writeEffortFilters(base, 'workspace').toString()).toBe('');
     expect(hasEffortFilters(base, 'workspace')).toBe(false);
-    const search = `range=lastMonth&groupBy=person&project=ea&person=${PERSON}&type=bug`;
+    const search = `range=lastMonth&groupBy=person&project=ea&person=${PERSON}&type=bug&agentSession=moai-works`;
     expect(writeEffortFilters(readEffortFilters(new URLSearchParams(search), 'workspace'), 'workspace').toString()).toBe(search);
     expect(writeEffortFilters({ ...base, range: 'custom', from: '2026-10-01', to: '2026-10-31' }, 'workspace').toString()).toBe('from=2026-10-01&to=2026-10-31');
     // 두 끝을 모두 비운 직접 고르기는 전체
@@ -83,6 +88,7 @@ describe('api 요청 값', () => {
     const f = readEffortFilters(new URLSearchParams(`groupBy=week&person=${PERSON}`), 'workspace');
     expect(toEffortQuery(f, '2026-11-26')).toEqual({ groupBy: 'week', from: '2026-11-01', to: '2026-11-26', person: [PERSON] });
     expect(toEffortQuery({ ...f, range: 'all', person: null }, '2026-11-26')).toEqual({ groupBy: 'week' });
+    expect(toEffortQuery({ ...f, range: 'all', person: null, agentSession: 'none' }, '2026-11-26')).toEqual({ groupBy: 'week', agentSession: ['none'] });
   });
 
   it('프로젝트 화면은 그 프로젝트로 묻는다', () => {

@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
@@ -137,9 +139,12 @@ class EffortTest {
         .andExpect(jsonPath("$.removedLogs").value(1));
     assertThat(sum(byProject, "$.rows[*].actualHours")).isEqualByComparingTo("21.5");
 
-    // 사람 — 사람 · 기간으로 모으면 줄에 예상이 없다(예상은 일감에 하나)
+    // 사람 — 사람 · 기간으로 모으면 줄에 예상이 없다(예상은 일감에 하나). 일감을 등록한 owner 는 시간이 없어도 0시간 줄로 나온다(일감 #784)
     ResultActions byPerson = effort(owner, "groupBy=person")
-        .andExpect(jsonPath("$.rows.length()").value(2))
+        .andExpect(jsonPath("$.rows.length()").value(3))
+        .andExpect(jsonPath("$.rows[2].person.id").value(owner.id().toString()))
+        .andExpect(jsonPath("$.rows[2].actualHours").value(0)).andExpect(jsonPath("$.rows[2].registeredCount").value(4))
+        .andExpect(jsonPath("$.rows[0].registeredCount").value(0))
         .andExpect(jsonPath("$.rows[0].person.id").value(bob.id().toString()))
         .andExpect(jsonPath("$.rows[0].actualHours").value(11.5)).andExpect(jsonPath("$.rows[0].issueCount").value(3))
         .andExpect(jsonPath("$.rows[1].person.id").value(alice.id().toString()))
@@ -160,10 +165,13 @@ class EffortTest {
         .andExpect(jsonPath("$.rows[1].actualHours").value(6));
     assertThat(keys(byDay)).containsExactly("2025-09-01", "2025-09-03", "2025-09-04", "2025-09-08");
     assertThat(sum(byDay, "$.rows[*].actualHours")).isEqualByComparingTo("16.5");
+    // 달 — 기간이 없으면 일감을 등록한 달(오늘)도 0시간 줄로 나온다
+    String thisMonth = LocalDate.now(ZoneId.of("Asia/Seoul")).toString().substring(0, 7);
     ResultActions byMonth = effort(owner, "groupBy=month")
         .andExpect(jsonPath("$.rows[0].actualHours").value(16.5)).andExpect(jsonPath("$.rows[1].actualHours").value(5))
-        .andExpect(jsonPath("$.rows[1].periodEnd").value("2025-10-31"));
-    assertThat(keys(byMonth)).containsExactly("2025-09", "2025-10");
+        .andExpect(jsonPath("$.rows[1].periodEnd").value("2025-10-31"))
+        .andExpect(jsonPath("$.rows[2].actualHours").value(0)).andExpect(jsonPath("$.rows[2].registeredCount").value(4));
+    assertThat(keys(byMonth)).containsExactly("2025-09", "2025-10", thisMonth);
     // 하루만
     effort(owner, "groupBy=person&from=2025-09-03&to=2025-09-03").andExpect(jsonPath("$.total.actualHours").value(6));
   }
@@ -208,8 +216,8 @@ class EffortTest {
         .andExpect(jsonPath("$.total.estimatedHours").value(22)).andExpect(jsonPath("$.total.diffHours").value(-0.5))
         .andExpect(jsonPath("$.total.ratio").value(98));
 
-    // 기간을 좁히면 그 기간에 기록이 있는 일감의 예상만 든다
-    effort(owner, "groupBy=project&from=2025-10-01").andExpect(jsonPath("$.rows.length()").value(1))
+    // 기간을 좁히면 그 기간에 기록이 있는 일감의 예상만 든다(끝 날짜도 두어 오늘 등록한 일감의 0시간 줄이 끼지 않게)
+    effort(owner, "groupBy=project&from=2025-10-01&to=2025-10-31").andExpect(jsonPath("$.rows.length()").value(1))
         .andExpect(jsonPath("$.total.estimatedHours").value(4)).andExpect(jsonPath("$.total.actualHours").value(5));
   }
 
@@ -257,9 +265,9 @@ class EffortTest {
     String body = csv.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
     assertThat(body).startsWith("﻿");
     List<String> lines = List.of(body.substring(1).split("\r\n"));
-    assertThat(lines.get(0)).isEqualTo("일감,이름,예상 공수(시간),실제 투입(시간),차이(시간),비율(%),일감 수,기록 수");
+    assertThat(lines.get(0)).isEqualTo("일감,이름,예상 공수(시간),실제 투입(시간),차이(시간),비율(%),등록 일감 수,시간 기록 일감 수,기록 수");
 
-    // 줄마다 화면의 값과 같다 — 기준 · 예상 · 실제 · 차이 · 비율 · 일감 수 · 기록 수
+    // 줄마다 화면의 값과 같다 — 기준 · 예상 · 실제 · 차이 · 비율 · 등록 일감 수(일감으로 모으면 빈칸) · 시간 기록 일감 수 · 기록 수
     List<Map<String, Object>> rows = TestApi.read(json, "$.rows");
     assertThat(lines).hasSize(rows.size() + 2);
     for (int i = 0; i < rows.size(); i++) {
@@ -270,22 +278,24 @@ class EffortTest {
       assertThat(number(cells[3])).isEqualTo(number(row.get("actualHours")));
       assertThat(number(cells[4])).isEqualTo(number(row.get("diffHours")));
       assertThat(cells[5]).isEqualTo(row.get("ratio") == null ? "" : row.get("ratio").toString());
-      assertThat(cells[6]).isEqualTo(row.get("issueCount").toString());
-      assertThat(cells[7]).isEqualTo(row.get("logCount").toString());
+      assertThat(cells[6]).isEqualTo(row.get("registeredCount") == null ? "" : row.get("registeredCount").toString());
+      assertThat(cells[7]).isEqualTo(row.get("issueCount").toString());
+      assertThat(cells[8]).isEqualTo(row.get("logCount").toString());
     }
     // 남이 쓴 제목이 수식으로 실행되지 않게 앞에 ' 를 붙인다
-    assertThat(lines).anySatisfy(l -> assertThat(l).startsWith("eb#3,'=SUM(1+1),4,5,1,125,1,1"));
+    assertThat(lines).anySatisfy(l -> assertThat(l).startsWith("eb#3,'=SUM(1+1),4,5,1,125,,1,1"));
     // 맨 끝은 합계
     Map<String, Object> total = TestApi.read(json, "$.total");
     assertThat(lines.get(lines.size() - 1)).isEqualTo("합계,," + plain(total.get("estimatedHours")) + ","
         + plain(total.get("actualHours")) + "," + plain(total.get("diffHours")) + "," + total.get("ratio") + ","
-        + total.get("issueCount") + "," + total.get("logCount"));
+        + total.get("registeredCount") + "," + total.get("issueCount") + "," + total.get("logCount"));
 
     // 영어 머리 줄
     String en = api.get(owner, EFFORT + ".csv?groupBy=person&lang=en", ws).andExpect(status().isOk()).andReturn()
         .getResponse().getContentAsString(StandardCharsets.UTF_8);
-    assertThat(en.substring(1)).startsWith("Person,Name,Estimated (h),Actual (h),Difference (h),Ratio (%),Issues,Logs\r\n");
-    assertThat(en).contains("\r\nTotal,,22,21.5,-0.5,98,4,6\r\n");
+    assertThat(en.substring(1)).startsWith(
+        "Person,Name,Estimated (h),Actual (h),Difference (h),Ratio (%),Registered issues,Issues with time,Logs\r\n");
+    assertThat(en).contains("\r\nTotal,,22,21.5,-0.5,98,4,4,6\r\n");
 
     // 독자가 아닌 프로젝트는 CSV 에도 없다
     String carolCsv = api.get(carol, EFFORT + ".csv?groupBy=project", ws).andExpect(status().isOk()).andReturn()
@@ -303,6 +313,90 @@ class EffortTest {
           .contains("\"rows\":" + rows.size());
     });
     assertThat(audit).anySatisfy(a -> assertThat(a.get("actorId")).isEqualTo(carol.id().toString()));
+  }
+
+  // ── 등록 일감 · 상태별 수 · 에이전트 세션 (일감 #784) ───────────────────
+
+  @Test
+  void 등록_일감은_시간_기록과_상관없이_같은_조건으로_세고_에이전트_세션으로_거른다() throws Exception {
+    // 다른 시험의 수를 흔들지 않게 따로 만든 워크스페이스
+    TestUser o = api.user("effort-registered-owner");
+    String w = api.teamWorkspace(o, "등록 일감 시험");
+    for (String[] p : List.of(new String[] {"sa", "에스에이"}, new String[] {"sb", "에스비"})) {
+      api.post(o, "/workspaces/{ws}/projects", Map.of("key", p[0], "name", p[1], "visibility", "WORKSPACE"), w)
+          .andExpect(status().isCreated());
+    }
+    java.util.function.BiFunction<String, Map<String, Object>, Integer> make = (project, body) -> {
+      try {
+        return TestApi.<Integer>read(api.post(o, ISSUES, body, w, project).andExpect(status().isCreated()), "$.number");
+      } catch (Exception e) {
+        throw new IllegalStateException(e);
+      }
+    };
+    make.apply("sa", Map.of("type", "feature", "title", "알파 등록", "agentSession", "Alpha"));
+    int done = make.apply("sa", Map.of("type", "bug", "title", "알파 완료", "agentSession", "alpha"));
+    int open = make.apply("sa", Map.of("type", "feature", "title", "세션 없음"));
+    make.apply("sb", Map.of("type", "feature", "title", "다른 프로젝트"));
+    String today = LocalDate.now(ZoneId.of("Asia/Seoul")).toString();
+    api.post(o, "/workspaces/{ws}/issues/{n}/work-logs", Map.of("workDate", today, "hours", 1), w, done)
+        .andExpect(status().isOk());
+    for (Map.Entry<Integer, String> change : Map.of(done, "DONE", open, "IN_PROGRESS").entrySet()) {
+      int rv = TestApi.<Integer>read(api.get(o, "/workspaces/{ws}/issues/{n}", w, change.getKey()), "$.rowVersion");
+      api.patch(o, "/workspaces/{ws}/issues/{n}", Map.of("rowVersion", rv, "status", change.getValue()), w, change.getKey())
+          .andExpect(status().isOk());
+    }
+
+    // 프로젝트 — 시간이 없는 일감 · 프로젝트도 센다(sb 는 0시간 줄). 상태별 수는 상태 차례
+    effort(o, w, "groupBy=project")
+        .andExpect(jsonPath("$.rows.length()").value(2))
+        .andExpect(jsonPath("$.rows[0].key").value("sa")).andExpect(jsonPath("$.rows[0].actualHours").value(1))
+        .andExpect(jsonPath("$.rows[0].issueCount").value(1)).andExpect(jsonPath("$.rows[0].registeredCount").value(3))
+        .andExpect(jsonPath("$.rows[0].statusCounts.NEW").value(1))
+        .andExpect(jsonPath("$.rows[0].statusCounts.IN_PROGRESS").value(1))
+        .andExpect(jsonPath("$.rows[0].statusCounts.DONE").value(1))
+        .andExpect(jsonPath("$.rows[1].key").value("sb")).andExpect(jsonPath("$.rows[1].actualHours").value(0))
+        .andExpect(jsonPath("$.rows[1].registeredCount").value(1)).andExpect(jsonPath("$.rows[1].logCount").value(0))
+        .andExpect(jsonPath("$.total.registeredCount").value(4)).andExpect(jsonPath("$.total.issueCount").value(1))
+        .andExpect(jsonPath("$.total.statusCounts.NEW").value(2))
+        .andExpect(jsonPath("$.total.statusCounts.IN_PROGRESS").value(1))
+        .andExpect(jsonPath("$.total.statusCounts.DONE").value(1))
+        .andExpect(jsonPath("$.total.statusCounts.CANCELLED").doesNotExist())
+        // 고를 세션 — 대소문자만 다른 이름은 하나
+        .andExpect(jsonPath("$.agentSessions.length()").value(1));
+    java.util.Collection<String> order = TestApi.read(effort(o, w, "groupBy=project"), "$.total.statusCounts.keys()");
+    assertThat(order).containsExactly("NEW", "IN_PROGRESS", "DONE");
+
+    // 기간 — 등록한 날(Asia/Seoul)로 센다. 오늘 앞의 기간에는 아무것도 없다
+    effort(o, w, "groupBy=project&from=" + today + "&to=" + today).andExpect(jsonPath("$.total.registeredCount").value(4));
+    effort(o, w, "groupBy=project&from=2020-01-01&to=2020-12-31")
+        .andExpect(jsonPath("$.rows.length()").value(0)).andExpect(jsonPath("$.total.registeredCount").value(0));
+
+    // 에이전트 세션 — 대소문자 무시, 여럿이면 하나라도, none 은 세션이 빈 일감. 시간 · 등록 수 모두
+    effort(o, w, "groupBy=project&agentSession=ALPHA")
+        .andExpect(jsonPath("$.rows.length()").value(1))
+        .andExpect(jsonPath("$.rows[0].registeredCount").value(2)).andExpect(jsonPath("$.total.actualHours").value(1));
+    effort(o, w, "groupBy=project&agentSession=none")
+        .andExpect(jsonPath("$.rows.length()").value(2))
+        .andExpect(jsonPath("$.total.registeredCount").value(2)).andExpect(jsonPath("$.total.actualHours").value(0));
+    effort(o, w, "groupBy=project&agentSession=alpha&agentSession=none").andExpect(jsonPath("$.total.registeredCount").value(4));
+
+    // 사람은 등록한 사람, 날은 등록한 날. 일감으로 모으면 줄은 시간 기록이 있는 일감뿐이고 등록 수는 합계에만
+    effort(o, w, "groupBy=person")
+        .andExpect(jsonPath("$.rows.length()").value(1)).andExpect(jsonPath("$.rows[0].registeredCount").value(4));
+    effort(o, w, "groupBy=day").andExpect(jsonPath("$.rows[0].key").value(today))
+        .andExpect(jsonPath("$.rows[0].registeredCount").value(4));
+    effort(o, w, "groupBy=issue")
+        .andExpect(jsonPath("$.rows.length()").value(1))
+        .andExpect(jsonPath("$.rows[0].registeredCount").doesNotExist())
+        .andExpect(jsonPath("$.total.registeredCount").value(4));
+
+    // 틀린 세션 이름(100자 넘음)은 400
+    api.get(o, EFFORT + "?agentSession=" + "a".repeat(101), w).andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_FILTER"));
+  }
+
+  private ResultActions effort(TestUser as, String workspace, String query) throws Exception {
+    return api.get(as, EFFORT + "?" + query, workspace).andExpect(status().isOk());
   }
 
   private static BigDecimal number(Object value) {

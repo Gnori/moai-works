@@ -9,6 +9,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -50,6 +51,12 @@ import com.moai.works.api.workspace.Permission;
  *       주는 월요일부터 일요일, 달은 1일부터 말일.</li>
  *   <li><b>예상</b> — 결과에 든 일감(조건에 맞는 기록이 하나라도 있는 일감)의 지금 예상 공수를 일감마다 한 번씩 더한다.
  *       예상은 일감에 하나라서 일감 · 프로젝트 · 유형으로 모을 때만 줄마다 보이고, 사람 · 기간으로 모으면 합계에만 있다.</li>
+ *   <li><b>등록 일감</b>(2026-12-07 사용자: "완료든 뭐든 일감은 전체 등록되어 있는 일감수를 보여줘야지" · "기간별로 해" · "지금 필터대로",
+ *       일감 #784) — 같은 조건(기간 · 프로젝트 · 유형 · 사람 · 에이전트 세션)으로 그 기간에 <b>등록된</b> 일감 수, 상태 상관없이.
+ *       날은 등록한 때의 Asia/Seoul 날짜, 사람은 등록한 사람이다. 시간 기록이 없어도 센다 — 등록 일감만 있는 줄은 0시간으로 나온다
+ *       (일감으로 모을 때는 줄을 더하지 않고 합계에만 센다). 지금 상태별 수({@code statusCounts})도 함께 준다.</li>
+ *   <li><b>에이전트 세션</b>(2026-12-07 사용자: "AI Agent 별 필터가 없네") — 일감의 에이전트 세션으로 거른다(일감 목록과 같은 뜻,
+ *       대소문자 무시, {@code none} 은 세션이 빈 일감). 모든 Agent 가 한 계정으로 시간을 적어도 Agent 마다 가른다.</li>
  * </ul>
  */
 @Service
@@ -88,12 +95,16 @@ public class EffortService {
    * @param from     이날부터(포함)
    * @param to       이날까지(포함)
    * @param projects 프로젝트 주소 이름
-   * @param people   일한 사람(사용자 id)
+   * @param people   일한 사람(사용자 id) — 등록 일감에는 등록한 사람
    * @param types    일감 유형 key
+   * @param agentSessions 일감의 에이전트 세션 이름(대소문자 무시로 맞춘다), {@code none} 은 세션이 빈 일감
    */
   public record Query(LocalDate from, LocalDate to, List<String> projects, List<UUID> people, List<String> types,
-      GroupBy groupBy) {
+      GroupBy groupBy, List<String> agentSessions) {
   }
+
+  /** 세션이 빈 일감을 고르는 값 (일감 목록의 agentSession=none 과 같다) */
+  public static final String NO_SESSION = "none";
 
   public record ProjectRef(String key, String name) {
   }
@@ -112,15 +123,18 @@ public class EffortService {
    * @param estimatedHours 예상 공수 — 기준이 예상을 가르지 못하거나(사람 · 기간) 예상이 있는 일감이 없으면 null
    * @param diffHours      실제 − 예상 (예상이 없으면 null)
    * @param ratio          실제 ÷ 예상 × 100, 반올림한 백분율 (예상이 없거나 0 이면 null)
+   * @param issueCount     이 줄에서 시간 기록이 있는 일감 수
+   * @param registeredCount 이 줄의 조건으로 그 기간에 등록된 일감 수(상태 상관없이) — 일감으로 모으면 null(합계에만)
+   * @param statusCounts   등록 일감의 지금 상태별 수(상태 차례, 0 은 빼고) — 일감으로 모으면 null
    */
   public record Row(String key, String label, ProjectRef project, IssueRef issue, IssueViews.Person person, String type,
       LocalDate period, LocalDate periodEnd, BigDecimal estimatedHours, BigDecimal actualHours, BigDecimal diffHours,
-      Integer ratio, int issueCount, int logCount) {
+      Integer ratio, int issueCount, int logCount, Integer registeredCount, Map<String, Integer> statusCounts) {
   }
 
-  /** 합계 — 예상은 결과에 든 일감마다 한 번씩 */
+  /** 합계 — 예상은 결과에 든 일감마다 한 번씩. 등록 일감 · 상태별 수는 조건에 맞는 등록 일감 모두 */
   public record Totals(BigDecimal estimatedHours, BigDecimal actualHours, BigDecimal diffHours, Integer ratio,
-      int issueCount, int logCount, int personCount) {
+      int issueCount, int logCount, int personCount, int registeredCount, Map<String, Integer> statusCounts) {
   }
 
   /**
@@ -128,9 +142,10 @@ public class EffortService {
    * @param projects    부른 사람이 읽을 수 있는 프로젝트 (조건 고르기용)
    * @param types       일감 유형 (조건 고르기용)
    * @param people      사람 조건을 빼고 본 범위에서 기록을 남긴 사람 (조건 고르기용 — 떠난 멤버 포함)
+   * @param agentSessions 고를 수 있는 프로젝트의 일감에 쓰인 에이전트 세션 이름 (조건 고르기용)
    */
   public record Report(LocalDate from, LocalDate to, String groupBy, List<Row> rows, Totals total, int removedLogs,
-      List<ProjectRef> projects, List<TypeRef> types, List<IssueViews.Person> people) {
+      List<ProjectRef> projects, List<TypeRef> types, List<IssueViews.Person> people, List<String> agentSessions) {
   }
 
   private final NamedParameterJdbcTemplate jdbc;
@@ -159,7 +174,7 @@ public class EffortService {
    * 유형 · 프로젝트가 있는지는 {@link #report} 가 본다.
    */
   public static Query parse(UUID me, String from, String to, List<String> projects, List<String> people,
-      List<String> types, String groupBy) {
+      List<String> types, String groupBy, List<String> agentSessions) {
     LocalDate start = date(from, "from");
     LocalDate end = date(to, "to");
     if (start != null && end != null && start.isAfter(end)) {
@@ -180,7 +195,18 @@ public class EffortService {
     GroupBy by = groupBy == null || groupBy.isBlank() ? GroupBy.PROJECT
         : GroupBy.of(groupBy.trim()).orElseThrow(() -> ApiException.badRequest("INVALID_FILTER",
             "모으는 기준은 person · project · issue · type · day · week · month 가운데 하나입니다."));
-    return new Query(start, end, clean(projects), List.copyOf(new LinkedHashSet<>(who)), clean(types), by);
+    List<String> sessions = new ArrayList<>();
+    Set<String> seen = new HashSet<>();
+    for (String session : clean(agentSessions)) {
+      if (session.length() > 100) {
+        throw ApiException.badRequest("INVALID_FILTER", "에이전트 세션 이름은 100자까지입니다.");
+      }
+      if (seen.add(session.toLowerCase(Locale.ROOT))) {
+        sessions.add(session);
+      }
+    }
+    return new Query(start, end, clean(projects), List.copyOf(new LinkedHashSet<>(who)), clean(types), by,
+        List.copyOf(sessions));
   }
 
   private static LocalDate date(String value, String name) {
@@ -241,7 +267,8 @@ public class EffortService {
     List<TypeRef> typeRefs = typeByKey.values().stream().map(t -> new TypeRef(t.getKey(), t.getName())).toList();
     if (scope.isEmpty()) {
       return new Report(q.from(), q.to(), q.groupBy().code(), List.of(),
-          new Totals(null, money(BigDecimal.ZERO), null, null, 0, 0, 0), 0, projectRefs, typeRefs, List.of());
+          new Totals(null, money(BigDecimal.ZERO), null, null, 0, 0, 0, 0, Map.of()), 0, projectRefs, typeRefs, List.of(),
+          List.of());
     }
 
     // 기록을 (일감, 사람, 날) 로 먼저 모은다 — 사람 조건은 고르기 목록(people)을 만든 뒤에 건다
@@ -249,6 +276,7 @@ public class EffortService {
     Set<UUID> peopleFilter = new HashSet<>(q.people());
     List<Cell> cells = peopleFilter.isEmpty() ? all : all.stream().filter(c -> peopleFilter.contains(c.user())).toList();
     int removed = removedCount(scope, q);
+    List<Registered> registered = registered(scope, q);
 
     Map<UUID, Issue> issueById = new HashMap<>();
     issues.findAllById(cells.stream().map(Cell::issue).collect(java.util.stream.Collectors.toSet()))
@@ -256,7 +284,9 @@ public class EffortService {
     Map<UUID, UserProfile> profiles = new HashMap<>();
     Set<UUID> userIds = new HashSet<>();
     all.forEach(c -> userIds.add(c.user()));
-    users.findAllById(userIds).forEach(u -> profiles.put(u.getId(), u));
+    Set<UUID> lookup = new HashSet<>(userIds);
+    registered.forEach(r -> lookup.add(r.createdBy()));
+    users.findAllById(lookup).forEach(u -> profiles.put(u.getId(), u));
 
     // 기준마다 한 줄
     Map<String, Group> groups = new LinkedHashMap<>();
@@ -266,12 +296,28 @@ public class EffortService {
         continue;
       }
       Project project = readable.get(issue.getProjectId());
-      String key = keyOf(q.groupBy(), c, issue, project);
-      Group g = groups.computeIfAbsent(key, k -> new Group(k, c, issue, project));
+      String key = keyOf(q.groupBy(), c.user(), c.date(), issue.getIssueType(), project, issue);
+      Group g = groups.computeIfAbsent(key, k -> new Group(k, c.user(), c.date(), issue.getIssueType(), project, issue));
       g.actual = g.actual.add(c.hours());
       g.logs += c.logs();
       g.issues.add(issue.getId());
       g.users.add(c.user());
+    }
+
+    // 등록 일감 — 시간 기록과 따로 센다. 일감으로 모을 때는 줄을 더하지 않고 합계에만
+    Map<Issue.Status, Integer> allStatus = new EnumMap<>(Issue.Status.class);
+    int registeredTotal = 0;
+    for (Registered r : registered) {
+      registeredTotal += r.count();
+      allStatus.merge(r.status(), r.count(), Integer::sum);
+      if (q.groupBy() == GroupBy.ISSUE) {
+        continue;
+      }
+      Project project = readable.get(r.projectId());
+      String key = keyOf(q.groupBy(), r.createdBy(), r.date(), r.type(), project, null);
+      Group g = groups.computeIfAbsent(key, k -> new Group(k, r.createdBy(), r.date(), r.type(), project, null));
+      g.registered += r.count();
+      g.status.merge(r.status(), r.count(), Integer::sum);
     }
 
     List<Row> rows = new ArrayList<>();
@@ -293,11 +339,12 @@ public class EffortService {
     }
     BigDecimal estimate = estimateOf(allIssues, issueById);
     Totals total = new Totals(money(estimate), money(actual), diff(actual, estimate), ratio(actual, estimate),
-        allIssues.size(), logs, allUsers.size());
+        allIssues.size(), logs, allUsers.size(), registeredTotal, statusMap(allStatus));
 
     List<IssueViews.Person> people = userIds.stream().map(id -> person(profiles, id))
         .sorted(Comparator.comparing(EffortService::personLabel)).toList();
-    return new Report(q.from(), q.to(), q.groupBy().code(), rows, total, removed, projectRefs, typeRefs, people);
+    return new Report(q.from(), q.to(), q.groupBy().code(), rows, total, removed, projectRefs, typeRefs, people,
+        sessionNames(scope));
   }
 
   /**
@@ -314,6 +361,7 @@ public class EffortService {
     details.put("projects", q.projects());
     details.put("people", q.people().stream().map(UUID::toString).toList());
     details.put("types", q.types());
+    details.put("agentSessions", q.agentSessions());
     details.put("rows", report.rows().size());
     details.put("via", IssueJournal.Via.WEB.name());
     audit.record(actor, ws.workspaceId(), "issue.work_log.export", "workspace", ws.workspaceId().toString(), details);
@@ -344,7 +392,84 @@ public class EffortService {
     return n == null ? 0 : n;
   }
 
-  /** 공통 조건 — 범위의 프로젝트 · 지우지 않은 일감 · 기간 · 유형 (withPeople 이면 사람도) */
+  /** 등록 일감 한 묶음 — (프로젝트, 유형, 등록한 사람, 등록한 날, 지금 상태) 의 수 */
+  private record Registered(UUID projectId, String type, UUID createdBy, LocalDate date, Issue.Status status, int count) {
+  }
+
+  /**
+   * 그 기간에 등록된 일감 — 기간은 등록한 때의 Asia/Seoul 날짜, 사람 조건은 등록한 사람. 지운 일감은 세지 않는다.
+   */
+  private List<Registered> registered(Collection<UUID> scope, Query q) {
+    MapSqlParameterSource p = new MapSqlParameterSource();
+    StringBuilder w = new StringBuilder("i.project_id IN (:projects) AND i.deleted_at IS NULL");
+    p.addValue("projects", scope);
+    String day = "(i.created_at AT TIME ZONE 'Asia/Seoul')::date";
+    if (q.from() != null) {
+      w.append(" AND ").append(day).append(" >= :from");
+      p.addValue("from", Date.valueOf(q.from()));
+    }
+    if (q.to() != null) {
+      w.append(" AND ").append(day).append(" <= :to");
+      p.addValue("to", Date.valueOf(q.to()));
+    }
+    if (!q.types().isEmpty()) {
+      w.append(" AND i.issue_type IN (:types)");
+      p.addValue("types", q.types());
+    }
+    if (!q.people().isEmpty()) {
+      w.append(" AND i.created_by IN (:people)");
+      p.addValue("people", q.people());
+    }
+    sessionClause(q, w, p);
+    return jdbc.query("SELECT i.project_id, i.issue_type, i.created_by, " + day + " AS d, i.status, count(*) AS n"
+        + " FROM issue i WHERE " + w + " GROUP BY i.project_id, i.issue_type, i.created_by, d, i.status", p,
+        (rs, n) -> new Registered(rs.getObject("project_id", UUID.class), rs.getString("issue_type"),
+            rs.getObject("created_by", UUID.class), rs.getObject("d", LocalDate.class),
+            Issue.Status.valueOf(rs.getString("status")), rs.getInt("n")));
+  }
+
+  /** 고를 수 있는 에이전트 세션 — 범위의 지우지 않은 일감에 쓰인 이름(대소문자만 다르면 하나로) */
+  private List<String> sessionNames(Collection<UUID> scope) {
+    List<String> names = jdbc.queryForList("SELECT DISTINCT i.agent_session FROM issue i WHERE i.project_id IN (:projects)"
+        + " AND i.deleted_at IS NULL AND i.agent_session IS NOT NULL", new MapSqlParameterSource("projects", scope),
+        String.class);
+    Map<String, String> byLower = new java.util.TreeMap<>();
+    names.stream().sorted().forEach(n -> byLower.putIfAbsent(n.toLowerCase(Locale.ROOT), n));
+    return List.copyOf(byLower.values());
+  }
+
+  /** 에이전트 세션 조건 — 이름은 대소문자 무시, none 은 세션이 빈 일감. 여럿이면 하나라도 */
+  private static void sessionClause(Query q, StringBuilder w, MapSqlParameterSource p) {
+    if (q.agentSessions().isEmpty()) {
+      return;
+    }
+    List<String> names = q.agentSessions().stream().filter(s -> !NO_SESSION.equals(s))
+        .map(s -> s.toLowerCase(Locale.ROOT)).toList();
+    boolean none = q.agentSessions().contains(NO_SESSION);
+    List<String> parts = new ArrayList<>();
+    if (!names.isEmpty()) {
+      parts.add("lower(i.agent_session) IN (:sessions)");
+      p.addValue("sessions", names);
+    }
+    if (none) {
+      parts.add("i.agent_session IS NULL");
+    }
+    w.append(" AND (").append(String.join(" OR ", parts)).append(")");
+  }
+
+  /** 상태별 수 — 상태 차례, 0 은 빼고 */
+  private static Map<String, Integer> statusMap(Map<Issue.Status, Integer> counts) {
+    Map<String, Integer> out = new LinkedHashMap<>();
+    for (Issue.Status s : Issue.Status.values()) {
+      Integer n = counts.get(s);
+      if (n != null && n > 0) {
+        out.put(s.name(), n);
+      }
+    }
+    return out;
+  }
+
+  /** 공통 조건 — 범위의 프로젝트 · 지우지 않은 일감 · 기간 · 유형 · 에이전트 세션 (withPeople 이면 사람도) */
   private static String where(Collection<UUID> scope, Query q, boolean withPeople, MapSqlParameterSource p) {
     StringBuilder w = new StringBuilder("i.project_id IN (:projects) AND i.deleted_at IS NULL");
     p.addValue("projects", scope);
@@ -364,37 +489,47 @@ public class EffortService {
       w.append(" AND w.user_id IN (:people)");
       p.addValue("people", q.people());
     }
+    sessionClause(q, w, p);
     return w.toString();
   }
 
-  /** 한 줄로 모이는 동안의 합 */
+  /**
+   * 한 줄로 모이는 동안의 합 — 이름을 만들 값(사람 · 날 · 유형 · 프로젝트 · 일감)은 처음 들어온 것(시간 기록이나 등록 일감)에서.
+   * issue 는 일감으로 모을 때만 쓴다(등록 일감으로 만든 줄에는 없다).
+   */
   private static final class Group {
     final String key;
-    final Cell first;
-    final Issue issue;
+    final UUID user;
+    final LocalDate date;
+    final String type;
     final Project project;
+    final Issue issue;
     BigDecimal actual = BigDecimal.ZERO;
     int logs;
+    int registered;
+    final Map<Issue.Status, Integer> status = new EnumMap<>(Issue.Status.class);
     final Set<UUID> issues = new LinkedHashSet<>();
     final Set<UUID> users = new LinkedHashSet<>();
 
-    Group(String key, Cell first, Issue issue, Project project) {
+    Group(String key, UUID user, LocalDate date, String type, Project project, Issue issue) {
       this.key = key;
-      this.first = first;
-      this.issue = issue;
+      this.user = user;
+      this.date = date;
+      this.type = type;
       this.project = project;
+      this.issue = issue;
     }
   }
 
-  private static String keyOf(GroupBy by, Cell c, Issue issue, Project project) {
+  private static String keyOf(GroupBy by, UUID user, LocalDate date, String type, Project project, Issue issue) {
     return switch (by) {
-      case PERSON -> c.user().toString();
+      case PERSON -> user.toString();
       case PROJECT -> project.getKey();
       case ISSUE -> project.getKey() + "#" + issue.getNumber();
-      case TYPE -> issue.getIssueType();
-      case DAY -> c.date().toString();
-      case WEEK -> weekStart(c.date()).toString();
-      case MONTH -> c.date().withDayOfMonth(1).toString().substring(0, 7);
+      case TYPE -> type;
+      case DAY -> date.toString();
+      case WEEK -> weekStart(date).toString();
+      case MONTH -> date.withDayOfMonth(1).toString().substring(0, 7);
     };
   }
 
@@ -414,7 +549,7 @@ public class EffortService {
     String label;
     switch (by) {
       case PERSON -> {
-        person = person(profiles, g.first.user());
+        person = person(profiles, g.user);
         label = personLabel(person);
       }
       case PROJECT -> {
@@ -428,28 +563,30 @@ public class EffortService {
         label = g.issue.getTitle();
       }
       case TYPE -> {
-        type = g.issue.getIssueType();
+        type = g.type;
         IssueType t = typeByKey.get(type);
         label = t == null ? type : t.getName();
       }
       case DAY -> {
-        period = g.first.date();
+        period = g.date;
         periodEnd = period;
         label = period.toString();
       }
       case WEEK -> {
-        period = weekStart(g.first.date());
+        period = weekStart(g.date);
         periodEnd = period.plusDays(6);
         label = period + " ~ " + periodEnd;
       }
       default -> {
-        period = g.first.date().withDayOfMonth(1);
+        period = g.date.withDayOfMonth(1);
         periodEnd = period.withDayOfMonth(period.lengthOfMonth());
         label = g.key;
       }
     }
+    boolean perIssue = by == GroupBy.ISSUE;
     return new Row(g.key, label, project, issue, person, type, period, periodEnd, money(estimate), money(g.actual),
-        diff(g.actual, estimate), ratio(g.actual, estimate), g.issues.size(), g.logs);
+        diff(g.actual, estimate), ratio(g.actual, estimate), g.issues.size(), g.logs, perIssue ? null : g.registered,
+        perIssue ? null : statusMap(g.status));
   }
 
   /** 기간은 앞날부터, 그 밖은 실제 투입이 많은 것부터(같으면 이름 · 기준 값 순) */
