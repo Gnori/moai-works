@@ -2,8 +2,8 @@ import AddRounded from '@mui/icons-material/AddRounded';
 import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded';
 import FilterAltOffRounded from '@mui/icons-material/FilterAltOffRounded';
 import SearchRounded from '@mui/icons-material/SearchRounded';
+import SettingsRounded from '@mui/icons-material/SettingsRounded';
 import TaskAltRounded from '@mui/icons-material/TaskAltRounded';
-import ViewColumnRounded from '@mui/icons-material/ViewColumnRounded';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -718,14 +718,23 @@ function ColumnPicker({ available, shown, isDefault, onToggle, onReset }: {
   return (
     <>
       <Tooltip title={t('list.columns.button')}>
+        {/* 톱니(2026-12-07 사용자: "헤더수정 아이콘 톱니 아이콘 있잖아? 멋진걸로") — 올리거나 열면 살짝 돌고 색이 든다(움직임 줄이기면 돌지 않는다) */}
         <IconButton
           size="small"
           aria-label={t('list.columns.button')}
           aria-haspopup="menu"
           aria-expanded={anchor !== null ? 'true' : undefined}
           onClick={(event) => setAnchor(event.currentTarget)}
+          sx={{
+            color: anchor !== null ? 'primary.main' : 'text.secondary',
+            bgcolor: anchor !== null ? 'action.selected' : undefined,
+            '& svg': { transition: 'transform 300ms ease', transform: anchor !== null ? 'rotate(90deg)' : 'none' },
+            '&:hover': { color: 'primary.main' },
+            '&:hover svg': { transform: 'rotate(90deg)' },
+            '@media (prefers-reduced-motion: reduce)': { '& svg': { transition: 'none' }, '&:hover svg': { transform: 'none' } },
+          }}
         >
-          <ViewColumnRounded fontSize="small" />
+          <SettingsRounded fontSize="small" />
         </IconButton>
       </Tooltip>
       <Menu
