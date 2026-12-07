@@ -78,6 +78,11 @@ public class NotificationAudience {
 
   /**
    * 알림함에 쌓을 때 — 일감 알림을 받을 수 있는가. 일감은 같은 트랜잭션의 엔티티로 본다(방금 바꾼 제목 · 옮긴 프로젝트 · 지움이 보인다).
+   *
+   * <p>함정(moai-wiki 가 겪음, 2026-12-07): 같은 트랜잭션에서 일감 줄의 {@code project_id} · {@code deleted_at} 을 <b>SQL 로</b> 바꾼 뒤
+   * 알리면 이 판정은 영속성 문맥의 옛 엔티티를 본다. 지금은 둘 다 엔티티로만 바뀐다({@code Issue.setProjectId} · 지우기 — SQL 로 바꾸는 것은
+   * {@code last_commented_at} 뿐). 거꾸로 JDBC 로 읽으면 아직 flush 하지 않은 엔티티 변경(옮기기)을 놓친다. SQL 로 바꾸는 길을 만들면 그
+   * 자리에서 엔티티를 다시 읽거나(refresh) 판정을 바꾼다.
    */
   public boolean canSeeIssue(UUID recipientId, UUID workspaceId, UUID issueId, NotificationKind kind) {
     Optional<Issue> issue = issueId == null ? Optional.empty() : issues.findById(issueId);
