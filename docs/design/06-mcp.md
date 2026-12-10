@@ -2006,7 +2006,7 @@ MCP 키는 사람의 것이라 이력에는 키 주인 이름과 `MCP` 만 남�
 **`list_mcp_access_log`** — 서버가 Agent 에게 보내는 설명(원문):
 
 ```text
-이 워크스페이스에서 쓴 MCP 호출 기록(도구가 이 워크스페이스로 정한 호출) — 최신순. 줄마다 id · occurredAt · durationMs · keyId · keyPrefix · keyName · owner(키 주인) · entry(입구) · mcpMethod · tool · operation(READ · CREATE · UPDATE · DELETE · LINK · LIST · CONNECT) · projectKey · issueNumber · arguments(인자 요약) · outcome(OK · DENIED · ERROR) · httpStatus · errorCode · clientName · clientVersion · sessionId · userAgent · ip. 거르기는 모두 함께. 키 원문은 없다. hasNext 면 cursor 로 다음 쪽. 권한 audit.read.
+이 워크스페이스에서 쓴 MCP 호출 기록(도구가 이 워크스페이스로 정한 호출) — 최신순. 줄마다 id · occurredAt · durationMs · keyId · keyPrefix · keyName · owner(키 주인) · entry(입구) · mcpMethod · tool · operation(READ · CREATE · UPDATE · DELETE · LINK · LIST · CONNECT) · projectKey · issueNumber · arguments(인자 요약) · outcome(OK · DENIED · ERROR) · httpStatus · errorCode · clientName · clientVersion · sessionId · userAgent · ip · searchText(찾기 도구의 찾은 글 — 인자 요약에는 길이 · 해시만, 보존 기간(기본 30일)이 지나면 없다). 거르기는 모두 함께. 키 원문은 없다. hasNext 면 cursor 로 다음 쪽. 권한 audit.read.
 ```
 
 | 입력 | 필수 | 설명 |
@@ -2773,6 +2773,7 @@ CREATE TABLE mcp_access_log (
 | 결과 | `OK` · `DENIED`(키 검사 거절, 도구가 401 · 403 을 돌려줌 — 예: `PERMISSION_REQUIRED`) · `ERROR`(그 밖 — `PROJECT_NOT_FOUND` · `CONCURRENT_UPDATE` · `TOOL_NOT_FOUND` …). HTTP 상태와 code 를 함께 |
 | 워크스페이스 | 도구가 키 주인의 지금 권한으로 정한 곳만(`McpScope` 가 적는다). 정하지 못한 줄(연결 · 도구 목록 · 알림 · 거절 · `workspace` 없이 여러 곳에 걸친 `list_workspaces` · `list_projects` · 없는 프로젝트)은 비어 있고 키 주인만 본다 — 다른 워크스페이스 기록이 섞이지 않게 |
 | 남기지 않는 것 | 키 원문 · 해시, 일감 설명 · 댓글 · 메모 · 이유 같은 본문(인자 요약에는 길이와 sha256 만, 200자를 넘는 글도 같다), 응답 본문. 인자 · User-Agent · 클라이언트 이름에 키(`mai-wks-…`) · 티켓(`mwt_…`) 모양이 있으면 앞말만 두고 가린다 |
+| <a id="mc-search-text"></a>찾은 글 | 찾기 도구(`search_issues` · `list_skills` 의 `q`, 시스템 관리 `list_workspaces` 의 `query`)의 찾은 글은 짧아도 인자 요약에 길이 · sha256 · 묶음 해시(`key` — 앞뒤 빈칸을 떼고 소문자로 바꾼 글의 sha256)만 남기고, 글은 따로 `mcp_search_text`(V35 — 접근 기록 줄 id · 워크스페이스 · 때 · 글 1,000자까지, 키 · 티켓 모양은 가림)에 접근 기록 줄과 같은 SQL 문장으로 써 둘 다 남거나 둘 다 남지 않는다. 워크스페이스가 없는 줄(스킬 · 시스템 관리)은 글을 두지 않는다. `McpSearchTextJanitor` 가 보존 기간(`moai-works.mcp.search-text.days`, env `MOAI_WORKS_MCP_SEARCH_TEXT_DAYS`, 기본 30일)이 지난 글을 한 시간마다 지운다. 글은 접근 기록을 보는 사람(`audit.read` · 그 키의 주인)이 화면 · CSV(`searchText`)에서 보존 기간 안에만 본다. V35 전에 쓴 줄의 인자에 남은 찾은 말(200자까지)은 추가만 하는 표라 고치지 않는다(2026-12-10, 일감 #982 — moai-wiki 보안 결정(V64)과 같다). 시험 `McpAccessLogTest` 16 |
 | 보기 | `GET /workspaces/{ws}/mcp-access-log`(`audit.read`) — 그 워크스페이스에서 쓴 줄 모두. 없으면 403, 멤버가 아니면 404. 키 주인은 `GET /me/mcp-keys/{id}/access-log` 로 자기 키의 줄 모두(워크스페이스가 없는 줄 · 모든 워크스페이스). 남의 키는 404 |
 | 거르기 | 키 · 키 주인 · 도구 · 작업 종류(여럿) · 결과(여럿) · 클라이언트 이름(든 말, 대소문자 무시) · 프로젝트 · 세션 id · IP · 기간. 모두 함께(AND), 모르는 값은 400 `INVALID_FILTER`. 화면은 조건을 주소에 남긴다. 최신순, 커서는 앞 쪽 마지막 줄의 시각 · id(`before` · `beforeId`), 한 번에 최대 200줄 |
 | 한 줄 상세 | 화면에서 줄을 열면 모든 칸 + 같은 세션의 기록(세션 id 가 있는 줄만 — 2026-11-25 부터 새 줄은 클라이언트가 보낸 때만) · 이 키의 기록 · 그 일감 열기 |

@@ -6,6 +6,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -17,6 +18,7 @@ import java.util.regex.Pattern;
  *   <li>{@link #mask}: MCP 키({@code mai-wks-…}) · 첨부 티켓({@code mwt_…}) 모양의 글은 앞부분만 두고 가린다 — 누가 실수로 인자 · User-Agent 에
  *       키를 넣어도 기록에 남지 않는다</li>
  *   <li>{@link #summarizeArguments}: 도구 인자 요약 — 설명 · 댓글 · 메모 · 이유 같은 글과 200자를 넘는 글은 길이와 sha256 만, 전체 8KB 상한</li>
+ *   <li>{@link #SEARCH_ARGUMENTS}: 찾기 도구의 찾은 글은 짧아도 길이 · sha256 · 묶음 해시만 — 글은 따로 두어 보존 기간 뒤 지운다(일감 #982)</li>
  * </ul>
  */
 public final class McpSecrets {
@@ -82,6 +84,37 @@ public final class McpSecrets {
       return Map.of("type", "array", "size", l.size());
     }
     return digest(String.valueOf(value));
+  }
+
+  /**
+   * 찾기 도구 → 찾은 글을 담는 인자(일감 #982 — moai-wiki 보안 결정과 같다). 그 글은 접근 기록에 두지 않고 따로 둔다({@code mcp_search_text}).
+   * list_workspaces 는 시스템 관리 입구에만 query 가 있다(다른 입구의 list_workspaces 에는 그 인자가 없다)
+   */
+  static final Map<String, String> SEARCH_ARGUMENTS = Map.of("search_issues", "q", "list_skills", "q", "list_workspaces", "query");
+  /** 따로 두는 찾은 글의 상한 */
+  static final int SEARCH_TEXT_MAX = 1000;
+
+  /**
+   * 찾은 글의 요약 — 길이 · sha256 과 묶음 해시({@code key}: 앞뒤 빈칸을 떼고 소문자로 바꾼 글의 sha256). 글을 지운 뒤에도 대소문자 ·
+   * 앞뒤 빈칸만 다른 같은 말을 이 해시로 묶어 셀 수 있다(moai-wiki 와 같은 셈 — PostgreSQL {@code lower(btrim(text))})
+   */
+  static Map<String, Object> searchDigest(String text) {
+    Map<String, Object> m = digest(text);
+    m.put("key", sha256(searchKey(text)));
+    return m;
+  }
+
+  /** 묶음 해시의 글 — PostgreSQL {@code lower(btrim(text))} 와 같게(빈칸만 뗀다) */
+  static String searchKey(String text) {
+    int from = 0;
+    int to = text.length();
+    while (from < to && text.charAt(from) == ' ') {
+      from++;
+    }
+    while (to > from && text.charAt(to - 1) == ' ') {
+      to--;
+    }
+    return text.substring(from, to).toLowerCase(Locale.ROOT);
   }
 
   /** 글의 길이와 sha256 — 같은 글인지만 알 수 있고 내용은 남지 않는다 */

@@ -30,6 +30,8 @@ final class McpAccessRow {
   Integer issueNumber;
   String targetRef;
   Map<String, Object> arguments;
+  /** 찾기 도구의 찾은 글 — 접근 기록이 아니라 {@code mcp_search_text} 에 같은 문장으로 쓴다(일감 #982). 다른 도구는 null */
+  String searchText;
   McpOutcome outcome = McpOutcome.OK;
   int httpStatus = 200;
   String errorCode;

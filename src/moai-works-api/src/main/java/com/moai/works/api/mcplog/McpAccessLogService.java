@@ -70,8 +70,12 @@ public class McpAccessLogService {
       l.request_path, w.slug AS workspace_slug, w.name AS workspace_name, l.mcp_method, l.tool, l.operation, l.project_key,
       l.issue_number, l.target_ref, l.arguments::text AS arguments, l.outcome, l.http_status, l.error_code, l.client_name,
       l.client_version, l.client_title, l.protocol_version, l.client_capabilities, l.mcp_session_id, l.user_agent,
-      l.client_ip, l.trace_id
+      l.client_ip, l.trace_id, st.text AS search_text
       """;
+
+  /** 줄과 따로 둔 찾은 글(일감 #982 — 보존 기간이 지나 지웠으면 비어 있다) */
+  private static final String FROM = " FROM mcp_access_log l LEFT JOIN workspace w ON w.id = l.workspace_id"
+      + " LEFT JOIN mcp_search_text st ON st.log_id = l.id";
 
   private final NamedParameterJdbcTemplate jdbc;
   private final NamedParameterJdbcTemplate streaming;
@@ -131,8 +135,17 @@ public class McpAccessLogService {
         .addValue("userAgent", McpSecrets.cut(McpSecrets.mask(r.userAgent), 500))
         .addValue("clientIp", McpSecrets.cut(r.clientIp, 64))
         .addValue("traceId", McpSecrets.cut(r.traceId, 64));
+    // 찾기 도구의 찾은 글은 따로 — 접근 기록 줄과 같은 문장(둘 다 남거나 둘 다 남지 않는다, 일감 #982).
+    // 워크스페이스가 없는 줄(스킬 · 시스템 관리)은 글을 두지 않는다 — 인자 요약의 길이 · 해시만
+    String sql = INSERT;
+    if (r.searchText != null && !r.searchText.isBlank() && r.workspaceId != null) {
+      sql = "WITH l AS (" + INSERT + " RETURNING id, workspace_id, occurred_at)\n"
+          + "INSERT INTO mcp_search_text (log_id, workspace_id, occurred_at, text) "
+          + "SELECT id, workspace_id, occurred_at, :searchText FROM l";
+      p.addValue("searchText", r.searchText);
+    }
     try {
-      jdbc.update(INSERT, p);
+      jdbc.update(sql, p);
     } catch (DataAccessException e) {
       throw new WriteFailed(e);
     }
@@ -244,16 +257,17 @@ public class McpAccessLogService {
   }
 
   /**
-   * 기록 한 줄 — 키 원문 · 본문은 없다. {@code arguments} 는 도구 인자 요약(JSON 글자, 긴 글은 길이 · sha256 만).
+   * 기록 한 줄 — 키 원문 · 본문은 없다. {@code arguments} 는 도구 인자 요약(JSON 글자, 긴 글 · 찾은 글은 길이 · sha256 만).
    *
    * @param workspaceSlug 도구가 정한 워크스페이스 — 없으면 null(연결 · 도구 목록 · 거절 · 여러 워크스페이스에 걸친 목록)
+   * @param searchText 찾기 도구의 찾은 글(따로 둔 것, 키 꼴은 가림) — 보존 기간이 지나 지웠거나 찾기가 아니면 null(일감 #982)
    */
   public record Entry(UUID id, Instant occurredAt, int durationMs, UUID keyId, String keyPrefix, String keyName,
       UUID ownerId, String ownerName, String entry, String requestPath, String workspaceSlug, String workspaceName,
       String mcpMethod, String tool, String operation, String projectKey, Integer issueNumber, String targetRef,
       String arguments, String outcome, int httpStatus, String errorCode, String clientName, String clientVersion,
       String clientTitle, String protocolVersion, String clientCapabilities, String sessionId, String userAgent,
-      String ip, String traceId) {
+      String ip, String traceId, String searchText) {
   }
 
   private static final RowMapper<Entry> ENTRY = McpAccessLogService::entry;
@@ -263,7 +277,7 @@ public class McpAccessLogService {
     MapSqlParameterSource p = new MapSqlParameterSource();
     String where = where(scope, f, p, true);
     p.addValue("limit", Math.min(Math.max(limit, 1), MAX_PAGE));
-    return readOnly.execute(s -> jdbc.query("SELECT " + COLUMNS + " FROM mcp_access_log l LEFT JOIN workspace w ON w.id = l.workspace_id WHERE "
+    return readOnly.execute(s -> jdbc.query("SELECT " + COLUMNS + FROM + " WHERE "
         + where + " ORDER BY l.occurred_at DESC, l.id DESC LIMIT :limit", p, ENTRY));
   }
 
@@ -281,7 +295,7 @@ public class McpAccessLogService {
   static final List<String> CSV_COLUMNS = List.of("occurredAt", "durationMs", "outcome", "httpStatus", "errorCode",
       "operation", "mcpMethod", "tool", "workspace", "projectKey", "issueNumber", "targetRef", "keyPrefix", "keyName",
       "keyId", "ownerName", "ownerId", "entry", "requestPath", "clientName", "clientVersion", "clientTitle",
-      "protocolVersion", "clientCapabilities", "sessionId", "userAgent", "ip", "traceId", "arguments");
+      "protocolVersion", "clientCapabilities", "sessionId", "userAgent", "ip", "traceId", "arguments", "searchText");
 
   /**
    * 거른 결과를 CSV 로(최신순, 최대 {@value #MAX_EXPORT}줄). 머리 줄에는 UTF-8 BOM 을 붙인다(엑셀이 한글을 바로 읽게).
@@ -302,7 +316,7 @@ public class McpAccessLogService {
       throw new UncheckedIOException(e);
     }
     readOnly.executeWithoutResult(s -> streaming.query("SELECT " + COLUMNS
-        + " FROM mcp_access_log l LEFT JOIN workspace w ON w.id = l.workspace_id WHERE " + where
+        + FROM + " WHERE " + where
         + " ORDER BY l.occurred_at DESC, l.id DESC LIMIT :limit", p, rs -> {
           Entry e = entry(rs, rows[0]);
           try {
@@ -321,7 +335,7 @@ public class McpAccessLogService {
         nz(e.targetRef()), nz(e.keyPrefix()), nz(e.keyName()), nz(e.keyId()), nz(e.ownerName()), nz(e.ownerId()),
         e.entry(), nz(e.requestPath()), nz(e.clientName()), nz(e.clientVersion()), nz(e.clientTitle()),
         nz(e.protocolVersion()), nz(e.clientCapabilities()), nz(e.sessionId()), nz(e.userAgent()), nz(e.ip()),
-        nz(e.traceId()), nz(e.arguments()));
+        nz(e.traceId()), nz(e.arguments()), nz(e.searchText()));
     StringBuilder sb = new StringBuilder();
     for (int i = 0; i < cells.size(); i++) {
       if (i > 0) {
@@ -444,6 +458,6 @@ public class McpAccessLogService {
         rs.getString("outcome"), rs.getInt("http_status"), rs.getString("error_code"), rs.getString("client_name"),
         rs.getString("client_version"), rs.getString("client_title"), rs.getString("protocol_version"),
         rs.getString("client_capabilities"), rs.getString("mcp_session_id"), rs.getString("user_agent"),
-        rs.getString("client_ip"), rs.getString("trace_id"));
+        rs.getString("client_ip"), rs.getString("trace_id"), rs.getString("search_text"));
   }
 }

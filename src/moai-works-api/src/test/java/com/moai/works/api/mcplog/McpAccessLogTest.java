@@ -63,6 +63,8 @@ class McpAccessLogTest {
   MockMvc mvc;
   @Autowired
   JdbcTemplate jdbc;
+  @Autowired
+  McpSearchTextJanitor searchText;
 
   // ── 준비 ──────────────────────────────────────────────────────────
 
@@ -414,6 +416,10 @@ class McpAccessLogTest {
     String everything = rows.toString();
     assertThat(everything).doesNotContain(k.token()).doesNotContain(marker);
     assertThat(everything).doesNotContain(k.token().substring("mai-wks-".length()));
+    // 따로 둔 찾은 글에도 키는 가려져 있다(일감 #982)
+    String stored = jdbc.queryForObject("SELECT text FROM mcp_search_text WHERE log_id = ?", String.class,
+        tool(rows, "search_issues").get("id"));
+    assertThat(stored).contains("mai-wks-…(가림)").doesNotContain(k.token().substring("mai-wks-".length()));
     // 설명은 길이와 sha256 만
     String arguments = String.valueOf(tool(rows, "create_issue").get("arguments"));
     assertThat(arguments).contains("\"length\"").contains("\"sha256\"").contains("\"title\": \"제목\"");
@@ -685,6 +691,59 @@ class McpAccessLogTest {
     assertThat(mineAudit).hasSize(1);
     assertThat(mineAudit.get(0).get("workspace_id")).isNull();
     assertThat(mineAudit.get(0).get("target_id")).isEqualTo(k.id().toString());
+  }
+
+  @Test
+  void 찾은_글은_접근_기록에_두지_않고_따로_두며_보존_기간이_지나면_지운다() throws Exception {
+    Space s = space("찾은 글");
+    Key k = key(s.curator());
+    Conn c = new Conn(k.token());
+    c.connect();
+    String word = "  찾을말ABC-" + UUID.randomUUID() + " ";
+    String longText = "긴" + "x".repeat(1500);
+    c.call("search_issues", args("project", P, "q", word));
+    c.call("search_issues", args("project", P, "q", longText));
+    c.call("list_skills", args("q", "스킬말XYZ"));
+
+    // 접근 기록(추가만 하는 표)에는 길이 · sha256 · 묶음 해시만
+    List<Map<String, Object>> rows = rows(k.id());
+    List<Map<String, Object>> searches = rows.stream().filter(r -> "search_issues".equals(r.get("tool"))).toList();
+    assertThat(searches).hasSize(2);
+    assertThat(rows.toString()).doesNotContain("찾을말ABC").doesNotContain("xxxxxxxxxx").doesNotContain("스킬말XYZ");
+    assertThat(searches).allSatisfy(r -> assertThat(String.valueOf(r.get("arguments")))
+        .contains("\"key\"").contains("\"sha256\"").contains("\"length\""));
+    assertThat(String.valueOf(tool(rows, "list_skills").get("arguments"))).contains("\"key\"");
+    // 글은 따로 — 그대로(앞뒤 빈칸까지), 긴 글은 1,000자까지. 워크스페이스가 없는 줄(스킬)은 두지 않는다
+    List<String> texts = jdbc.queryForList("SELECT t.text FROM mcp_search_text t JOIN mcp_access_log l ON l.id = t.log_id "
+        + "WHERE l.key_id = ? ORDER BY l.occurred_at", String.class, k.id());
+    assertThat(texts).containsExactly(word, longText.substring(0, 1000));
+    assertThat(jdbc.queryForObject("SELECT workspace_id FROM mcp_search_text WHERE log_id = ?", UUID.class,
+        searches.get(0).get("id"))).isEqualTo(s.wsId());
+    // 대소문자 · 앞뒤 빈칸만 다른 말은 묶음 해시가 같다
+    assertThat(McpSecrets.searchDigest(word).get("key")).isEqualTo(McpSecrets.searchDigest(word.trim().toLowerCase()).get("key"))
+        .isNotEqualTo(McpSecrets.searchDigest(word).get("sha256"));
+
+    // 감사 보기(audit.read)는 화면 · CSV 에서 보존 기간 안의 글을 본다
+    String view = api.get(s.owner(), WS_LOG + "?tool=search_issues", s.ws()).andExpect(status().isOk()).andReturn()
+        .getResponse().getContentAsString(StandardCharsets.UTF_8);
+    assertThat(view).contains("\"searchText\"").contains("찾을말ABC");
+    String csv = api.get(s.owner(), WS_LOG + ".csv?tool=search_issues", s.ws()).andExpect(status().isOk()).andReturn()
+        .getResponse().getContentAsString(StandardCharsets.UTF_8);
+    assertThat(csv.lines().findFirst().orElseThrow()).endsWith(",arguments,searchText");
+    assertThat(csv).contains("찾을말ABC");
+    // 감사 보기가 없는 멤버는 접근 기록을 볼 수 없다
+    api.get(s.member(), WS_LOG, s.ws()).andExpect(status().isForbidden());
+
+    // 보존 기간이 지난 글은 지운다 — 접근 기록의 줄 · 해시는 남고 글만 빈다
+    jdbc.update("UPDATE mcp_search_text SET occurred_at = now() - interval '31 days' WHERE workspace_id = ?", s.wsId());
+    assertThat(searchText.days()).isEqualTo(30);
+    assertThat(searchText.clearOld()).isGreaterThanOrEqualTo(2);
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM mcp_search_text WHERE workspace_id = ?", Integer.class, s.wsId()))
+        .isZero();
+    assertThat(rows(k.id())).hasSize(rows.size());
+    String after = api.get(s.owner(), WS_LOG + "?tool=search_issues", s.ws()).andExpect(status().isOk()).andReturn()
+        .getResponse().getContentAsString(StandardCharsets.UTF_8);
+    assertThat(after).doesNotContain("찾을말ABC").contains("\"searchText\":null").contains("\\\"key\\\"");
   }
 
   // ── 순수 규칙 ─────────────────────────────────────────────────────

@@ -113,6 +113,13 @@ export function AccessEntryDialog({ entry, onClose, onSameSession, onSameKey, is
           <Field label={t('access.detail.traceId')} mono wide>
             {entry.traceId ?? dash}
           </Field>
+          {entry.searchText != null && (
+            <Field label={t('access.detail.searchText')} mono wide>
+              <Box component="span" sx={{ whiteSpace: 'pre-wrap' }}>
+                {entry.searchText}
+              </Box>
+            </Field>
+          )}
           <Box sx={{ gridColumn: '1 / -1', minWidth: 0 }}>
             <Typography component="dt" variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
               {t('access.detail.arguments')}

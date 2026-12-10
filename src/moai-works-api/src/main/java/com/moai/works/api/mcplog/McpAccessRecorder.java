@@ -371,6 +371,13 @@ public class McpAccessRecorder {
           + (args.get("revision") instanceof Number rev ? "@" + rev.intValue() : "");
     }
     row.arguments = McpSecrets.summarizeArguments(args);
+    // 찾기 도구의 찾은 글은 접근 기록에 두지 않는다 — 길이 · 해시만, 글은 따로 두어 보존 기간 뒤 지운다(일감 #982)
+    String searchArg = tool == null ? null : McpSecrets.SEARCH_ARGUMENTS.get(tool);
+    if (searchArg != null && args.get(searchArg) instanceof String text && row.arguments != null
+        && row.arguments.containsKey(searchArg)) {
+      row.arguments.put(searchArg, McpSecrets.searchDigest(text));
+      row.searchText = McpSecrets.cut(McpSecrets.mask(text), McpSecrets.SEARCH_TEXT_MAX);
+    }
   }
 
   /** 일감 번호 인자 — 정수도, 숫자 글("12" · "#12")도 받는다(일감 #177 — 도구가 둘 다 받는다). 아니면 null */

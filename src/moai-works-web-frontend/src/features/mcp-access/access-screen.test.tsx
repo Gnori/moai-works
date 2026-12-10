@@ -65,6 +65,7 @@ function entry(i: number, extra: Partial<McpAccessEntry> = {}): McpAccessEntry {
     userAgent: 'claude-cli/2.0.14 (external, cli)',
     ip: '203.0.113.7',
     traceId: 'trace-1',
+    searchText: null,
     ...extra,
   };
 }
@@ -199,6 +200,32 @@ describe('워크스페이스 › MCP 접근 기록', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: '같은 세션의 기록' }));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(`session=${SESSION}`));
     await waitFor(() => expect(mcpAccessApi.workspace).toHaveBeenLastCalledWith('team-a', expect.objectContaining({ session: SESSION })));
+  });
+
+  it('찾기 줄을 열면 따로 둔 찾은 글이 글자 그대로 보이고, 지운 뒤에는 칸이 없다 (일감 #982)', async () => {
+    vi.mocked(workspaceApi.members).mockResolvedValue([]);
+    const digest = JSON.stringify({ project: 'web', q: { length: 12, sha256: 'cd34', key: 'ef56' } });
+    vi.mocked(mcpAccessApi.workspace).mockResolvedValue([
+      entry(1, { tool: 'search_issues', operation: 'READ', arguments: digest, searchText: '<i>찾은 말</i>' }),
+      entry(2, { tool: 'search_issues', operation: 'READ', arguments: digest, searchText: null }),
+    ]);
+    render(
+      <Providers path="/w/team-a/mcp-access">
+        <McpAccessLogPage />
+      </Providers>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: '2026-11-22 09:00:58.001 기록 자세히 보기' }));
+    const dialog = await screen.findByRole('dialog', { name: /접근 기록 한 줄/ });
+    expect(dialog).toHaveTextContent(/찾은 글 — 접근 기록과 떼어 두고/);
+    expect(dialog).toHaveTextContent('<i>찾은 말</i>');
+    expect(dialog.querySelector('i')).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: '닫기' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.click(await screen.findByRole('button', { name: '2026-11-22 09:00:57.002 기록 자세히 보기' }));
+    const second = await screen.findByRole('dialog', { name: /접근 기록 한 줄/ });
+    expect(second).not.toHaveTextContent(/찾은 글 — 접근 기록과 떼어 두고/);
+    expect(second).toHaveTextContent('"sha256": "cd34"');
   });
 
   it('기록이 없으면 무엇이 남는지 알린다', async () => {

@@ -121,6 +121,10 @@ moai-works:
     public-base-url: ${MOAI_WORKS_PUBLIC_BASE_URL:https://localhost:11002}
     key-default-days: 90
     key-max-days: 365
+    # 찾기 도구(search_issues · list_skills · 시스템 관리 list_workspaces)의 찾은 글 — 접근 기록과 떼어 두고 이 날 수가 지나면
+    # 지운다(일감 #982, moai-wiki 보안 결정과 같다). 접근 기록에는 길이 · 해시만 남는다
+    search-text:
+      days: ${MOAI_WORKS_MCP_SEARCH_TEXT_DAYS:30}
 
 logging:
   file:

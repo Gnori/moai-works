@@ -298,7 +298,7 @@ export interface McpAccessEntry {
   issueNumber: number | null;
   /** 연결 대상(#번호) · 첨부(attachment:id) · 템플릿 유형(type:…) */
   targetRef: string | null;
-  /** 도구 인자 요약(JSON 글자) — 긴 글은 길이와 sha256 만 */
+  /** 도구 인자 요약(JSON 글자) — 긴 글 · 찾은 글은 길이와 sha256 만 */
   arguments: string | null;
   outcome: McpAccessOutcome;
   httpStatus: number;
@@ -312,6 +312,8 @@ export interface McpAccessEntry {
   userAgent: string | null;
   ip: string | null;
   traceId: string | null;
+  /** 찾기 도구의 찾은 글 — 접근 기록과 떼어 둔 것(키 꼴은 가림). 보존 기간(기본 30일)이 지나 지웠거나 찾기가 아니면 null (일감 #982) */
+  searchText: string | null;
 }
 
 /** 접근 기록 조건 — 비운 값은 보내지 않는다. 모두 함께(AND). 시각은 ISO 순간 */

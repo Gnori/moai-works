@@ -137,8 +137,9 @@ public class WorkspaceRecordMcpTools {
   @Tool(name = "list_mcp_access_log", description = "이 워크스페이스에서 쓴 MCP 호출 기록(도구가 이 워크스페이스로 정한 호출) — 최신순. 줄마다 "
       + "id · occurredAt · durationMs · keyId · keyPrefix · keyName · owner(키 주인) · entry(입구) · mcpMethod · tool · operation(READ · "
       + "CREATE · UPDATE · DELETE · LINK · LIST · CONNECT) · projectKey · issueNumber · arguments(인자 요약) · outcome(OK · DENIED · "
-      + "ERROR) · httpStatus · errorCode · clientName · clientVersion · sessionId · userAgent · ip. 거르기는 모두 함께. 키 원문은 없다. hasNext "
-      + "면 cursor 로 다음 쪽. 권한 audit.read.")
+      + "ERROR) · httpStatus · errorCode · clientName · clientVersion · sessionId · userAgent · ip · searchText(찾기 도구의 찾은 글 — 인자 "
+      + "요약에는 길이 · 해시만, 보존 기간(기본 30일)이 지나면 없다). 거르기는 모두 함께. 키 원문은 없다. hasNext 면 cursor 로 다음 쪽. 권한 "
+      + "audit.read.")
   public Map<String, Object> listMcpAccessLog(
       @ToolParam(required = false, description = "키 id(결과의 keyId)") String key,
       @ToolParam(required = false, description = "키 주인의 아이디(username)") String person,
@@ -339,6 +340,7 @@ public class WorkspaceRecordMcpTools {
     m.put("sessionId", e.sessionId());
     m.put("userAgent", e.userAgent());
     m.put("ip", e.ip());
+    m.put("searchText", e.searchText());
     return m;
   }
 

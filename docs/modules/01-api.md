@@ -63,7 +63,8 @@ com.moai.works.api
   mcplog/     MCP 접근 기록(2026-11-23, V19) — 요청 하나 = 한 줄. 재료(McpRequestInfo) · 필터(McpAccessLogFilter — 키 필터 앞, 거절 · 그 밖 신호를
               응답 뒤에) · 기록기(McpAccessRecorder — 도구 호출 · 도구 목록 · 연결 시작을 결과보다 먼저, 못 쓰면 요청 실패)
               · 클라이언트 표(McpClientRegistry — (키, User-Agent) → 마지막 연결 시작의 clientInfo, 메모리 1만, 일감 #240)
-              · 보기 · 거르기 · CSV(McpAccessLogService · McpAccessLogController) · 작업 종류(McpOperation) · 다듬기(McpSecrets — 본문 · 키 모양을 남기지 않음)
+              · 보기 · 거르기 · CSV(McpAccessLogService · McpAccessLogController) · 작업 종류(McpOperation) · 다듬기(McpSecrets — 본문 · 키 모양을 남기지 않음, 찾은 글은 길이 · 해시만)
+              · 찾은 글 따로 두기(V35 mcp_search_text — 기록 줄과 같은 문장) · 지우기(McpSearchTextJanitor — 보존 기간 기본 30일, 한 시간마다)
   notification/ 알림함 · 받기 설정(NotificationService · NotificationController) · 아침 알림(NotificationReminders)
               · 알림 메일 — 보낼 통을 살펴 다시 판정 · 보내기 · 다시 보내기(NotificationMailSender) · 메일 글(NotificationMailContent)
   storage/    객체 저장소(ObjectStore · S3ObjectStore — AWS SDK, JDK HTTP 클라이언트). 일감 첨부가 쓴다

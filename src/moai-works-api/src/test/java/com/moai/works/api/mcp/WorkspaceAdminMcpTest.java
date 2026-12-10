@@ -325,6 +325,11 @@ class WorkspaceAdminMcpTest {
     assertThat(code(owner.call("list_mcp_access_log", args("operation", List.of("EAT"), "workspace", s.ws()))))
         .isEqualTo("INVALID_FILTER");
     assertThat(code(mcp(s.member()).call("list_mcp_access_log", args("workspace", s.ws())))).isEqualTo("PERMISSION_REQUIRED");
+    // 찾기 도구의 찾은 글 — 인자 요약에는 길이 · 해시만, 글은 따로 둔 칸 searchText 로(일감 #982)
+    new McpTestClient(mvc, key(s.owner())).call("search_issues", args("q", "찾은말982", "workspace", s.ws()));
+    String searched = owner.call("list_mcp_access_log", args("tool", "search_issues", "limit", 1, "workspace", s.ws()));
+    assertThat((String) read(searched, "$.items[0].searchText")).isEqualTo("찾은말982");
+    assertThat((Integer) read(searched, "$.items[0].arguments.q.length")).isEqualTo(6);
     // 내 키의 기록 — 비우면 지금 키, 워크스페이스가 없는 줄(연결 시작)까지
     String mine = owner.call("list_my_mcp_access_log", args("limit", 100));
     assertThat((List<String>) read(mine, "$.items[*].mcpMethod")).contains("initialize");
