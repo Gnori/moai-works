@@ -402,7 +402,7 @@ class IssueMcpToolsTest {
     api.patch(s.curator(), "/workspaces/{ws}/issues/{n}", Map.of("rowVersion", (Integer) read(asked, "$.summary.rowVersion"),
         "status", "REQUIREMENT_CONFIRMED"), s.ws(), n).andExpect(status().isOk());
     String confirmed = mcp.call("get_issue", args("project", P, "number", n));
-    assertThat((List<String>) read(confirmed, "$.next")).last().asString().startsWith("요구사항이 확인됐다 — IN_PROGRESS 로 시작");
+    assertThat((List<String>) read(confirmed, "$.next")).last().asString().startsWith("시작: update_issue(status=IN_PROGRESS");
 
     String started = mcp.call("update_issue", args("project", P, "number", n, "rowVersion", read(confirmed, "$.summary.rowVersion"),
         "status", "IN_PROGRESS", "startDate", LocalDate.now(ZoneId.of("Asia/Seoul")).toString()));
@@ -417,7 +417,7 @@ class IssueMcpToolsTest {
     api.patch(s.curator(), "/workspaces/{ws}/issues/{n}", Map.of("rowVersion", (Integer) read(review, "$.summary.rowVersion"),
         "status", "CONFIRMED"), s.ws(), n).andExpect(status().isOk());
     String done = mcp.call("get_issue", args("project", P, "number", n));
-    assertThat((List<String>) read(done, "$.next")).last().asString().startsWith("확인됐다 — DONE(");
+    assertThat((List<String>) read(done, "$.next")).last().asString().startsWith("DONE: update_issue(status=DONE");
     // 확인완료 → 완료는 MCP 로 된다
     String finished = mcp.call("update_issue", args("project", P, "number", n, "rowVersion", read(done, "$.summary.rowVersion"), "status", "DONE"));
     assertThat((String) read(finished, "$.summary.status")).isEqualTo("DONE");

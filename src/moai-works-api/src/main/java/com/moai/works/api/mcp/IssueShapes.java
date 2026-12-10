@@ -25,7 +25,10 @@ import com.moai.works.api.issue.IssueViews;
  *       get_issue 가 회당 1만 자였고 같은 댓글을 list_comments 로 또 읽었다(2026-12-06 moai-echoworld PM 의 잰 값, 일감 #675). 전문은
  *       include=["journalNotes"] 나 list_comments.
  *       한 사람은 {@code actor}(아이디, 표시 이름이 다르면 {username, name}), 줄 id 는 댓글 줄에만(update_comment · delete_comment 의 commentId).
- *       get_issue 는 최근 {@value #JOURNAL_RECENT}줄(journalCount 가 전체 수) — 모두는 include=["journal"]</li>
+ *       get_issue 는 최근 {@value #JOURNAL_RECENT}줄(journalCount 가 전체 수) — 모두는 include=["journal"]. 그 20줄에서 작업 시간만 적은 줄은
+ *       뺀다(workLogSummary 와 겹치고 바쁜 일감에서 20줄의 몫을 먹었다 — 일감 #988). 일감의 agentSession 이 MCP 로 쓴 줄은 via · agentSession 을
+ *       싣지 않는다(summary 에 한 번 — 줄마다 되풀이돼 get_issue 의 약 8% 였다, 일감 #988)</li>
+ *   <li>작업 시간: get_issue 는 요약({@link #workLogSummary})만 — 모두는 include=["workLogs"](일감 #988: 기록 40건 일감은 기록만 약 6,500 토큰)</li>
  *   <li>찾기 줄: {@code project} 는 key(이름은 결과 맨 위 {@code projects} 에 한 번), 모듈은 key, 하위가 없으면 {@code childCount} 를 뺀다</li>
  * </ul>
  */
@@ -132,6 +135,41 @@ final class IssueShapes {
     return lines.size() <= JOURNAL_RECENT ? lines : lines.subList(lines.size() - JOURNAL_RECENT, lines.size());
   }
 
+  /** 작업 시간만 적은 줄(적기 · 지우기)을 뺀 줄들 — get_issue 기본의 최근 줄(작업 시간은 workLogSummary · include=workLogs, 일감 #988) */
+  static List<IssueViews.Journal> withoutWorkLogOnly(List<IssueViews.Journal> lines) {
+    return lines.stream().filter(j -> !workLogOnly(j)).toList();
+  }
+
+  /** 댓글이 아니고 바뀐 것이 모두 작업 시간인 줄 */
+  static boolean workLogOnly(IssueViews.Journal j) {
+    if (j.rowVersion() != null || j.notes() != null || j.changes() == null || j.changes().isEmpty()) {
+      return false;
+    }
+    return j.changes().stream().allMatch(c -> "workLog".equals(c.get("field")));
+  }
+
+  /**
+   * 작업 시간 요약(get_issue 기본, 일감 #988) — count(지우지 않은 기록 수) · deleted(지운 기록 수) · last(마지막 기록 하나). 시간의 합은
+   * summary 의 spentHours · spentHoursHuman, 키 주인의 마지막 기록 때는 lastWorkLogAt. 기록이 없으면 null(빈 값이라 빠진다)
+   *
+   * @param logs  작업 시간 기록(지운 것 포함, 적은 차례)
+   * @param shape 기록 하나를 결과 맵으로
+   */
+  static Map<String, Object> workLogSummary(List<IssueViews.WorkLog> logs,
+      java.util.function.Function<IssueViews.WorkLog, Map<String, Object>> shape) {
+    if (logs == null || logs.isEmpty()) {
+      return null;
+    }
+    List<IssueViews.WorkLog> live = logs.stream().filter(w -> !w.deleted()).toList();
+    Map<String, Object> out = new LinkedHashMap<>();
+    out.put("count", live.size());
+    long deleted = logs.size() - live.size();
+    out.put("deleted", deleted == 0 ? null : deleted);
+    live.stream().max(java.util.Comparator.comparing(IssueViews.WorkLog::createdAt, java.util.Comparator.nullsFirst(
+        java.util.Comparator.naturalOrder()))).ifPresent(w -> out.put("last", shape.apply(w)));
+    return out;
+  }
+
   /** 이력 줄들이 가리키는 사람 — 한 사람 · 바뀐 관리자 · 담당자(아이디를 찾으려고) */
   static Set<UUID> people(List<IssueViews.Journal> lines) {
     Set<UUID> ids = new LinkedHashSet<>();
@@ -161,6 +199,14 @@ final class IssueShapes {
    */
   static List<Map<String, Object>> journal(List<IssueViews.Journal> lines, Map<UUID, UserProfile> users, boolean descriptionText,
       boolean notesText) {
+    return journal(lines, users, descriptionText, notesText, null);
+  }
+
+  /**
+   * @param issueSession 일감의 agentSession — 주면 그 세션이 MCP 로 쓴 줄은 via · agentSession 을 싣지 않는다(일감 #988). 다른 세션 · 웹 줄은 그대로
+   */
+  static List<Map<String, Object>> journal(List<IssueViews.Journal> lines, Map<UUID, UserProfile> users, boolean descriptionText,
+      boolean notesText, String issueSession) {
     List<Map<String, Object>> out = new ArrayList<>(lines.size());
     for (IssueViews.Journal j : lines) {
       Map<String, Object> m = new LinkedHashMap<>();
@@ -172,8 +218,10 @@ final class IssueShapes {
       if (!"USER".equals(j.actorType())) {
         m.put("actorType", j.actorType());
       }
-      m.put("via", j.via());
-      m.put("agentSession", j.agentSession());
+      if (!sameSession(j.via(), j.agentSession(), issueSession)) {
+        m.put("via", j.via());
+        m.put("agentSession", j.agentSession());
+      }
       m.put("createdAt", McpTime.format(j.createdAt()));
       notes(m, j.notes(), notesText);
       m.put("changes", changes(j.changes(), users, descriptionText));
@@ -187,6 +235,11 @@ final class IssueShapes {
       out.add(m);
     }
     return out;
+  }
+
+  /** 일감의 세션이 MCP 로 쓴 줄인가 — 그러면 via · agentSession 을 뺀다(일감 #988) */
+  static boolean sameSession(String via, String agentSession, String issueSession) {
+    return issueSession != null && "MCP".equals(via) && issueSession.equals(agentSession);
   }
 
   /**

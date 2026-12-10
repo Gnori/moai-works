@@ -641,7 +641,7 @@ class McpGuideTest {
     String after = LocalDate.now(SEOUL).toString();
     assertThat(logged).doesNotContain("\"error\"");
     assertThat((String) read(logged, "$.workDate")).isIn(before, after);
-    assertThat((List<String>) read(mcp.call("get_issue", args("number", n)), "$.workLogs[*].workDate")).containsExactly(
+    assertThat((List<String>) read(mcp.call("get_issue", args("number", n, "include", List.of("workLogs"))), "$.workLogs[*].workDate")).containsExactly(
         (String) read(logged, "$.workDate"));
     // null 도 비운 것과 같다
     Map<String, Object> nullDate = args("number", n, "hours", 0.01);
@@ -671,7 +671,7 @@ class McpGuideTest {
     String logged = mcp.call("log_work", args("number", n, "hours", 0.01, "note", "확인"));
     String got = mcp.call("get_issue", args("number", n));
     for (String path : List.of("$.summary.statusChangedAt", "$.summary.lastWorkLogAt", "$.summary.serverTime",
-        "$.createdAt", "$.updatedAt", "$.journal[0].createdAt", "$.journal[-1].createdAt", "$.workLogs[0].createdAt")) {
+        "$.createdAt", "$.updatedAt", "$.journal[0].createdAt", "$.journal[-1].createdAt", "$.workLogSummary.last.createdAt")) {
       assertThat((String) read(got, path)).as(path).matches(SEOUL_ISO);
     }
     for (String path : List.of("$.statusChangedAt", "$.serverTime")) {
@@ -720,7 +720,7 @@ class McpGuideTest {
     api.post(s.owner(), "/workspaces/{ws}/issues/{n}/work-logs", Map.of("workDate", TODAY, "hours", 1), s.ws(), n)
         .andExpect(status().isOk()).andExpect(jsonPath("$.workLogs[?(@.via == 'WEB')].byHuman").value(true));
 
-    String got = mcp.call("get_issue", args("number", n));
+    String got = mcp.call("get_issue", args("number", n, "include", List.of("workLogs")));
     assertThat(((Number) read(got, "$.summary.spentHours")).doubleValue()).isEqualTo(1.77);
     assertThat(((Number) read(got, "$.summary.spentHoursHuman")).doubleValue()).isEqualTo(1.75);
     // byHuman 은 사람의 시간일 때만 싣는다(false 는 빈 값 — 일감 #282)

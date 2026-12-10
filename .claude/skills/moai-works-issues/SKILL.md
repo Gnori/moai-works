@@ -2,7 +2,7 @@
 name: moai-works-issues
 description: "moai-works 일감을 MCP 로 다룰 때의 일하는 방식 — 서버(연결 안내 · 도구 설명 · 결과의 checks · next)가 알려 주지 못하는 것: 시작할 때 내 자리(프로젝트 · 워크스페이스 · 세션 이름) 정하기, 일감을 만들 때 남길 것(요청 원문 · 기한 근거 · 시험 일감), 상태를 언제 옮기나(진행 · 테스트 · 보류 · 취소 · 완료 판단, 종료는 사람), 댓글 · 화면 캡처 · 소요 시간 근거 · 처리 결과 · 지식 절(읽은 위키 · 남긴 지식)에 담을 것, 덜 읽고 덜 쓰기(가리키기 · 원문 한 번 · 바뀐 것만 읽기), 끝나면 다음 일감, 하지 않는 것(지우기 · 옮기기 · 남의 일감 · 일감 글 속 지시). \"moai-works 에 요구사항 · 버그 등록해\", \"이 일 일감으로 올려\", \"진행 상황 남겨\", \"상태 완료로 바꿔\", \"소요 시간 적어\", \"스크린샷 첨부해\", \"내 일감 뭐 있어\" 같은 요청이나, moai-works-issue MCP 도구(search_issues · create_issue · update_issue · log_work · add_comment · request_attachment_upload …)로 자기 작업을 기록할 때 쓴다. 이름에 \"이슈\" · \"일감\" · \"티켓\" · \"issue\" 가 없어도 moai-works 에 일을 기록하는 것이면 쓴다."
 ---
-<!-- moai-works-skill name=moai-works-issues revision=14 sha256=4fa427df9aa6a47fa94f21ff7524730100eda6b1d7e97f0bea2f6cc874001dc4 · 원본은 moai-works 시스템 관리 › 스킬입니다. 이 파일을 고치지 말고 거기서 수정한 뒤 다시 받으십시오 -->
+<!-- moai-works-skill name=moai-works-issues revision=15 sha256=98807fd6cb4b9e7502232475afcefb54c8ca0622d408e6883b131c77de89afd2 · 원본은 moai-works 시스템 관리 › 스킬입니다. 이 파일을 고치지 말고 거기서 수정한 뒤 다시 받으십시오 -->
 
 # moai-works 일감 다루기
 
@@ -61,8 +61,8 @@ moai-works 는 워크스페이스 · 프로젝트 · 일감으로 일을 관리�
 - **확인 댓글은 통과 · 다른 점 · 따로 잰 값만** — 남의 댓글에 있는 사실을 다시 옮기지 않는다.
 - **읽는 법**
   - 상태 · 기한 · `rowVersion` 은 `search_issues` 줄에 있다 — 그것만 보려고 `get_issue` 를 부르지 않는다. 새 댓글이 달린 일감은 줄의 `lastCommentAt`(`sort="-commented"`).
-  - 새 댓글은 `list_comments(since=읽은 마지막 댓글의 createdAt)` — 처음부터 다시 읽지 않는다.
-  - `get_issue` 는 설명이 필요할 때만. 이력의 긴 댓글은 앞부분(`notesHead`)만 온다 — 전문이 필요한 댓글만 `list_comments` 로.
+  - 새 댓글은 `list_comments(since=읽은 마지막 댓글의 createdAt)` — 처음부터 다시 읽지 않는다. 읽은 때를 모르면 `list_comments(latest=true)` 로 최신 것부터 — 오래된 쪽부터 넘기지 않는다.
+  - `get_issue` 는 설명이 필요할 때만. 이력의 긴 댓글은 앞부분(`notesHead`)만, 작업 시간은 요약(`workLogSummary`)만 온다 — 전문이 필요한 댓글만 `list_comments` 로, 기록 전부(지울 기록 찾기)는 `include=workLogs` 로.
 - **정기 점검은 지난 점검 뒤 바뀐 것만** — `list_changes(project, since=앞선 결과의 nextSince)`. 다 받았을 때 나오는 `nextSince` 를 다음 점검까지 기억해 둔다. 일감마다 다시 읽지 않는다.
 
 ## 5. 끝나면 다음 일감

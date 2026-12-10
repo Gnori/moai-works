@@ -1488,12 +1488,23 @@ public class IssueService {
    */
   @Transactional(readOnly = true)
   public IssueViews.CommentPage comments(ProjectContext ctx, int number, Instant since, int page, int size) {
+    return comments(ctx, number, since, page, size, false);
+  }
+
+  /**
+   * @param latest true 면 최신 것부터(첫 쪽이 가장 최근 것 — MCP list_comments latest, 일감 #988)
+   */
+  @Transactional(readOnly = true)
+  public IssueViews.CommentPage comments(ProjectContext ctx, int number, Instant since, int page, int size, boolean latest) {
     Issue issue = requireIssue(ctx, number);
     int p = Math.max(page, 0);
     int n = Math.min(Math.max(size, 1), MAX_COMMENT_PAGE);
+    org.springframework.data.domain.Sort.Direction dir = latest ? org.springframework.data.domain.Sort.Direction.DESC
+        : org.springframework.data.domain.Sort.Direction.ASC;
+    PageRequest request = PageRequest.of(p, n, org.springframework.data.domain.Sort.by(dir, "createdAt", "id"));
     org.springframework.data.domain.Page<IssueJournal> result = since == null
-        ? journals.findComments(issue.getId(), PageRequest.of(p, n))
-        : journals.findCommentsSince(issue.getId(), afterMillisecond(since), PageRequest.of(p, n));
+        ? journals.findComments(issue.getId(), request)
+        : journals.findCommentsSince(issue.getId(), afterMillisecond(since), request);
     Map<UUID, UserProfile> deleters = people(result.getContent().stream().map(IssueJournal::getNotesDeletedBy).toList());
     List<IssueViews.Comment> items = result.getContent().stream()
         .map(j -> new IssueViews.Comment(j.getId(), j.getActorType(), j.getActorId(), j.getActorName(), j.getVia(),

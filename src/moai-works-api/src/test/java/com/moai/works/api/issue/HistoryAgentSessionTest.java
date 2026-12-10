@@ -146,7 +146,9 @@ class HistoryAgentSessionTest {
     assertThat(comment(listed, "사람이 단 댓글")).doesNotContainKey("agentSession");
     String issue = mcp.call("get_issue", args("number", n, "include", List.of("journal", "workLogs")));
     List<Map<String, Object>> mcpLines = read(issue, "$.journal");
-    assertThat(comment(mcpLines, "일감의 세션으로")).containsEntry("agentSession", "moai-works");
+    // 일감의 세션이 MCP 로 쓴 줄은 via · agentSession 을 싣지 않는다(summary 에 한 번 — 일감 #988)
+    assertThat(comment(mcpLines, "일감의 세션으로")).doesNotContainKeys("via", "agentSession");
+    assertThat(comment(mcpLines, "내 세션으로")).containsEntry("agentSession", "side-session");
     assertThat(comment(mcpLines, "사람이 단 댓글")).doesNotContainKey("agentSession");
     List<String> mcpLogs = read(issue, "$.workLogs[?(@.note == '내 세션')].agentSession");
     assertThat(mcpLogs).containsExactly("side-session");

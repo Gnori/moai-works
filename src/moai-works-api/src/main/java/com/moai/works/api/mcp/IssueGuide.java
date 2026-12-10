@@ -154,8 +154,16 @@ class IssueGuide {
    * @param now        이 결과의 지금(serverTime)
    */
   Guide of(ProjectContext ctx, IssueViews.Detail d, UUID owner, Transition transition, Instant now) {
+    return of(ctx, d, owner, transition, now, false);
+  }
+
+  /**
+   * @param brief true 면 next 를 짧게 — 읽기(get_issue)는 상태별 한 줄과 도구 이름만(일감 #988: 읽기 호출이 일감마다 같은 긴 안내를 되풀이해
+   *              get_issue 의 약 6% 였다). 쓰기 결과(create_issue · update_issue)는 늘 자세히
+   */
+  Guide of(ProjectContext ctx, IssueViews.Detail d, UUID owner, Transition transition, Instant now, boolean brief) {
     try {
-      return guide(ctx, d, owner, transition, now);
+      return guide(ctx, d, owner, transition, now, brief);
     } catch (RuntimeException e) {
       // 길잡이는 쓰기를 막지 않는다 — 셈하다 틀려도(버그) 쓴 결과는 그대로 돌려주고 서버 로그에 남긴다
       log.error("[mcp] 일감 #{} 의 길잡이를 만들지 못했다 — summary 만 준다", d.number(), e);
@@ -164,7 +172,7 @@ class IssueGuide {
     }
   }
 
-  private Guide guide(ProjectContext ctx, IssueViews.Detail d, UUID owner, Transition transition, Instant now) {
+  private Guide guide(ProjectContext ctx, IssueViews.Detail d, UUID owner, Transition transition, Instant now, boolean brief) {
     IssueTemplateService.TemplateView template = templates.effectiveOrNull(ctx, d.type());
     IssueTemplateService.Check templateCheck = IssueTemplateService.check(template, d.type(), d.description());
     String heading = resultHeading(template);
@@ -246,7 +254,9 @@ class IssueGuide {
           + "## 제목 그대로 절을 채우십시오(update_issue 의 setSection 으로 하나씩 붙일 수 있습니다. 해당 없으면 '해당 없음').",
           items(templateCheck.missing())));
     }
-    return new Guide(summary(d, lastWorkLogAt, now), checks, next(d, checks, heading, knowledge.next(status)), templateCheck);
+    List<String> next = brief ? brief(d, checks, heading, knowledge.brief(status))
+        : next(d, checks, heading, knowledge.next(status));
+    return new Guide(summary(d, lastWorkLogAt, now), checks, next, templateCheck);
   }
 
   /**
@@ -287,6 +297,16 @@ class IssueGuide {
         return KNOWLEDGE_LEFT_NEXT;
       }
       return null;
+    }
+
+    /** {@link #next} 의 짧은 꼴 — 읽기(get_issue)용 */
+    String brief(Issue.Status status) {
+      String line = next(status);
+      if (line == null) {
+        return null;
+      }
+      return KNOWLEDGE_READ_NEXT.equals(line) ? "계획 전에 맡은 위키에서 주제를 찾아 읽고 '" + KNOWLEDGE_READ + "' 절에 적는다."
+          : "끝내기 전에 다시 쓸 지식을 위키에 남기고 '" + KNOWLEDGE_LEFT + "' 절에 적는다(없으면 '해당 없음 — 까닭').";
     }
   }
 
@@ -504,6 +524,35 @@ class IssueGuide {
       case DONE -> "종료(CLOSED)는 사람이 확인한 뒤 — Agent 는 여기서 멈추고 다음 일감을 잡는다: search_issues(agentSession=내 세션, status=open, sort=priority).";
       case CLOSED -> "닫힌 일감 — 같은 문제가 다시 나오면 다시 열지 말고 새 일감을 만들어 link_issues(type=RELATES)로 잇는다.";
       case CANCELLED -> "취소한 일감(이력은 남는다) — 다시 하게 되면 NEW · IN_PROGRESS 로 되돌린다. delete_issue 는 사용자가 지우라고 할 때만.";
+    });
+    return out;
+  }
+
+  /**
+   * 다음 할 일의 짧은 꼴 — 읽기(get_issue)용(일감 #988). 빠진 것 · 지식 절 · 상태별 걸음을 한 줄씩, 도구 이름과 꼭 줄 값만. 자세한 것은 쓰기
+   * 결과(update_issue)의 next 와 도구 설명에 있다
+   */
+  static List<String> brief(IssueViews.Detail d, List<Map<String, Object>> checks, String heading, String knowledge) {
+    List<String> out = new ArrayList<>();
+    if (checks.stream().anyMatch(c -> "WORK_LOG_MISSING".equals(c.get("code")))) {
+      out.add("먼저 log_work(checks 의 WORK_LOG_MISSING).");
+    }
+    if (checks.stream().anyMatch(c -> WARN.equals(c.get("level")) && !"WORK_LOG_MISSING".equals(c.get("code")))) {
+      out.add("checks 의 빠진 것을 update_issue 한 번으로 채운다.");
+    }
+    if (knowledge != null) {
+      out.add(knowledge);
+    }
+    out.add(switch (d.status()) {
+      case NEW, REQUIREMENT_CONFIRMED -> "시작: update_issue(status=IN_PROGRESS, startDate, plannedEndDate, estimatedHours).";
+      case IN_PROGRESS -> "구간이 끝나면 log_work → TESTING · DONE(setSection(" + heading + ") · checkItems).";
+      case TESTING -> "확인이 끝나면 log_work → DONE(setSection(" + heading + ") · checkItems) · 문제면 IN_PROGRESS · 관리자 확인은 REVIEW(reason).";
+      case CONFIRMED -> "DONE: update_issue(status=DONE, setSection(" + heading + ") · checkItems).";
+      case REQUIREMENT_REVIEW, REVIEW -> "관리자 확인을 기다린다 — 시간을 적지 않고 다른 일감을 잡는다.";
+      case ON_HOLD -> "풀리면 update_issue(status=IN_PROGRESS, comment=무엇이 풀렸나).";
+      case DONE -> "종료는 사람이 — 다음 일감: search_issues(agentSession=내 세션, status=open, sort=priority).";
+      case CLOSED -> "닫힌 일감 — 같은 문제는 새 일감 + link_issues(type=RELATES).";
+      case CANCELLED -> "취소한 일감 — 다시 하면 NEW · IN_PROGRESS 로.";
     });
     return out;
   }

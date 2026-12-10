@@ -105,8 +105,10 @@ class WorkLogMcpTest {
     assertThat((String) read(curator.call("delete_work_log", args("number", n, "workLogId", mine, "reason", "또")),
         "$.error.code")).isEqualTo("WORK_LOG_NOT_FOUND");
 
-    // get_issue — 지운 기록도 id 와 deleted 로 남고, 합계에서 빠진다
-    String issue = curator.call("get_issue", args("number", n));
+    // get_issue(include=workLogs) — 지운 기록도 id 와 deleted 로 남고, 합계에서 빠진다. 기본은 요약(지운 수 · 일감 #988)
+    assertThat((Integer) read(curator.call("get_issue", args("number", n)), "$.workLogSummary.deleted")).isEqualTo(1);
+    // 작업 시간 줄은 기본 이력 20줄에서 빠지므로 include=journal 로 본다(일감 #988)
+    String issue = curator.call("get_issue", args("number", n, "include", List.of("workLogs", "journal")));
     assertThat((List<Boolean>) read(issue, "$.workLogs[?(@.id == '" + mine + "')].deleted")).containsExactly(true);
     assertThat((List<String>) read(issue, "$.workLogs[?(@.id == '" + mine + "')].deletedBy.username"))
         .containsExactly(s.curator().username());
@@ -155,7 +157,7 @@ class WorkLogMcpTest {
     curator.call("add_comment", args("number", n, "text", "진행 메모"));
     String loggedMine = curator.call("log_work", args("number", n, "workDate", TODAY, "hours", 0.5));
     owner.call("log_work", args("number", n, "workDate", TODAY, "hours", 0.25));
-    String issue = curator.call("get_issue", args("number", n));
+    String issue = curator.call("get_issue", args("number", n, "include", List.of("workLogs")));
     assertThat((String) read(issue, "$.summary.statusChangedAt")).isEqualTo(startedAt);
     serverTimeIsNow(issue);
     // lastWorkLogAt 은 키 주인(큐레이터)의 기록 — 소유자가 나중에 적은 것이 아니다

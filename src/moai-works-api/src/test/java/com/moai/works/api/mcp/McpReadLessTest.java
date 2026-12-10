@@ -164,4 +164,63 @@ class McpReadLessTest {
     assertThat((Integer) read(mcp.call("update_issue", args("number", talked, "rowVersion", rv, "title", "댓글 있음 2")),
         "$.summary.rowVersion")).isEqualTo(rv + 1);
   }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void get_issue_는_작업_시간을_요약만_이력에서_작업_시간_줄과_같은_세션의_경로를_빼고_next_는_짧게() throws Exception {
+    McpTestClient mcp = space();
+    int n = read(mcp.call("create_issue", args("project", P, "type", "feature", "title", "덜 싣기", "agentSession", "s1")),
+        "$.summary.number");
+    String moved = mcp.call("update_issue", args("number", n, "rowVersion", 1, "status", "IN_PROGRESS", "startDate", "2026-12-10",
+        "plannedEndDate", "2026-12-11", "estimatedHours", 1));
+    String first = read(mcp.call("log_work", args("number", n, "hours", 0.1, "note", "첫 기록")), "$.workLogId");
+    mcp.call("log_work", args("number", n, "hours", 0.2, "note", "둘째 기록"));
+    mcp.call("delete_work_log", args("number", n, "workLogId", first, "reason", "틀림"));
+    mcp.call("add_comment", args("number", n, "text", "같은 세션"));
+    mcp.call("add_comment", args("number", n, "text", "다른 세션", "agentSession", "s2"));
+
+    String issue = mcp.call("get_issue", args("number", n));
+    // 작업 시간은 요약 — 지우지 않은 수 · 지운 수 · 마지막 기록
+    assertThat((Map<String, Object>) read(issue, "$")).doesNotContainKey("workLogs");
+    assertThat((Integer) read(issue, "$.workLogSummary.count")).isEqualTo(1);
+    assertThat((Integer) read(issue, "$.workLogSummary.deleted")).isEqualTo(1);
+    assertThat((String) read(issue, "$.workLogSummary.last.note")).isEqualTo("둘째 기록");
+    // 이력에 작업 시간만 적은 줄은 없다 — journalCount 는 전체 수
+    List<Object> journal = read(issue, "$.journal");
+    assertThat((List<Object>) read(issue, "$.journal[?(@.changes[0].field == 'workLog')]")).isEmpty();
+    assertThat((Integer) read(issue, "$.journalCount")).isGreaterThan(journal.size());
+    // 일감의 세션(s1)이 MCP 로 쓴 줄은 via · agentSession 이 없고, 다른 세션 줄은 그대로
+    Map<String, Object> same = ((List<Map<String, Object>>) read(issue, "$.journal[?(@.notes == '같은 세션')]")).get(0);
+    assertThat(same).doesNotContainKeys("via", "agentSession");
+    Map<String, Object> other = ((List<Map<String, Object>>) read(issue, "$.journal[?(@.notes == '다른 세션')]")).get(0);
+    assertThat(other).containsEntry("via", "MCP").containsEntry("agentSession", "s2");
+    // next 는 짧게 — 쓰기 결과(update_issue)보다 짧다
+    String readNext = String.join("", (List<String>) read(issue, "$.next"));
+    String writeNext = String.join("", (List<String>) read(moved, "$.next"));
+    assertThat(readNext).contains("log_work").hasSizeLessThan(writeNext.length());
+
+    // include=workLogs 면 기록 모두(지운 것도), include=journal 이면 작업 시간 줄까지
+    String full = mcp.call("get_issue", args("number", n, "include", List.of("workLogs", "journal")));
+    assertThat((List<Object>) read(full, "$.workLogs")).hasSize(2);
+    assertThat((Map<String, Object>) read(full, "$")).doesNotContainKey("workLogSummary");
+    assertThat((List<Object>) read(full, "$.journal[?(@.changes[0].field == 'workLog')]")).hasSize(3);
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void list_comments_latest_는_최신_것부터() throws Exception {
+    McpTestClient mcp = space();
+    int n = read(mcp.call("create_issue", args("project", P, "type", "feature", "title", "최신 댓글")), "$.summary.number");
+    for (int i = 1; i <= 23; i++) {
+      mcp.call("add_comment", args("number", n, "text", "댓글 " + i));
+    }
+    String oldest = mcp.call("list_comments", args("number", n));
+    assertThat((List<String>) read(oldest, "$.items[*].notes")).first().isEqualTo("댓글 1");
+    String latest = mcp.call("list_comments", args("number", n, "latest", true));
+    List<String> notes = read(latest, "$.items[*].notes");
+    assertThat(notes).hasSize(20).startsWith("댓글 23", "댓글 22").endsWith("댓글 4");
+    assertThat((Boolean) read(latest, "$.hasNext")).isTrue();
+    assertThat((List<String>) read(mcp.call("list_comments", args("number", n, "latest", true, "page", 1)), "$.items[*].notes"))
+        .containsExactly("댓글 3", "댓글 2", "댓글 1");
+  }
 }

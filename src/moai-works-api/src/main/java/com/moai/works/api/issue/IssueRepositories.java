@@ -65,8 +65,8 @@ public final class IssueRepositories {
   public interface Journals extends JpaRepository<IssueJournal, UUID> {
     List<IssueJournal> findByIssueIdOrderByCreatedAtAscIdAsc(UUID issueId);
 
-    /** 그 일감의 댓글(지운 것 포함) — 오래된 것부터 한 쪽씩 */
-    @Query("select j from IssueJournal j where j.issueId = ?1 and j.notes is not null order by j.createdAt asc, j.id asc")
+    /** 그 일감의 댓글(지운 것 포함) — 한 쪽씩, 차례는 Pageable 의 Sort(createdAt · id — 오래된 것부터 · 최신 것부터, 일감 #988) */
+    @Query("select j from IssueJournal j where j.issueId = ?1 and j.notes is not null")
     org.springframework.data.domain.Page<IssueJournal> findComments(UUID issueId, org.springframework.data.domain.Pageable page);
 
     /** 프로젝트에서 바뀐 것(list_changes, 일감 #676) — 그 프로젝트(지금) 의 지우지 않은 일감들의 이력 줄, 그 시각 뒤의 것을 오래된 것부터 */
@@ -93,9 +93,9 @@ public final class IssueRepositories {
     org.springframework.data.domain.Page<IssueJournal> findProjectChangesWithoutSession(UUID projectId, Instant since,
         org.springframework.data.domain.Pageable page);
 
-    /** 그 시각 뒤에 달리거나 고치거나 지운 댓글 — 오래된 것부터 한 쪽씩(list_comments since, 일감 #675) */
+    /** 그 시각 뒤에 달리거나 고치거나 지운 댓글 — 한 쪽씩(list_comments since, 일감 #675), 차례는 Pageable 의 Sort(일감 #988) */
     @Query("select j from IssueJournal j where j.issueId = ?1 and j.notes is not null and (j.createdAt > ?2 or j.notesEditedAt > ?2 "
-        + "or j.notesDeletedAt > ?2) order by j.createdAt asc, j.id asc")
+        + "or j.notesDeletedAt > ?2)")
     org.springframework.data.domain.Page<IssueJournal> findCommentsSince(UUID issueId, Instant since,
         org.springframework.data.domain.Pageable page);
 
