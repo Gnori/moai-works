@@ -211,7 +211,10 @@ public class IssueTemplateService {
   }
 
   /** 프로젝트에서 그 유형에 쓰이는 템플릿 — 템플릿이 없는 유형(옛 유형 · 모르는 유형)이면 null (MCP 결과의 checks — 일감 #182) */
-  @Transactional(readOnly = true)
+  // 실패해도 바깥 트랜잭션에 되돌림 표시를 남기지 않는다(일감 #996) — MCP 결과의 길잡이(IssueGuide)가 도구의 쓰기 뒤에 이 읽기를 부르고, 실패하면
+  // 잡고 줄인 길잡이로 이어 간다. 표시가 남으면 도구는 성공을 돌려주는데 커밋이 UnexpectedRollbackException 으로 실패해 쓴 것까지 사라진다(MCP 도구
+  // 호출은 접근 기록과 한 트랜잭션). 읽기만 하므로 되돌릴 것이 없다. DB 오류는 이것으로 막지 못한다(그때는 요청이 실패한다)
+  @Transactional(readOnly = true, noRollbackFor = RuntimeException.class)
   public TemplateView effectiveOrNull(ProjectContext ctx, String typeKey) {
     IssueType t = typeKey == null ? null : types.findById(typeKey).orElse(null);
     if (t == null || !t.isActive()) {

@@ -678,7 +678,10 @@ public class IssueService {
    * 바로 아래 하위 일감(지운 것 빼고)에 적힌 작업 시간(지운 것 빼고) — 누가 · 언제든. 하위는 상위와 같은 프로젝트다(상위 FK)라 상위를 읽을 수
    * 있으면 읽을 수 있다. MCP update_issue 가 진행 · 테스트 구간을 끝낼 때 그 구간의 시간이 하위(시험 일감)에 적혔는지 본다(일감 #275).
    */
-  @Transactional(readOnly = true)
+  // 실패해도 바깥 트랜잭션에 되돌림 표시를 남기지 않는다(일감 #996) — MCP 결과의 길잡이(IssueGuide)가 도구의 쓰기 뒤에 이 읽기를 부르고, 실패하면
+  // 잡고 줄인 길잡이로 이어 간다. 표시가 남으면 도구는 성공을 돌려주는데 커밋이 UnexpectedRollbackException 으로 실패해 쓴 것까지 사라진다(MCP 도구
+  // 호출은 접근 기록과 한 트랜잭션). 읽기만 하므로 되돌릴 것이 없다. DB 오류는 이것으로 막지 못한다(그때는 요청이 실패한다)
+  @Transactional(readOnly = true, noRollbackFor = RuntimeException.class)
   public List<IssueViews.ChildWorkLog> childWorkLogs(ProjectContext ctx, int number) {
     Map<UUID, Integer> numbers = issues.findChildren(requireIssue(ctx, number).getId()).stream()
         .collect(Collectors.toMap(Issue::getId, Issue::getNumber));

@@ -165,7 +165,9 @@ class IssueGuide {
     try {
       return guide(ctx, d, owner, transition, now, brief);
     } catch (RuntimeException e) {
-      // 길잡이는 쓰기를 막지 않는다 — 셈하다 틀려도(버그) 쓴 결과는 그대로 돌려주고 서버 로그에 남긴다
+      // 길잡이는 쓰기를 막지 않는다 — 셈하다 틀려도(버그) 쓴 결과는 그대로 돌려주고 서버 로그에 남긴다. 여기서 부르는 읽기(템플릿 · 모듈 · 하위
+      // 기록)는 noRollbackFor 라 실패해도 도구 호출의 트랜잭션에 되돌림 표시를 남기지 않는다(일감 #996 — 남기면 쓴 것까지 커밋에서 사라진다).
+      // 길잡이에 새 읽기를 더하면 같은 표시를 하고 IssueGuideReadFailureTest 에 더한다
       log.error("[mcp] 일감 #{} 의 길잡이를 만들지 못했다 — summary 만 준다", d.number(), e);
       return new Guide(summary(d, lastWorkLogAt(d.workLogs(), owner), now), List.of(),
           next(d, List.of(), RESULT_HEADINGS.get(0)), new IssueTemplateService.Check(d.type(), null, List.of()));

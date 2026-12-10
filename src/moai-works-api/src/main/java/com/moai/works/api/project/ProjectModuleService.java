@@ -75,7 +75,10 @@ public class ProjectModuleService {
   }
 
   /** 이 프로젝트에서 쓰는 모듈 key — 순서대로(MCP 결과의 checks 가 관련 모듈이 빠졌는지 알릴 때 — 일감 #182) */
-  @Transactional(readOnly = true)
+  // 실패해도 바깥 트랜잭션에 되돌림 표시를 남기지 않는다(일감 #996) — MCP 결과의 길잡이(IssueGuide)가 도구의 쓰기 뒤에 이 읽기를 부르고, 실패하면
+  // 잡고 줄인 길잡이로 이어 간다. 표시가 남으면 도구는 성공을 돌려주는데 커밋이 UnexpectedRollbackException 으로 실패해 쓴 것까지 사라진다(MCP 도구
+  // 호출은 접근 기록과 한 트랜잭션). 읽기만 하므로 되돌릴 것이 없다. DB 오류는 이것으로 막지 못한다(그때는 요청이 실패한다)
+  @Transactional(readOnly = true, noRollbackFor = RuntimeException.class)
   public List<String> activeKeys(ProjectContext ctx) {
     return modules.findOrdered(ctx.projectId()).stream().filter(ProjectModule::isActive).map(ProjectModule::getKey).toList();
   }
