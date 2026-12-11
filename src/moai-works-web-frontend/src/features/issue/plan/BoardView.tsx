@@ -50,7 +50,7 @@ type CardSize = 'simple' | 'detail';
 
 /**
  * 칸반 탭 — 열은 상태(열린 상태 여덟 · 완료, 「취소도」를 켜면 취소), 카드를 다른 열에 놓으면 상태가 바뀐다(2026-12-11, 일감 #1020,
- * 목업 docs/design/mockups/kanban-*.html). 종료는 보드에 두지 않는다(사람이 완료를 확인해 닫는 단계). 빈 열은 좁게 접는다 — 그래도 놓을 수 있다.
+ * 목업 docs/design/mockups/kanban-*.html). 종료는 보드에 두지 않는다(사람이 완료를 확인해 닫는 단계). 빈 열도 다른 열과 같은 폭이다 — 접으면 어떤 상태인지 읽기 어렵고, 끄는 동안 펴지며 열이 밀려났다(일감 #1026).
  * 보류 · 취소 · 확인요청 · 확인요청 되돌리기는 까닭 창을 먼저 연다. 확인완료 두 열은 관리자(또는 project.manage)만 — 아니면 놓을 수 없다고 보인다(판정은 api).
  * 카드 크기는 간단 · 상세 두 가지 — 주소(card)와 내 설정(localStorage)에 남는다.
  */
@@ -217,61 +217,51 @@ export function BoardView({ slug, project }: { slug: string; project: ProjectDet
         {columns.map(({ status: colStatus, items: colItems }) => {
           const over = drag?.over === colStatus && dragging ? kindFor(dragging, colStatus) : null;
           const tone = over === 'ok' || over === 'reason' ? 'primary' : over === 'blocked' ? 'error' : null;
-          const folded = colItems.length === 0 && !(drag && dragging);
           return (
             <Box
               key={colStatus}
               data-board-col={colStatus}
               sx={{
-                width: folded ? 44 : { xs: '82vw', sm: 264 },
+                width: { xs: '82vw', sm: 264 },
                 flexShrink: 0,
                 minHeight: 360,
                 borderRadius: 2.5,
                 backgroundColor: (theme) => (tone ? tint(theme, tone, 0.08) : planPalette(theme).background.subtle),
                 outline: tone ? 2 : 0,
                 outlineColor: tone ? `${tone}.main` : undefined,
-                p: folded ? 0 : 1.25,
+                p: 1.25,
                 scrollSnapAlign: 'start',
-                transition: 'width .15s',
               }}
             >
-              {folded ? (
-                <Typography variant="caption" sx={{ display: 'block', writingMode: 'vertical-rl', mx: 'auto', mt: 1.5, fontWeight: 700, color: 'text.secondary', letterSpacing: 1 }}>
-                  {t(`status.${colStatus}`)} 0
-                </Typography>
-              ) : (
-                <>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.25, px: 0.5 }}>
-                    <IssueStatusChip status={colStatus} />
-                    <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-                      {colItems.length}
-                    </Typography>
-                  </Stack>
-                  {over === 'blocked' && (
-                    <Typography variant="caption" sx={{ display: 'block', color: 'error.main', fontWeight: 700, mb: 1, px: 0.5 }}>
-                      {t('plan.board.managerOnly')}
-                    </Typography>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.25, px: 0.5 }}>
+                  <IssueStatusChip status={colStatus} />
+                  <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
+                    {colItems.length}
+                  </Typography>
+                </Stack>
+                {over === 'blocked' && (
+                  <Typography variant="caption" sx={{ display: 'block', color: 'error.main', fontWeight: 700, mb: 1, px: 0.5 }}>
+                    {t('plan.board.managerOnly')}
+                  </Typography>
+                )}
+                <Stack spacing={1}>
+                  {colItems.map((item) => (
+                    <BoardCard
+                      key={item.number}
+                      slug={slug}
+                      item={item}
+                      size={card}
+                      typeName={typeName(item.type)}
+                      ghost={drag?.number === item.number}
+                      dragProps={canEdit ? cardDrag(item.number) : undefined}
+                    />
+                  ))}
+                  {over && over !== 'blocked' && drag && dragging?.status !== colStatus && (
+                    <Box sx={{ height: card === 'detail' ? 120 : 44, border: 2, borderStyle: 'dashed', borderColor: 'primary.main', borderRadius: 2, display: 'grid', placeItems: 'center', typography: 'caption', fontWeight: 700, color: 'primary.main' }}>
+                      {t('plan.board.dropHere', { status: t(`status.${colStatus}`) })}
+                    </Box>
                   )}
-                  <Stack spacing={1}>
-                    {colItems.map((item) => (
-                      <BoardCard
-                        key={item.number}
-                        slug={slug}
-                        item={item}
-                        size={card}
-                        typeName={typeName(item.type)}
-                        ghost={drag?.number === item.number}
-                        dragProps={canEdit ? cardDrag(item.number) : undefined}
-                      />
-                    ))}
-                    {over && over !== 'blocked' && drag && dragging?.status !== colStatus && (
-                      <Box sx={{ height: card === 'detail' ? 120 : 44, border: 2, borderStyle: 'dashed', borderColor: 'primary.main', borderRadius: 2, display: 'grid', placeItems: 'center', typography: 'caption', fontWeight: 700, color: 'primary.main' }}>
-                        {t('plan.board.dropHere', { status: t(`status.${colStatus}`) })}
-                      </Box>
-                    )}
-                  </Stack>
-                </>
-              )}
+                </Stack>
             </Box>
           );
         })}
