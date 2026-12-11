@@ -331,10 +331,10 @@
 
    | 종류 | 뜻 | source 화면의 target 줄 | target 화면의 source 줄 |
    |---|---|---|---|
-   | `RELATES` | 관련 | 관련 일감 | 관련 일감 |
-   | `BLOCKS` | source 가 끝나야 target 을 한다 | 이 일감이 막는 일감 | 이 일감을 막는 일감 |
-   | `PRECEDES` | source 가 먼저 | 후행 일감 | 선행 일감 |
-   | `DUPLICATES` | source 가 target 의 중복 | 중복 원본 | 이 일감의 중복 |
+   | `RELATES` | 관련 | 관련 | 관련 |
+   | `BLOCKS` | source 가 끝나야 target 을 한다 | 차단됨 | 차단함 |
+   | `PRECEDES` | source 가 먼저 | 후행 | 선행 |
+   | `DUPLICATES` | source 가 target 의 중복 | 원본 | 중복 |
 
    화면 · 이력 · 알림은 상대 일감 번호 앞에 상대 일감이 무엇인지를 붙여야 한다(2026-12-11 요구자, 일감 #1018 — 지금 보는 일감의 처지를 붙이면 옆 번호 것으로 거꾸로 읽힌다).
 
@@ -349,7 +349,7 @@
 10. 연결을 알릴 때 상대가 다른 프로젝트 일감이면 상대 제목은 싣지 않고 번호만 싣는다 — 받는 사람이 그 프로젝트를 못 읽을 수 있다.
 
 **수용 기준**
-- [x] 12 → 15 로 `BLOCKS` 를 걸면 12 의 보기에 `OUTGOING` #15, 15 의 보기에 `INCOMING` #12 가 있다 (IssueTest). 화면에는 12 에 "이 일감이 막는 일감 #15", 15 에 "이 일감을 막는 일감 #12" 가 보인다 (describe.test, 2026-12-11 일감 #1018)
+- [x] 12 → 15 로 `BLOCKS` 를 걸면 12 의 보기에 `OUTGOING` #15, 15 의 보기에 `INCOMING` #12 가 있다 (IssueTest). 화면에는 12 에 "차단됨 #15"(15 가 막힘), 15 에 "차단함 #12"(12 가 막음)가 보인다 (describe.test, 2026-12-11 일감 #1018)
 - [x] 같은 두 일감에 다시 걸면(방향 · 종류가 달라도) 409 `ISSUE_LINK_EXISTS` 다 (IssueTest)
 - [x] 자기 자신에게 걸면 400, 없는 번호는 400 `LINK_TARGET_NOT_FOUND` 다 (IssueTest)
 - [x] 다른 프로젝트 일감과 걸면 양쪽에 보이고(상대의 프로젝트와 함께), 읽을 수 없는 프로젝트의 일감과는 걸 수 없으며(400 `LINK_TARGET_NOT_FOUND`) 그런 연결은 못 읽는 사람의 보기에서 빠진다 (WorkspaceIssueTest 2026-11-24)

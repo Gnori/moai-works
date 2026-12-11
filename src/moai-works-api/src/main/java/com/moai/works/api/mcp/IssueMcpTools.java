@@ -256,7 +256,7 @@ public class IssueMcpTools {
 
   @Tool(name = "get_issue", description = "일감 하나를 번호로. 맨 위 summary(번호 · 상태 · rowVersion · 날짜 · 시간 · statusChangedAt · "
       + "lastWorkLogAt · serverTime) · checks(빠진 것 — 막지 않는다) · next(다음 할 일), 그 뒤 설명 · 사람 · 상위 · 하위 · 연결(links — direction OUTGOING 이면 이 일감이 원본이라 "
-      + "PRECEDES 의 상대는 후행 일감, INCOMING 이면 상대가 원본이라 선행 일감 · BLOCKS 면 이 일감을 막는 일감) · "
+      + "PRECEDES 의 상대는 후행, INCOMING 이면 상대가 원본이라 선행 · BLOCKS 면 상대가 이 일감을 막음) · "
       + "workLogSummary(작업 시간 기록 수 · 지운 수 · 마지막 기록 — 모두는 include=workLogs, byHuman 은 사람이 한 시간) · journal(이력 · 댓글 — "
       + "최근 " + IssueShapes.JOURNAL_RECENT + "줄, 작업 시간만 적은 줄은 빼고, journalCount 가 전체 수. 설명이 바뀐 줄은 글자 수만, 긴 댓글은 "
       + "앞부분(notesHead)만. via · agentSession 이 없는 줄은 일감의 agentSession 이 MCP 로 쓴 줄). 빈 값은 싣지 않는다. "
@@ -782,9 +782,9 @@ public class IssueMcpTools {
   }
 
   @Tool(name = "link_issues", description = "두 일감을 잇는다 — number 가 원본, target 이 대상. RELATES(관련) · BLOCKS(number 가 target 을 막음) · "
-      + "PRECEDES(number 가 먼저 — target 은 후행 일감) · DUPLICATES(number 가 target 의 중복 — target 은 원본). "
+      + "PRECEDES(number 가 먼저 — target 은 후행) · DUPLICATES(number 가 target 의 중복 — target 은 원본). "
       + "links 의 direction 은 그 일감 쪽에서 본 것: OUTGOING = 그 일감이 원본, INCOMING = 상대가 원본. "
-      + "화면은 상대 일감이 무엇인지로 보인다(target 화면에 「선행 일감 #number」). 대상은 같은 워크스페이스의 번호(다른 프로젝트 일감도 된다).")
+      + "화면은 상대 일감이 무엇인지로 보인다(target 화면에 「선행 #number」). 대상은 같은 워크스페이스의 번호(다른 프로젝트 일감도 된다).")
   public Map<String, Object> linkIssues(@ToolParam(required = false, description = McpScope.ISSUE_PROJECT_PARAM) String project,
       @ToolParam(required = false, description = McpScope.ISSUE_WORKSPACE_PARAM) String workspace,
       @ToolParam(description = "이 일감(원본) 번호") int number, @ToolParam(description = "대상 일감 번호") int target,

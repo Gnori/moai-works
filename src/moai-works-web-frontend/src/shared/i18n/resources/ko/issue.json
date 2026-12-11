@@ -125,16 +125,16 @@
       "DUPLICATES": "이 일감은 대상 일감과 같은 일입니다."
     },
     "OUTGOING": {
-      "RELATES": "관련 일감",
-      "BLOCKS": "이 일감이 막는 일감",
-      "PRECEDES": "후행 일감",
-      "DUPLICATES": "중복 원본"
+      "RELATES": "관련",
+      "BLOCKS": "차단됨",
+      "PRECEDES": "후행",
+      "DUPLICATES": "원본"
     },
     "INCOMING": {
-      "RELATES": "관련 일감",
-      "BLOCKS": "이 일감을 막는 일감",
-      "PRECEDES": "선행 일감",
-      "DUPLICATES": "이 일감의 중복"
+      "RELATES": "관련",
+      "BLOCKS": "차단함",
+      "PRECEDES": "선행",
+      "DUPLICATES": "중복"
     }
   },
   "list": {
