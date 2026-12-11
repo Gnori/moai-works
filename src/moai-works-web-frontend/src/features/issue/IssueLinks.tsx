@@ -78,7 +78,7 @@ export function IssueRefRow({ slug, currentProjectKey, issue, lead, trail, divid
 }
 
 /**
- * 연결 일감 — 이 일감 쪽에서 읽은 연결 종류("차단함" · "차단됨")와 대상. 넣고 빼기는 issue.edit 가 있을 때만(표시만 — 판정은 api).
+ * 연결 일감 — 상대 일감이 무엇인지 말하는 칩("선행 일감" · "이 일감을 막는 일감", 일감 #1018)과 상대 일감. 넣고 빼기는 issue.edit 가 있을 때만(표시만 — 판정은 api).
  */
 export function IssueLinks({ slug, issue, canEdit }: { slug: string; issue: IssueDetail; canEdit: boolean }) {
   const { t } = useTranslation('issue');

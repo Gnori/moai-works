@@ -69,7 +69,7 @@ describe('이력의 바뀐 필드 읽기 (서버가 적는 모양 그대로)', (
       number: 12,
       raw: 'BLOCKS #12',
     });
-    // 지금 서버가 적는 모양 — 이 일감 쪽에서 본 방향이 있다(차단됨)
+    // 지금 서버가 적는 모양 — 이 일감 쪽에서 본 방향이 있다(INCOMING = 상대가 이 일감을 막는다)
     expect(readChange({ field: 'link', before: null, after: { type: 'BLOCKS', direction: 'INCOMING', number: 3 } }))
       .toMatchObject({ kind: 'link', action: 'added', type: 'BLOCKS', direction: 'INCOMING', number: 3 });
     expect(readChange({ field: 'link', before: 'RELATES #4', after: null })).toMatchObject({

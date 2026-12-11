@@ -329,12 +329,14 @@
 **세부 요구사항**
 1. 표 `issue_link`(id · source · target · 연결 종류 · 만든 사람 · 만든 때)에 다음 종류를 둬야 한다.
 
-   | 종류 | source 에서 보면 | target 에서 보면 |
-   |---|---|---|
-   | `RELATES` | 관련 | 관련 |
-   | `BLOCKS` | 차단함 | 차단됨 |
-   | `PRECEDES` | 선행함 | 후행함 |
-   | `DUPLICATES` | 중복함(이 일감이 저 일감의 중복) | 중복됨 |
+   | 종류 | 뜻 | source 화면의 target 줄 | target 화면의 source 줄 |
+   |---|---|---|---|
+   | `RELATES` | 관련 | 관련 일감 | 관련 일감 |
+   | `BLOCKS` | source 가 끝나야 target 을 한다 | 이 일감이 막는 일감 | 이 일감을 막는 일감 |
+   | `PRECEDES` | source 가 먼저 | 후행 일감 | 선행 일감 |
+   | `DUPLICATES` | source 가 target 의 중복 | 중복 원본 | 이 일감의 중복 |
+
+   화면 · 이력 · 알림은 상대 일감 번호 앞에 상대 일감이 무엇인지를 붙여야 한다(2026-12-11 요구자, 일감 #1018 — 지금 보는 일감의 처지를 붙이면 옆 번호 것으로 거꾸로 읽힌다).
 
 2. `POST /workspaces/{workspace}/issues/{number}/links` `{target, type}` 는 `@IssueApi(issue.edit)` 여야 한다. 경로의 일감이 source 다.
 3. 대상(`target`)은 같은 워크스페이스의 번호다 — 지우지 않았고 거는 사람이 지금 읽을 수 있는 일감이어야 한다(다른 프로젝트여도 된다). 아니면(없음 · 읽을 수 없음을 가리지 않고) 400 `LINK_TARGET_NOT_FOUND` 다. 대상의 프로젝트가 보관돼 있으면 409 `PROJECT_NOT_WRITABLE`, 자기 자신은 400 `INVALID_ISSUE_LINK` 다.
@@ -347,7 +349,7 @@
 10. 연결을 알릴 때 상대가 다른 프로젝트 일감이면 상대 제목은 싣지 않고 번호만 싣는다 — 받는 사람이 그 프로젝트를 못 읽을 수 있다.
 
 **수용 기준**
-- [x] 12 → 15 로 `BLOCKS` 를 걸면 12 의 보기에 "차단함 #15", 15 의 보기에 "차단됨 #12" 가 보인다 (IssueTest)
+- [x] 12 → 15 로 `BLOCKS` 를 걸면 12 의 보기에 `OUTGOING` #15, 15 의 보기에 `INCOMING` #12 가 있다 (IssueTest). 화면에는 12 에 "이 일감이 막는 일감 #15", 15 에 "이 일감을 막는 일감 #12" 가 보인다 (describe.test, 2026-12-11 일감 #1018)
 - [x] 같은 두 일감에 다시 걸면(방향 · 종류가 달라도) 409 `ISSUE_LINK_EXISTS` 다 (IssueTest)
 - [x] 자기 자신에게 걸면 400, 없는 번호는 400 `LINK_TARGET_NOT_FOUND` 다 (IssueTest)
 - [x] 다른 프로젝트 일감과 걸면 양쪽에 보이고(상대의 프로젝트와 함께), 읽을 수 없는 프로젝트의 일감과는 걸 수 없으며(400 `LINK_TARGET_NOT_FOUND`) 그런 연결은 못 읽는 사람의 보기에서 빠진다 (WorkspaceIssueTest 2026-11-24)

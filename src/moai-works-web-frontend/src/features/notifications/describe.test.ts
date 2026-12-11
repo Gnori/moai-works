@@ -123,11 +123,18 @@ describe('알림 문장 · 링크 (describeNotification)', () => {
     );
     // 아는 필드는 번역, 서버가 새로 더한 필드는 이름 그대로
     expect(say('issue.updated')).toBe('김철수 님이 웹 #12 「로그인 실패」을(를) 수정했습니다: 제목 · 완료 기한 · mystery');
-    expect(say('issue.linked')).toBe('김철수 님이 웹 #12 「로그인 실패」에 #20 「배포」을(를) 연결했습니다 (차단함)');
+    expect(say('issue.linked')).toBe('김철수 님이 웹 #12 「로그인 실패」에 #20 「배포」을(를) 연결했습니다 (이 일감이 막는 일감)');
     // 다른 프로젝트 일감과 이으면 서버가 상대 제목을 싣지 않는다 — 번호만(받는 사람이 그 프로젝트를 못 읽을 수 있다)
     expect(
       describeNotification(ko, item('issue.linked', { ...issueParams, linkType: 'BLOCKS', direction: 'OUTGOING', otherNumber: 57 })).text,
-    ).toBe('김철수 님이 웹 #12 「로그인 실패」에 #57 을(를) 연결했습니다 (차단함)');
+    ).toBe('김철수 님이 웹 #12 「로그인 실패」에 #57 을(를) 연결했습니다 (이 일감이 막는 일감)');
+    // 연결 말은 상대 일감이 무엇인지 말한다 — #20 이 먼저(INCOMING)면 「선행 일감」(일감 #1018)
+    const precedes = (direction: string) =>
+      describeNotification(ko, item('issue.linked', { ...issueParams, linkType: 'PRECEDES', direction, otherNumber: 20 })).text;
+    expect(precedes('INCOMING')).toBe('김철수 님이 웹 #12 「로그인 실패」에 #20 을(를) 연결했습니다 (선행 일감)');
+    expect(precedes('OUTGOING')).toBe('김철수 님이 웹 #12 「로그인 실패」에 #20 을(를) 연결했습니다 (후행 일감)');
+    expect(describeNotification(en, item('issue.linked', { ...issueParams, linkType: 'PRECEDES', direction: 'INCOMING', otherNumber: 20 })).text)
+      .toContain('(Previous issue)');
     expect(say('issue.work_logged')).toBe('김철수 님이 웹 #12 「로그인 실패」에 작업 시간 2시간을 적었습니다 · 소요 시간 5.5시간 / 예상 8시간');
     // 아침 알림은 한 사람이 없다
     expect(say('issue.due_soon', { actorName: null })).toBe('웹 #12 「로그인 실패」의 완료 기한이 내일(2026-11-23)입니다');

@@ -125,16 +125,16 @@
       "DUPLICATES": "This issue is the same work as the target issue."
     },
     "OUTGOING": {
-      "RELATES": "Related to",
-      "BLOCKS": "Blocks",
-      "PRECEDES": "Precedes",
-      "DUPLICATES": "Duplicates"
+      "RELATES": "Related issue",
+      "BLOCKS": "Blocked by this",
+      "PRECEDES": "Next issue",
+      "DUPLICATES": "Original issue"
     },
     "INCOMING": {
-      "RELATES": "Related to",
-      "BLOCKS": "Blocked by",
-      "PRECEDES": "Follows",
-      "DUPLICATES": "Duplicated by"
+      "RELATES": "Related issue",
+      "BLOCKS": "Blocks this",
+      "PRECEDES": "Previous issue",
+      "DUPLICATES": "Duplicate of this"
     }
   },
   "list": {

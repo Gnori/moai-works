@@ -123,7 +123,8 @@ export function useLabels() {
       /** 상태의 뜻 한 줄 — 상태 바꾸기 메뉴 · 고치기 양식의 도움말 (종료는 "완료한 일을 사람이 확인해 닫음") */
       issueStatusHelp: (status: IssueStatus) => t(`issue:statusHelp.${status}`),
       issuePriority: (priority: IssuePriority) => t(`issue:priority.${priority}`),
-      /** 연결 종류를 이 일감 쪽에서 읽는 말 — "차단함" · "차단됨" 처럼 방향에 따라 다르다(관련은 같다) */
+      /** 연결 줄 · 이력 · 알림에서 상대 일감 앞에 붙는 말 — 상대 일감이 무엇인지 말한다("선행 일감 #12" = #12 가 먼저).
+       *  방향에 따라 다르다(관련은 같다). 지금 보는 일감의 처지를 말하면 옆의 번호 것으로 거꾸로 읽힌다(일감 #1018) */
       issueLink: (link: Pick<IssueLink, 'type' | 'direction'>) => t(`issue:links.${link.direction}.${link.type}`),
       /** 연결 종류의 이름 (방향 없이 — 연결을 넣을 때 고르는 말) */
       issueLinkType: (type: IssueLink['type']) => t(`issue:links.type.${type}`),
