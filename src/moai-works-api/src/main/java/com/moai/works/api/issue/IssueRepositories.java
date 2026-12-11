@@ -60,6 +60,10 @@ public final class IssueRepositories {
     @Query("select count(l) > 0 from IssueLink l where (l.sourceIssueId = ?1 and l.targetIssueId = ?2)"
         + " or (l.sourceIssueId = ?2 and l.targetIssueId = ?1)")
     boolean existsPair(UUID a, UUID b);
+
+    /** 두 끝이 모두 이 일감들 안에 있는 연결 — WBS 가 그리는 것(일감 #1019) */
+    @Query("select l from IssueLink l where l.sourceIssueId in ?1 and l.targetIssueId in ?1 order by l.createdAt")
+    List<IssueLink> findAmong(java.util.Collection<UUID> issueIds);
   }
 
   public interface Journals extends JpaRepository<IssueJournal, UUID> {

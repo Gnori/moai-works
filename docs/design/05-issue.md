@@ -191,7 +191,7 @@ ORDER BY w.slug, c.project_key, c.old_number;
 - 셋 다 DB `CHECK` 로도 막는다([데이터 모델 §5.4](02-data-model.md#dm-issue)). 상태와의 관계(자동 채움)는 서비스 규칙이다.
 - 자동으로 채우거나 비운 날짜도 그 요청의 이력 줄에 전 · 후로 남는다.
 - **기한 지남**: 열린 일감(`NEW` · 관리자 확인 넷 · `IN_PROGRESS` · `TESTING` · `ON_HOLD`)의 완료 기한이 오늘보다 앞이면 목록 · 보기에 "기한 지남"(`overdue: true`)으로 보인다 — 보류 · 확인을 기다리는 중이어도 기한은 뜻이 있다. 닫힌 일감(취소 포함)에는 보이지 않는다.
-- 날짜를 다른 일감(상위 · 선행)에 맞춰 옮기지 않는다(나중 후보 — 간트 · 일정).
+- 날짜를 다른 일감(상위 · 선행)에 맞춰 옮기지 않는다(일정 자동 계산은 나중 후보). WBS 탭에서 끌어도 끈 일감만 바뀐다([§13.2](#is-plan)).
 
 ---
 
@@ -754,7 +754,7 @@ SELECT bool_or(id = :new_parent_id) AS makes_cycle, max(h) AS height FROM sub;
 - 질의는 `project_id` 와 `deleted_at IS NULL` 위에 필터를 더한다(색인 [데이터 모델 §5.4](02-data-model.md#dm-issue)). 권한 거름은 프로젝트 판정 한 번으로 끝난다(일감마다 거르지 않는다).
 - 성능 목표는 [NFR-PERF-001](../requirements/05-non-functional.md#nfr-perf-001)(일감 10만 건 프로젝트에서 p95 800ms). 제목 찾기는 `lower(title) LIKE` 로 시작하고 규모 시험에서 느리면 색인을 더한다(공유 DB 에 확장을 더하지 않는다).
 - MCP `search_issues` 는 같은 질의를 커서(불투명 값 안에 쪽 번호)로 연다.
-- 저장한 질의 · 내보내기 · 칸반 보드는 나중 후보다. 여러 프로젝트 한꺼번에 보기는 [§13.1](#is-ws-list)(2026-11-24).
+- 저장한 질의 · 내보내기는 나중 후보다. WBS · 칸반은 [§13.2](#is-plan)(2026-12-11). 여러 프로젝트 한꺼번에 보기는 [§13.1](#is-ws-list)(2026-11-24).
 - 목록 한 줄에 `project {key, name}` 가 있다(2026-11-24).
 
 <a id="is-ws-list"></a>
@@ -769,6 +769,19 @@ Redmine 의 `/issues` 자리다 — 2026-11-24 사용자: "전체 워크스페�
 - 거르기 칸: `GET /workspaces/{ws}/issue-types`(유형) · `GET /workspaces/{ws}/agent-sessions`(읽을 수 있는 프로젝트에서 쓰인 세션) · `GET /workspaces/{ws}/issue-modules`(읽을 수 있는 프로젝트의 모듈 key, 같은 key 는 하나) — 모두 `@WorkspaceApi(workspace.read)`.
 - 색인 `ix_issue_ws_list (workspace_id, status, number DESC) WHERE deleted_at IS NULL`.
 - MCP `search_issues` 는 `project` 를 비우면 이 목록(워크스페이스는 `workspace` 인자 — 여럿이면 `WORKSPACE_REQUIRED`), `project` 에 쉼표로 여럿 주면 그 프로젝트들(읽을 수 없는 key 는 `PROJECT_NOT_FOUND`)이다.
+
+<a id="is-plan"></a>
+### 13.2 WBS(간트) · 칸반 (2026-12-11)
+
+프로젝트 홈의 탭 「목록 · WBS · 칸반」 — 일감 #1019([FR-ISS-031](../requirements/03-issue.md#fr-iss-031)) · #1020([FR-ISS-032](../requirements/03-issue.md#fr-iss-032)). 목업은 `docs/design/mockups/`(`gen.py` 가 만든다, 보기 데이터는 지어낸 예).
+
+- **읽기** — `GET …/projects/{project}/issue-plan?status=` `@ProjectApi(issue.read)`. 이 프로젝트의 지우지 않은 일감을 번호순으로 1000건(`IssueService.PLAN_LIMIT`)까지 목록과 같은 줄(`Summary`)로 주고, **두 끝이 모두 실린 일감인 연결**만 `links[{id, source, target, type}]` 로 준다(다른 프로젝트 일감과의 연결 · 닫혀서 빠진 일감과의 연결은 없다). `status` 는 목록과 같은 값(상태 이름 · `open` · `closed`, 여러 번), 비우면 열린 일감. 넘으면 `truncated` · `total`. 목록 API 는 한 쪽 100건이고 연결을 주지 않아서 따로 뒀다.
+- **쓰기는 새로 두지 않는다** — 끌어 놓은 것은 일감 고치기(`PATCH` — 날짜 · `parent` · `status` + `notes`) · 연결 걸기 · 풀기 그대로다. 그래서 판정 · 이력 · 판 · 감사 · 알림 · 409 가 보기 화면과 같다. 저장한 뒤 워크스페이스의 일감 질의를 모두 다시 읽는다(`usePlanActions`).
+- **WBS** — 막대는 시작일 → 완료 예정일(없으면 완료 기한, 한쪽만이면 하루), 기한만 있으면 ◆, 상위는 하위(손자까지) 기간을 덮는 요약 막대(끌지 않는다). 끌기: 가운데 = 두 날짜, 앞 · 뒤 끝 = 한쪽(넘기면 그 날에 멈춤), ◆ = 완료 기한, 날짜 없는 줄 = 누른 날부터 놓은 날까지. 끝 점 → 다른 막대 = 선행 · 후행(놓은 일감이 원본인 선행) · 관련. 줄 손잡이 → 다른 줄 = 하위, 머리 = 최상위(자기 · 자기 하위는 화면이 먼저 막고 깊이 · 다른 프로젝트는 서버). 앞 일감을 옮겨도 뒤 일감은 밀지 않는다(§ 날짜 규칙 그대로) — 선행이 뒤 시작보다 늦게 끝나면 경고색 화살표. 화살표는 뒤 막대 앞에 틈이 있으면 꺾어 바로, 없으면(붙었거나 거꾸로) 두 줄 사이 경계로 돌아 뒤 막대 앞으로 들어간다. 주소: `view=wbs` · `scale=week|month` · `closed=1`.
+- **칸반** — 열은 열린 상태 여덟 + 완료(`status=open&status=DONE`), 종료는 두지 않고 취소는 `cancelled=1`. 놓기 판정(`dropKind`): 제자리 · 확인완료는 관리자나 `project.manage` 만(`canConfirmIssue` — 가리기만) · 까닭이 필요한 상태는 `StatusReasonDialog` 를 먼저(`needsStatusReason` — 상태 메뉴와 같다) · 그 밖은 바로. 카드 크기 `card=simple|detail` 은 주소와 localStorage `moai-works.board-card`. 열 안 차례는 우선순위 → 번호(사람이 정하는 순서는 없다).
+- **끌기** — 라이브러리 없이 포인터 이벤트(`pointer-drag.ts`): 마우스는 4px 움직이면, 손가락은 350ms 길게 누르면 시작(그 전에 움직이면 화면 밀기), 끄는 동안 touchmove 를 막고, Esc 는 그만두기, 놓은 뒤의 click 하나는 먹는다(카드 링크가 열리지 않게). 놓을 곳은 `elementFromPoint` 로 `data-wbs-row` · `data-wbs-bar` · `data-board-col` 을 찾는다. 끄는 손잡이에는 `draggable=false` · `dragstart` 막기를 붙인다 — 칸반 카드는 링크라 브라우저의 기본 링크 끌기가 포인터 이벤트를 가로챈다(pointercancel). 칸반은 끄는 동안 보드 가장자리 64px 에 가면 프레임마다 그쪽으로 민다(`useEdgeScroll` — 빈 열이 펴지면 열이 화면 밖으로 밀려난다), 휴대폰 폭의 스크롤 스냅은 끄는 동안 끈다(조금씩 미는 것을 스냅이 되돌린다).
+- **색** — sx 밖(SVG 선 · 줄무늬 · 그림자)의 색은 `plan-colors.ts`(`(theme.vars ?? theme).palette` · `mainChannel`)로 — 이 앱은 CSS 변수 테마라 `theme.palette` 는 늘 밝은 쪽이다. SVG 에는 속성 대신 `style` 로 넣는다(속성은 `var()` 를 읽지 않는다).
+- **권한** — 손잡이 · 끝 점 · 끌기는 `issue.edit` 이 있고 보관하지 않은 프로젝트에서만 그린다(가리기만).
 
 ---
 
@@ -814,6 +827,7 @@ Redmine 의 `/issues` 자리다 — 2026-11-24 사용자: "전체 워크스페�
 | 템플릿 (2026-11-23, [§10-2](#is-templates)) | `GET /issue-templates` · `GET /issue-templates/{type}` | `@ProjectApi(issue.read)` | 쓰이는 템플릿 `[{type, typeName, body, source, inherited, sections, updatedBy, updatedAt, rowVersion}]` |
 | 템플릿 덮어쓰기 · 되돌리기 | `PUT /issue-templates/{type}` `{body, rowVersion}` · `DELETE /issue-templates/{type}` | `@ProjectApi(project.manage)` | 쓰이는 템플릿. 워크스페이스 기본은 `/workspaces/{ws}/issue-templates[/{type}]` — `@WorkspaceApi(workspace.read)` · `(workspace.settings.manage)` |
 | 목록 | `GET /issues?status&type&manager&assignee&parent&q&agentSession&module&priority&sort&page&size` | `@ProjectApi(issue.read)` | [§13](#is-list) |
+| WBS · 칸반 (2026-12-11, [§13.2](#is-plan)) | `GET /issue-plan?status` | `@ProjectApi(issue.read)` | `{items: [목록 줄], links: [{id, source, target, type}], total, truncated}` — 번호순 1000건까지 |
 | 고를 에이전트 세션 (2026-11-23, 2026-11-25 고침) | `GET /agent-sessions` | `@ProjectApi(issue.read)` | `[{name, issueCount, registered, active}]` — 쓰는 에이전트 멤버(일감이 없어도) 먼저, 그다음 일감이 있는 쓰지 않는 에이전트, 그다음 멤버가 아닌 쓰인 이름(각각 이름순, 일감 수는 지운 일감 빼고 대소문자 없이). [§10-4](#is-agent-session) · [프로젝트 설계 §6-2](04-project.md#pj-agents) |
 | 만들기 | `POST /issues` | `@ProjectApi(issue.create)` | 201 + 보기 |
 | 보기 | `GET /issues/{number}` | `@IssueApi(issue.read)` | 보기(`project` · 상위 · 하위 · 연결(읽을 수 있는 것만) · 이력 · `myActions`) |
@@ -923,6 +937,7 @@ record LinkRequest(@NotNull Integer target, @NotNull IssueLink.Type type) {}   /
 | 주소 (`/w/:slug/projects/:projectKey/…` — 정식 주소는 2026-11-24 부터 `issues/:number…` 가 `/w/:slug/issues/:number…`) | 화면 | 내용 |
 |---|---|---|
 | `''` | 프로젝트 홈 = 일감 목록 (`ProjectHomePage` + `IssueFilters` · `IssueTable`) | 필터 줄(상태: 열림 · 닫힘 · 전체, 유형, 관리자, 담당자: 나 · 없음 포함, 모듈(여럿) · 에이전트 세션(2026-11-23), 상위, 찾기) · 제목 아래 모듈 · 세션 칩(`IssueTags`) · 표(번호 · 유형 · 제목 · 상태 · 관리자 · 담당자 · 완료 예정일 · 완료 기한 · 고친 때, 열 머리로 정렬, "기한 지남" 표시) · 쪽 나누기 · "새 일감" 단추(상세의 `myActions.createIssue`). 390px 에서는 표 대신 카드 목록(가로 스크롤 없음). 필터 · 정렬 · 쪽은 주소의 질의 문자열에 둔다(새로 고침 · 공유). 화면 기본은 열린 일감 · 고친 때 내림차순 |
+| `?view=wbs` · `?view=board` (2026-12-11) | 프로젝트 홈의 WBS · 칸반 탭 (`WbsView` · `BoardView`) | [§13.2](#is-plan) — 탭은 「목록 · WBS · 칸반」, 탭을 바꾸면 그 탭의 주소 조건만 남긴다 |
 | `issues/new?parent=12` | 일감 만들기 (`NewIssuePage` + `IssueForm`) | 유형 · 제목 · 설명([Markdown 편집기](#is-editor)) · 상태 · 관리자(기본 나, `issue.manager.assign` 이 없으면 잠김) · 담당자 · 상위 일감(번호 · 제목으로 찾기) · 예상 공수 · 관련 모듈(여럿) · 에이전트 세션(2026-11-23) · 날짜 다섯 개. 하위 일감 만들기로 오면 상위가 채워져 있다. 만들면 그 일감 화면으로 |
 | `issues/:number` | 일감 보기 (`IssueViewPage`) | 머리(`#12` · 제목 · 유형 · 상태 — `issue.edit` 이면 상태를 바로 바꾼다) · 속성(관리자 · 담당자 — 떠난 멤버 표시 · 날짜 다섯 개 · 상위 · 만든 사람) · 설명(react-markdown + remark-gfm, 원시 HTML 을 그리지 않는다) · **하위 일감**(+ "하위 일감 만들기") · **연결 일감**(종류 · 방향별 + "연결" 대화상자 `LinkIssueDialog` — 같은 프로젝트에서 번호 · 제목으로 찾기, 풀기) · **이력 · 댓글**(`IssueTimeline` — 변경을 문장으로, MCP 표시, 전체 · 댓글 · 변경 거르기, 더 보기) · 댓글 칸(`CommentBox`). 메뉴: 고치기 · 지우기(`RemoveIssueDialog` — 번호 · 제목 확인) |
 | `issues/:number/edit` | 일감 고치기 (`IssueEditPage` + `IssueForm`) | 만들기와 같은 양식 + 함께 다는 댓글. `rowVersion` 을 실어 보내고, 409 면 "다른 사람이 먼저 고쳤습니다" + 내 입력을 남긴 채 최신 값을 불러 견주기. **프로젝트 고르기(2026-11-24)** — 일감을 만들 수 있는 프로젝트(프로젝트 목록의 `myActions`) + 지금 프로젝트. 바꾸면 상위 · 모듈 고르기를 막고(서버가 정한다), 저장할 때 확인 창(하위 함께 · 상위 끊김 · 모듈 key 로 · 번호 그대로 · 두 프로젝트의 권한)을 거쳐 `project` 를 보낸다([§7-1](#is-move)) |

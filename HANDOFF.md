@@ -2,7 +2,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 마지막 작업일 | 2026-12-09 (세션 재기동 정리) |
+| 마지막 작업일 | 2026-12-11 (WBS · 칸반 탭) |
 | 단계 | **쓰며 고치는 단계.** 할 일의 정본은 moai-works 앱의 `moai-works` 프로젝트 일감이다(워크스페이스 `workspace-979yhcty6vzd`, MCP `moai-works-issue`). 2026-12-09 열린 일감 0. 아래 §0 이 지금, §1~§9 는 2026-11-24 무렵까지의 바탕이다 |
 | 다음 세션 시작 방법 | "HANDOFF.md 읽고 이어서 하자"라고 요청. 먼저 `search_issues(workspace=workspace-979yhcty6vzd, project=moai-works, status=open, sort=priority)` 로 열린 일감을 보고, 없으면 §0 의 남은 것. 규칙은 `CLAUDE.md` → `DEVELOPE.md` · `SECURITY.md` · `WEB-DESIGN.md` · `docs/modules/` · [moai-works-issues 스킬](.claude/skills/moai-works-issues/SKILL.md) |
 
@@ -16,6 +16,7 @@
 - **사용자가 원하면 할 것(제안만 해 둠)**
   - 공수 집계에 "에이전트 세션별" 모으기 기준(줄 = 세션). 지금은 조건(거르기)만 있다.
   - 일감 템플릿의 「읽은 위키」 · 「남긴 지식」 절 켜기.
+- **WBS(간트) · 칸반 탭**(2026-12-11, 일감 #1019 · #1020 — 목업 확인 뒤 개발, 개발 중 컴퓨터가 꺼져 이어서 끝냄): 프로젝트 홈 「목록 · WBS · 칸반」, 읽기 `GET …/issue-plan`, 쓰기는 일감 고치기 · 연결 API 그대로([일감 설계 §13.2](docs/design/05-issue.md#is-plan)). 시험 일감은 `web` 프로젝트 #1021~#1025.
 - **MCP 찾은 글은 접근 기록과 따로**(2026-12-10, 일감 #982 — moai-wiki 보안 결정과 같다): `search_issues` · `list_skills` · 시스템 관리 `list_workspaces` 의 찾은 말은 접근 기록에 길이 · 해시만, 글은 `mcp_search_text`(V35)에 두고 30일 뒤 지운다([MCP 설계 — 찾은 글](docs/design/06-mcp.md#mc-search-text)).
 - **남은 확인** — 공수 집계 CSV 를 web-backend(11002) 중계로 실제 내려받기(FR-ISS-017 수용 기준 8개 중 마지막 하나).
 - **작업 기록** — [docs/worklog/](docs/worklog/README.md) 는 2026-11-26 에서 멈췄다. 그 뒤 일마다 한 것 · 확인 · 커밋은 각 일감의 댓글 · `## 처리 결과` · 작업 시간과 git log 에 있다.

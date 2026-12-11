@@ -710,6 +710,25 @@ export interface IssueSummary {
   rowVersion: number;
 }
 
+/**
+ * WBS(간트) · 칸반이 한 번에 읽는 것 — 프로젝트의 일감(번호순, 1000건까지)과 그 사이의 연결(2026-12-11, 일감 #1019 · #1020).
+ * truncated 면 한도를 넘어 번호가 작은 것부터 일부만 왔다
+ */
+export interface IssuePlan {
+  items: IssueSummary[];
+  links: IssuePlanLink[];
+  total: number;
+  truncated: boolean;
+}
+
+/** WBS 의 연결 하나 — 원본(source) · 대상(target) 번호. PRECEDES 면 source 가 먼저다. id 로 푼다(어느 쪽 번호로든) */
+export interface IssuePlanLink {
+  id: string;
+  source: number;
+  target: number;
+  type: IssueLinkType;
+}
+
 /** 골라 바꾸기 — 일감 여러 개의 상태 · 유형을 한 번에(2026-11-29, 일감 #420). 건마다 한 건 고치기와 같은 판정, 모두 되거나 하나도 안 된다 */
 export interface IssueBulkUpdateBody {
   issues: { number: number; rowVersion: number }[];

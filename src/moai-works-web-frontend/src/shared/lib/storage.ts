@@ -11,6 +11,8 @@ export const storageKeys = {
   sidebarCollapsed: 'moai-works.sidebar-collapsed',
   /** 일감 목록 표에 보일 칸 — 칸 key 의 JSON 배열(일감 #779). 없으면 기본 칸 */
   issueColumns: 'moai-works.issue-columns',
+  /** 칸반 카드 크기 — 'simple' · 'detail'(일감 #1020). 주소에 card 가 없을 때 쓴다 */
+  boardCard: 'moai-works.board-card',
 } as const;
 
 export function readSetting(key: string): string | null {

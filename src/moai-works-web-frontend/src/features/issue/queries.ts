@@ -13,6 +13,8 @@ export const issueKeys = {
   /** 이 워크스페이스의 일감에 관한 것 전부 — 일감을 만들거나 고치거나 옮기거나 지운 뒤 한 번에 다시 읽는다(다른 프로젝트의 연결 일감 · 워크스페이스 목록도) */
   all: (slug: string) => ['issues', slug] as const,
   list: (slug: string, scope: string, params: IssueListParams) => ['issues', slug, 'list', scope, params] as const,
+  /** WBS · 칸반의 일감과 연결 — 워크스페이스 키 아래라 일감을 고치면 함께 다시 읽는다 */
+  plan: (slug: string, projectKey: string, status: readonly string[]) => ['issues', slug, 'plan', projectKey, status] as const,
   detail: (slug: string, number: number) => ['issues', slug, 'detail', number] as const,
   /** 판 목록 · 판 하나 · 두 판의 차이 — 워크스페이스 키 아래라 일감을 고치면 함께 다시 읽는다(지금 판 표시가 바뀐다) */
   revisions: (slug: string, number: number) => ['issues', slug, 'revisions', number] as const,
@@ -56,6 +58,16 @@ export function useIssueListQuery(slug: string, projectKey: string | null, param
     queryKey: issueKeys.list(slug, projectKey ?? WORKSPACE_SCOPE, params),
     queryFn: () => (projectKey === null ? issueApi.workspaceList(slug, params) : issueApi.list(slug, projectKey, params)),
     enabled,
+    staleTime: 15_000,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** WBS · 칸반 — 프로젝트의 일감 전부와 그 사이의 연결. 다시 읽는 동안 앞 것을 그대로 보인다(끌어 놓은 뒤 깜빡이지 않게) */
+export function useIssuePlanQuery(slug: string, projectKey: string, status: readonly string[]) {
+  return useQuery({
+    queryKey: issueKeys.plan(slug, projectKey, status),
+    queryFn: () => issueApi.plan(slug, projectKey, status),
     staleTime: 15_000,
     placeholderData: keepPreviousData,
   });

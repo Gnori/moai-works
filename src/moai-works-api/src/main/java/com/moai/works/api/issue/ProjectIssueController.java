@@ -59,6 +59,17 @@ public class ProjectIssueController {
         overdue, agentSession, module, sort, page, size, priority));
   }
 
+  /**
+   * WBS(간트) · 칸반 — 이 프로젝트의 일감 전부(번호순, 1000건까지)와 그 사이의 연결(일감 #1019 · #1020).
+   * status 는 목록과 같은 값(상태 이름 · open · closed, 여러 번). 비우면 열린 일감만 — 칸반은 open + DONE(종료는 싣지 않는다)
+   */
+  @GetMapping("/issue-plan")
+  @ProjectApi(Permission.ISSUE_READ)
+  public IssueViews.Plan plan(ProjectContext ctx, @RequestParam(required = false) List<String> status) {
+    java.util.Set<Issue.Status> statuses = IssueListParams.statuses(status);
+    return issues.plan(ctx, statuses.isEmpty() ? Issue.Status.open() : statuses);
+  }
+
   /** 이 프로젝트의 일감에 쓰인 에이전트 세션 이름들 — 이름순, 일감 수와 함께(목록 거르기 고르기용) */
   @GetMapping("/agent-sessions")
   @ProjectApi(Permission.ISSUE_READ)

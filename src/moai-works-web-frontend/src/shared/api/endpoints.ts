@@ -18,6 +18,7 @@ import type {
   IssueListParams,
   IssueModuleOption,
   IssuePage,
+  IssuePlan,
   IssuePatch,
   IssueBulkUpdateBody,
   IssueBulkUpdateResult,
@@ -316,6 +317,11 @@ export const issueApi = {
   /** 워크스페이스의 일감 — 읽을 수 있는 프로젝트 모두에서(project 를 여러 번 주면 그 프로젝트들만) */
   workspaceList: (slug: string, params: IssueListParams = {}) =>
     http.get<IssuePage>(`${ws(slug)}/issues`, { params, paramsSerializer: { indexes: null } }).then((r) => r.data),
+  /** WBS · 칸반 — 이 프로젝트의 일감 전부와 그 사이의 연결. status 는 목록과 같은 값(상태 이름 · open · closed), 비우면 열린 일감 */
+  plan: (slug: string, key: string, status: readonly string[]) =>
+    http
+      .get<IssuePlan>(`${project(slug, key)}/issue-plan`, { params: { status }, paramsSerializer: { indexes: null } })
+      .then((r) => r.data),
   create: (slug: string, key: string, body: IssueCreateBody) =>
     http.post<IssueDetail>(`${project(slug, key)}/issues`, body).then((r) => r.data),
   detail: (slug: string, number: number) => http.get<IssueDetail>(issue(slug, number)).then((r) => r.data),

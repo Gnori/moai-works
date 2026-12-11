@@ -137,6 +137,87 @@
       "DUPLICATES": "중복"
     }
   },
+  "plan": {
+    "tabs": {
+      "list": "목록",
+      "wbs": "WBS",
+      "board": "칸반"
+    },
+    "search": "제목 · #번호로 찾기",
+    "noMatch": "맞는 일감이 없습니다.",
+    "truncated": "일감이 많아 번호가 작은 {{shown}}건만 보입니다(모두 {{total}}건).",
+    "wbs": {
+      "scale": "날짜 단위",
+      "scales": {
+        "day": "일",
+        "week": "주",
+        "month": "월"
+      },
+      "today": "오늘",
+      "closed": "닫힌 일감도",
+      "collapseAll": "하위 모두 접기",
+      "expandAll": "하위 모두 펼치기",
+      "expand": "하위 펼치기",
+      "collapse": "하위 접기",
+      "head": "일감",
+      "toTop": "여기에 놓으면 최상위로",
+      "toTopShort": "#{{number}} 을(를) 최상위로",
+      "nestUnder": "#{{number}} 을(를) #{{parent}} 의 하위로",
+      "cannotNest": "#{{parent}} 아래로는 옮길 수 없습니다",
+      "weekOf": "{{month}}월 {{day}}일 주",
+      "monthOf": "{{year}}년 {{month}}월",
+      "legendPrecedes": "선행 → 후행",
+      "legendRelates": "관련",
+      "legendLate": "앞 일감이 늦게 끝남",
+      "legendSummary": "상위 일감(하위 기간)",
+      "legendDue": "완료 기한만 있음",
+      "hint": "막대를 끌어 날짜 · 끝 점을 끌어 연결 · 줄의 손잡이를 끌어 하위로",
+      "empty": "보일 일감이 없습니다.",
+      "noDate": "날짜 없음",
+      "noDateDrag": "날짜 없음 — 끌어서 기간을 정한다",
+      "dueOnly": "완료 기한 {{date}}",
+      "rangeTo": "{{start}} ~ {{end}} · {{days}}일",
+      "rangeNew": "새 기간 {{start}} ~ {{end}}",
+      "dueTo": "완료 기한 {{date}}",
+      "dragRow": "#{{number}} 끌어서 다른 일감의 하위로",
+      "dragStart": "시작일 끌기",
+      "dragEnd": "끝날 끌기",
+      "dragLink": "#{{number}} 에서 끌어 다른 일감과 잇기",
+      "linkMenu": "#{{from}} → #{{to}} 연결",
+      "choice": {
+        "precedes": "선행",
+        "follows": "후행",
+        "relates": "관련"
+      },
+      "choiceHelp": {
+        "precedes": "#{{from}} 을(를) 먼저",
+        "follows": "#{{to}} 을(를) 먼저",
+        "relates": "순서 없이 관련"
+      },
+      "alreadyLinked": "이미 연결된 일감입니다",
+      "unlink": "연결 풀기",
+      "linkTitle": "#{{source}} → #{{target}} {{type}}"
+    },
+    "board": {
+      "type": "유형",
+      "assignee": "담당자",
+      "module": "모듈",
+      "priority": "우선순위",
+      "all": "모두",
+      "noAssignee": "담당자 없음",
+      "card": "카드",
+      "simple": "간단",
+      "detail": "상세",
+      "cancelled": "취소도",
+      "managerOnly": "관리자만 확인완료로 옮길 수 있습니다",
+      "dropHere": "여기에 놓으면 「{{status}}」로",
+      "due": "기한 {{date}}",
+      "overdue": "기한 {{date}} 지남",
+      "children_one": "하위 {{count}}",
+      "children_other": "하위 {{count}}",
+      "hours": "{{spent}} / {{estimated}}h"
+    }
+  },
   "list": {
     "searchLabel": "제목 · 번호로 찾기",
     "searchPlaceholder": "제목 또는 #번호",

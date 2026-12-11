@@ -350,24 +350,58 @@ public class IssueService {
     Specification<Issue> where = spec;
     org.springframework.data.domain.Page<Issue> result = textSearch(q.isEmpty() ? 0 : SEARCH_TIMEOUT_MS,
         () -> issues.findAll(where, PageRequest.of(page, size, sortOf(query.sort()))));
-    Map<UUID, UserProfile> people = people(result.getContent().stream()
+    return new IssueViews.Page(summaries(result.getContent(), projectById), result.getTotalElements(), page, size,
+        result.getTotalPages(), result.hasNext());
+  }
+
+  /** WBS · 칸반이 한 번에 읽는 일감 수의 한도 — 넘으면 번호가 작은 것부터 이만큼만 주고 truncated 를 켠다(일감 #1019) */
+  public static final int PLAN_LIMIT = 1000;
+
+  /**
+   * WBS(간트) · 칸반 — 이 프로젝트의 일감 전부(번호순, {@link #PLAN_LIMIT} 까지)와 그 일감들 사이의 연결(일감 #1019 · #1020).
+   * 목록 API 는 한 쪽 100건까지이고 연결을 주지 않아서 따로 둔다. 일감 줄은 목록과 같은 꼴이다.
+   * 다른 프로젝트 일감과의 연결은 싣지 않는다 — 이 화면에는 이 프로젝트의 일감만 그린다.
+   *
+   * @param statuses 실을 상태 — 비면 아무것도 싣지 않는다(부르는 쪽이 기본값을 정한다)
+   */
+  @Transactional(readOnly = true)
+  public IssueViews.Plan plan(ProjectContext ctx, Collection<Issue.Status> statuses) {
+    UUID workspaceId = ctx.workspace().workspaceId();
+    UUID projectId = ctx.projectId();
+    Specification<Issue> spec = (root, cq, cb) -> cb.and(cb.equal(root.get("workspaceId"), workspaceId),
+        cb.equal(root.get("projectId"), projectId), cb.isNull(root.get("deletedAt")),
+        root.get("status").in(statuses));
+    org.springframework.data.domain.Page<Issue> result = issues.findAll(spec,
+        PageRequest.of(0, PLAN_LIMIT, Sort.by(Sort.Order.asc("number"))));
+    List<Issue> content = result.getContent();
+    Map<UUID, Integer> numberById = content.stream().collect(Collectors.toMap(Issue::getId, Issue::getNumber));
+    List<IssueViews.PlanLink> planLinks = content.isEmpty() ? List.of()
+        : links.findAmong(numberById.keySet()).stream().map(l -> new IssueViews.PlanLink(l.getId(),
+            numberById.get(l.getSourceIssueId()), numberById.get(l.getTargetIssueId()), l.getType())).toList();
+    return new IssueViews.Plan(summaries(content, Map.of(projectId, ctx.project())), planLinks,
+        result.getTotalElements(), result.getTotalElements() > content.size());
+  }
+
+  /** 일감들을 목록 줄로 — 사람 · 상위 번호 · 하위 수 · 쓴 시간 · 모듈 · 상태가 된 때를 한 번에 모아 채운다 */
+  private List<IssueViews.Summary> summaries(List<Issue> content, Map<UUID, Project> projectById) {
+    Map<UUID, UserProfile> people = people(content.stream()
         .flatMap(i -> java.util.stream.Stream.of(i.getManagerId(), i.getAssigneeId())).toList());
-    Map<UUID, Integer> parentNumbers = numbersOf(result.getContent().stream().map(Issue::getParentId)
+    Map<UUID, Integer> parentNumbers = numbersOf(content.stream().map(Issue::getParentId)
         .filter(Objects::nonNull).collect(Collectors.toSet()));
     Map<UUID, Long> childCounts = new HashMap<>();
-    if (!result.getContent().isEmpty()) {
-      issues.countChildrenOf(result.getContent().stream().map(Issue::getId).toList())
+    if (!content.isEmpty()) {
+      issues.countChildrenOf(content.stream().map(Issue::getId).toList())
           .forEach(row -> childCounts.put((UUID) row[0], (Long) row[1]));
     }
     Map<UUID, BigDecimal> spentById = new HashMap<>();
-    if (!result.getContent().isEmpty()) {
-      workLogs.spentOf(result.getContent().stream().map(Issue::getId).toList())
+    if (!content.isEmpty()) {
+      workLogs.spentOf(content.stream().map(Issue::getId).toList())
           .forEach(row -> spentById.put((UUID) row[0], (BigDecimal) row[1]));
     }
-    Map<UUID, List<IssueViews.ModuleRef>> moduleRefs = moduleRefsOf(result.getContent().stream().map(Issue::getId).toList());
-    Map<UUID, Instant> statusSince = statusChangedAtOf(result.getContent().stream().map(Issue::getId).toList());
+    Map<UUID, List<IssueViews.ModuleRef>> moduleRefs = moduleRefsOf(content.stream().map(Issue::getId).toList());
+    Map<UUID, Instant> statusSince = statusChangedAtOf(content.stream().map(Issue::getId).toList());
     LocalDate today = today();
-    List<IssueViews.Summary> items = result.getContent().stream().map(i -> new IssueViews.Summary(i.getNumber(),
+    List<IssueViews.Summary> items = content.stream().map(i -> new IssueViews.Summary(i.getNumber(),
         projectRef(projectById.get(i.getProjectId())), i.getIssueType(), i.getTitle(), i.getStatus(), i.getPriority(),
         person(people, i.getManagerId()), person(people, i.getAssigneeId()),
         i.getParentId() == null ? null : parentNumbers.get(i.getParentId()),
@@ -377,7 +411,7 @@ public class IssueService {
         spentById.getOrDefault(i.getId(), BigDecimal.ZERO), i.getAgentSession(),
         moduleRefs.getOrDefault(i.getId(), List.of()), i.getRowVersion(),
         statusSince.getOrDefault(i.getId(), i.getCreatedAt()))).toList();
-    return new IssueViews.Page(items, result.getTotalElements(), page, size, result.getTotalPages(), result.hasNext());
+    return items;
   }
 
   /**

@@ -5,12 +5,16 @@ import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link as RouterLink, useNavigate } from 'react-router';
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 
 import { newIssuePath, projectsPath } from '@/app/routes';
 import { IssueList } from '@/features/issue/IssueList';
+import { BoardView } from '@/features/issue/plan/BoardView';
+import { WbsView } from '@/features/issue/plan/WbsView';
 import { useWorkspace } from '@/features/workspace/workspace-context';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
@@ -20,6 +24,9 @@ import { useProject } from './project-context';
 import { projectCan } from './queries';
 import { RemoveProjectDialog } from './RemoveProjectDialog';
 import { useProjectActions } from './use-project-actions';
+
+/** 프로젝트 홈의 일감 보기 — 목록 · WBS(간트, 일감 #1019) · 칸반(일감 #1020). 주소의 view 에 남는다 */
+type ProjectView = 'list' | 'wbs' | 'board';
 
 /**
  * 프로젝트 하나의 홈 — 이름 · 읽을 수 있는 사람 · 설정 · 보관, 그리고 일감 목록(찾기 · 조건 · 정렬 · 쪽).
@@ -34,6 +41,10 @@ export function ProjectHomePage() {
   const actions = useProjectActions(workspace.slug);
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const view: ProjectView = params.get('view') === 'wbs' ? 'wbs' : params.get('view') === 'board' ? 'board' : 'list';
+  /** 탭을 바꾸면 그 탭의 주소 조건만 남긴다 — 목록 조건 · WBS 단위 · 칸반 카드 크기가 서로 섞이지 않게 */
+  const changeView = (next: ProjectView) => setParams(next === 'list' ? new URLSearchParams() : new URLSearchParams({ view: next }));
 
   const archived = project.status === 'ARCHIVED';
   const canCreate = project.myActions.includes('createIssue');
@@ -90,7 +101,14 @@ export function ProjectHomePage() {
           {t('projects.home.archivedBanner')}
         </Alert>
       )}
-      <IssueList slug={workspace.slug} project={project} />
+      <Tabs value={view} onChange={(_, next: ProjectView) => changeView(next)} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
+        <Tab value="list" label={t('issue:plan.tabs.list')} />
+        <Tab value="wbs" label={t('issue:plan.tabs.wbs')} />
+        <Tab value="board" label={t('issue:plan.tabs.board')} />
+      </Tabs>
+      {view === 'list' && <IssueList slug={workspace.slug} project={project} />}
+      {view === 'wbs' && <WbsView slug={workspace.slug} project={project} />}
+      {view === 'board' && <BoardView slug={workspace.slug} project={project} />}
       {editing && <ProjectDialog slug={workspace.slug} project={project} onClose={() => setEditing(false)} />}
       {removing && (
         <RemoveProjectDialog

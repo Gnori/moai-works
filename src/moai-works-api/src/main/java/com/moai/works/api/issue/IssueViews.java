@@ -85,6 +85,19 @@ public final class IssueViews {
   }
 
   /**
+   * WBS · 칸반이 한 번에 읽는 것(일감 #1019 · #1020) — 일감 줄(번호순)과 그 일감들 사이의 연결.
+   *
+   * @param total 조건에 맞는 일감 수(한도를 넘었으면 items 보다 많다)
+   * @param truncated 한도(IssueService.PLAN_LIMIT)를 넘어 일부만 실었나
+   */
+  public record Plan(List<Summary> items, List<PlanLink> links, long total, boolean truncated) {
+  }
+
+  /** WBS 의 연결 하나 — 원본(source) · 대상(target) 번호. PRECEDES 면 source 가 먼저다. id 로 푼다 */
+  public record PlanLink(UUID id, int source, int target, IssueLink.Type type) {
+  }
+
+  /**
    * 연결 하나 — 이 일감 쪽에서 본 모양.
    *
    * @param direction OUTGOING(이 일감이 source) · INCOMING(이 일감이 target). RELATES 는 방향이 없지만 그대로 적는다

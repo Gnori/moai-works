@@ -137,6 +137,87 @@
       "DUPLICATES": "Duplicate"
     }
   },
+  "plan": {
+    "tabs": {
+      "list": "List",
+      "wbs": "WBS",
+      "board": "Board"
+    },
+    "search": "Find by title or #number",
+    "noMatch": "No matching issues.",
+    "truncated": "Too many issues — showing the first {{shown}} by number (of {{total}}).",
+    "wbs": {
+      "scale": "Date scale",
+      "scales": {
+        "day": "Day",
+        "week": "Week",
+        "month": "Month"
+      },
+      "today": "Today",
+      "closed": "Show closed",
+      "collapseAll": "Collapse all",
+      "expandAll": "Expand all",
+      "expand": "Expand children",
+      "collapse": "Collapse children",
+      "head": "Issues",
+      "toTop": "Drop here to make it top-level",
+      "toTopShort": "Make #{{number}} top-level",
+      "nestUnder": "Move #{{number}} under #{{parent}}",
+      "cannotNest": "Can't move under #{{parent}}",
+      "weekOf": "Week of {{month}}/{{day}}",
+      "monthOf": "{{year}}-{{month}}",
+      "legendPrecedes": "Precedes → follows",
+      "legendRelates": "Related",
+      "legendLate": "Earlier issue ends late",
+      "legendSummary": "Parent (children's span)",
+      "legendDue": "Due date only",
+      "hint": "Drag bars to reschedule · drag the end dot to link · drag a row's handle to nest",
+      "empty": "No issues to show.",
+      "noDate": "No dates",
+      "noDateDrag": "No dates — drag to set a period",
+      "dueOnly": "Due {{date}}",
+      "rangeTo": "{{start}} – {{end}} · {{days}} d",
+      "rangeNew": "New period {{start}} – {{end}}",
+      "dueTo": "Due {{date}}",
+      "dragRow": "Drag #{{number}} under another issue",
+      "dragStart": "Drag start date",
+      "dragEnd": "Drag end date",
+      "dragLink": "Drag from #{{number}} to link another issue",
+      "linkMenu": "Link #{{from}} → #{{to}}",
+      "choice": {
+        "precedes": "Precedes",
+        "follows": "Follows",
+        "relates": "Related"
+      },
+      "choiceHelp": {
+        "precedes": "#{{from}} first",
+        "follows": "#{{to}} first",
+        "relates": "No order"
+      },
+      "alreadyLinked": "Already linked",
+      "unlink": "Remove link",
+      "linkTitle": "#{{source}} → #{{target}} {{type}}"
+    },
+    "board": {
+      "type": "Type",
+      "assignee": "Assignee",
+      "module": "Module",
+      "priority": "Priority",
+      "all": "All",
+      "noAssignee": "Unassigned",
+      "card": "Card",
+      "simple": "Simple",
+      "detail": "Detailed",
+      "cancelled": "Show cancelled",
+      "managerOnly": "Only the manager can move issues to confirmed",
+      "dropHere": "Drop to move to “{{status}}”",
+      "due": "Due {{date}}",
+      "overdue": "Overdue {{date}}",
+      "children_one": "{{count}} child",
+      "children_other": "{{count}} children",
+      "hours": "{{spent}} / {{estimated}}h"
+    }
+  },
   "list": {
     "searchLabel": "Search by title or number",
     "searchPlaceholder": "Title or #number",
