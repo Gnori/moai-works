@@ -95,8 +95,11 @@ export function usePointerDrag<T>(handlers: DragHandlers<T>) {
           finish(true, true);
         }
       };
+      // 단추를 누른 채 끝났나(Esc) — 놓아서 · 브라우저가 거둬서 끝났으면 아니다
+      let pressed = false;
       const key = (e: KeyboardEvent) => {
         if (e.key === 'Escape') {
+          pressed = true;
           finish(true, true);
         }
       };
@@ -110,9 +113,14 @@ export function usePointerDrag<T>(handlers: DragHandlers<T>) {
         cleanup.current = null;
         if (active) {
           document.body.style.userSelect = '';
-          // 놓은 바로 뒤의 click 하나만 먹는다
+          // 놓은 바로 뒤의 click 하나만 먹는다. Esc 로 그만두면 단추는 아직 눌려 있다 — 뗄 때까지 기다렸다 거둔다(일감 #1042)
           window.addEventListener('click', swallowClick, { capture: true, once: true });
-          window.setTimeout(() => window.removeEventListener('click', swallowClick, { capture: true }), 0);
+          const release = () => window.setTimeout(() => window.removeEventListener('click', swallowClick, { capture: true }), 0);
+          if (pressed) {
+            window.addEventListener('pointerup', release, { once: true });
+          } else {
+            release();
+          }
           if (report) {
             latest.current.onEnd(data, last, cancelled);
           }
