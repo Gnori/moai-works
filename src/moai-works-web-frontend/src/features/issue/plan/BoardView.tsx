@@ -1,5 +1,4 @@
 import SearchRounded from '@mui/icons-material/SearchRounded';
-import SmartToyOutlined from '@mui/icons-material/SmartToyOutlined';
 import Alert from '@mui/material/Alert';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
@@ -24,6 +23,7 @@ import { useMe } from '@/features/auth/session';
 import { canConfirmIssue } from '@/features/issue/issue-form';
 import { personName, useIssueTypeName } from '@/features/issue/issue-labels';
 import { IssuePriorityChip } from '@/features/issue/IssuePriorityChip';
+import { AgentSessionChip } from '@/features/issue/IssueTags';
 import { IssueStatusChip } from '@/features/issue/IssueStatusChip';
 import { useIssuePlanQuery } from '@/features/issue/queries';
 import { StatusReasonDialog } from '@/features/issue/StatusReasonDialog';
@@ -401,7 +401,7 @@ function BoardCard({ slug, item, size, typeName, ghost = false, lifted = false, 
                 .join(' · ')}
             </Typography>
             {item.agentSession && (
-              <Chip size="small" icon={<SmartToyOutlined />} label={item.agentSession} sx={{ height: 20, fontSize: 11, maxWidth: 120 }} />
+              <AgentSessionChip session={item.agentSession} compact maxWidth={120} />
             )}
             <Box sx={{ flex: 1 }} />
             {avatar}

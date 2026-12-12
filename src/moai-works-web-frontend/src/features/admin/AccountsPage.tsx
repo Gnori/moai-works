@@ -34,6 +34,7 @@ import { useLabels } from '@/shared/lib/labels';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 type Filter = 'ALL' | 'PENDING_APPROVAL' | 'ACTIVE' | 'SUSPENDED' | 'PENDING_VERIFICATION';
 const filters: Filter[] = ['PENDING_APPROVAL', 'ACTIVE', 'SUSPENDED', 'PENDING_VERIFICATION', 'ALL'];
@@ -154,17 +155,20 @@ export function AccountsPage() {
                         // 시스템 관리자 계정은 워크스페이스를 만들지도 들어가지도 못한다 — 허용할 것이 없다.
                         // 워크스페이스를 쓰던 계정에 역할을 준 경우에는 남아 있는 멤버십 수를 알린다(정리는 사람이 한다)
                         a.leftoverMemberships > 0 ? (
-                          <Chip
-                            size="small"
-                            color="warning"
-                            variant="outlined"
-                            label={t('accounts.leftoverMemberships', { count: a.leftoverMemberships })}
-                            title={t('accounts.leftoverMembershipsHint')}
-                          />
+                          <HoverTip title={t('accounts.leftoverMembershipsHint')}>
+                            <Chip
+                              size="small"
+                              color="warning"
+                              variant="outlined"
+                              label={t('accounts.leftoverMemberships', { count: a.leftoverMemberships })}
+                            />
+                          </HoverTip>
                         ) : (
-                          <Typography variant="body2" sx={{ color: 'text.secondary', px: 0.75 }} title={t('accounts.teamsSystemAdminHint')}>
-                            {t('accounts.teamsSystemAdmin')}
-                          </Typography>
+                          <HoverTip title={t('accounts.teamsSystemAdminHint')}>
+                            <Typography variant="body2" sx={{ color: 'text.secondary', px: 0.75 }}>
+                              {t('accounts.teamsSystemAdmin')}
+                            </Typography>
+                          </HoverTip>
                         )
                       ) : (
                         // 만들 수 있는 수를 누르면 바꾼다 — 활성 계정만

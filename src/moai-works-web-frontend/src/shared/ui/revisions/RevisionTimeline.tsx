@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import type { RevisionInfo } from '@/shared/api/types';
 import { dateTimeMs, fromNow } from '@/shared/lib/format';
 import { layout } from '@/theme/tokens';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 /**
  * 리비전 화면의 공통 조각 — 일감 보기의 리비전 탭(IssueRevisions)과 스킬의 리비전 탭(SkillRevisions)이 함께 쓴다.
@@ -198,9 +199,9 @@ function RevisionHead({ info }: { info: RevisionInfo }) {
         {t('revisions.revisionNo', { no: info.no })}
       </Typography>
       {info.current && <Chip size="small" color="primary" label={t('revisions.current')} sx={revisionChipSx} />}
-      {info.via === 'MCP' && <Chip size="small" variant="outlined" label={t('revisions.viaMcp')} title={t('revisions.viaMcpHelp')} sx={revisionChipSx} />}
-      {info.via === 'API' && <Chip size="small" variant="outlined" label={t('revisions.viaApi')} title={t('revisions.viaApiHelp')} sx={revisionChipSx} />}
-      {info.via === 'SYSTEM' && <Chip size="small" variant="outlined" label={t('revisions.viaSystem')} title={t('revisions.viaSystemHelp')} sx={revisionChipSx} />}
+      {info.via === 'MCP' && <HoverTip title={t('revisions.viaMcpHelp')}><Chip size="small" variant="outlined" label={t('revisions.viaMcp')} sx={revisionChipSx} /></HoverTip>}
+      {info.via === 'API' && <HoverTip title={t('revisions.viaApiHelp')}><Chip size="small" variant="outlined" label={t('revisions.viaApi')} sx={revisionChipSx} /></HoverTip>}
+      {info.via === 'SYSTEM' && <HoverTip title={t('revisions.viaSystemHelp')}><Chip size="small" variant="outlined" label={t('revisions.viaSystem')} sx={revisionChipSx} /></HoverTip>}
       {info.actorType === 'SERVICE' && <Chip size="small" variant="outlined" label={t('revisions.service')} sx={revisionChipSx} />}
     </Stack>
   );

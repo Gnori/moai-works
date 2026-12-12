@@ -46,6 +46,7 @@ import { date, dateTimeMs, fromNow } from '@/shared/lib/format';
 import { useLabels } from '@/shared/lib/labels';
 import { useDebounced } from '@/shared/lib/use-debounced';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { isDefaultIssueColumns, issueColumnKeys, useIssueColumns, type IssueColumnKey } from './issue-columns';
 import { personName, useIssueTypeName } from './issue-labels';
@@ -772,9 +773,11 @@ function ColumnPicker({ available, shown, isDefault, onToggle, onReset }: {
 function PersonCell({ name, sx }: { name: string | null; sx?: object }) {
   const { t } = useTranslation('issue');
   return (
-    <TableCell sx={{ whiteSpace: 'nowrap', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', color: name ? 'text.primary' : 'text.secondary', ...sx }} title={name ?? undefined}>
-      {name ?? t('form.nobody')}
-    </TableCell>
+    <HoverTip title={name ?? undefined}>
+      <TableCell sx={{ whiteSpace: 'nowrap', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', color: name ? 'text.primary' : 'text.secondary', ...sx }}>
+        {name ?? t('form.nobody')}
+      </TableCell>
+    </HoverTip>
   );
 }
 
@@ -885,17 +888,18 @@ function ProjectLink({ slug, project }: { slug: string; project: IssueSummary['p
   }
   return (
     <>
-      <Link
-        component={RouterLink}
-        to={projectPath(slug, project.key)}
-        underline="hover"
-        color="text.primary"
-        variant="body2"
-        title={project.name}
-        sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-      >
-        {project.name}
-      </Link>
+      <HoverTip title={project.name}>
+        <Link
+          component={RouterLink}
+          to={projectPath(slug, project.key)}
+          underline="hover"
+          color="text.primary"
+          variant="body2"
+          sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+        >
+          {project.name}
+        </Link>
+      </HoverTip>
       {/* 이름이 key 와 같으면 key 를 다시 보이지 않는다 */}
       {project.key !== project.name && (
         <Typography variant="caption" component="div" noWrap sx={{ color: 'text.secondary', fontFamily: 'monospace' }}>

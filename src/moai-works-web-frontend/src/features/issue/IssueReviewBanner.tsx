@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import type { IssueDetail, IssueJournal, IssueStatus } from '@/shared/api/types';
 import { dateTimeMs, fromNow } from '@/shared/lib/format';
 import { useLabels } from '@/shared/lib/labels';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { confirmationOf, rejectTargetOf } from './issue-form';
 import { MarkdownView } from './MarkdownView';
@@ -73,9 +74,11 @@ export function IssueReviewBanner({ issue, canConfirm, canEdit, busy, onConfirm,
           sx={{ mt: 1.5, p: 1.5, borderRadius: 1.5, bgcolor: 'background.paper', border: 1, borderColor: 'divider', color: 'text.primary' }}
         >
           <Typography variant="caption" component="p" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
-            <time dateTime={request.createdAt} title={dateTimeMs(request.createdAt)}>
-              {t('review.requestBy', { name: request.actorName, when: fromNow(request.createdAt) })}
-            </time>
+            <HoverTip title={dateTimeMs(request.createdAt)}>
+              <time dateTime={request.createdAt}>
+                {t('review.requestBy', { name: request.actorName, when: fromNow(request.createdAt) })}
+              </time>
+            </HoverTip>
           </Typography>
           {request.notes && (
             // 요청 글은 댓글과 같이 Markdown 으로 그린다(Agent 는 굵게 · 목록으로 쓴다 — 글자 그대로면 ** 가 보였다).

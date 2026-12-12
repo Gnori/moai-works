@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 
 import { languageLabel } from './code-languages';
 import { COLLAPSE_OVER, COLLAPSED_LINES, LINE_NUMBERS_FROM, countLines } from './code-lines';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 interface Props {
   /** 적힌 언어. 없으면 머리에 이름을 보이지 않는다 */
@@ -79,9 +80,11 @@ export function CodeBlock({ language, title = null, text, children }: Props) {
           {title && (
             <>
               <InsertDriveFileOutlined aria-hidden className="code-file-icon" />
-              <span className="code-title" title={title}>
-                {title}
-              </span>
+              <HoverTip title={title}>
+                <span className="code-title">
+                  {title}
+                </span>
+              </HoverTip>
             </>
           )}
           {label && <span className="code-lang">{label}</span>}

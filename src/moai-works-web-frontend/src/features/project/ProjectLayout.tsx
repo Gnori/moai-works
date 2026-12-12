@@ -29,6 +29,7 @@ import {
 import { useWorkspace } from '@/features/workspace/workspace-context';
 import { isApiError } from '@/shared/api/http';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { ProjectProvider } from './project-context';
 import { projectCan, useProjectQuery } from './queries';
@@ -103,16 +104,17 @@ export function ProjectFrame({ projectKey }: { projectKey: string | undefined })
         >
           {!onHome && (
             <>
-              <Typography
-                component={RouterLink}
-                to={projectPath(workspace.slug, project.key)}
-                variant="subtitle2"
-                noWrap
-                title={project.name}
-                sx={{ maxWidth: { xs: 200, sm: 320 }, color: 'text.primary', textDecoration: 'none', fontWeight: 700, '&:hover': { color: 'primary.main' } }}
-              >
-                {project.name}
-              </Typography>
+              <HoverTip title={project.name}>
+                <Typography
+                  component={RouterLink}
+                  to={projectPath(workspace.slug, project.key)}
+                  variant="subtitle2"
+                  noWrap
+                  sx={{ maxWidth: { xs: 200, sm: 320 }, color: 'text.primary', textDecoration: 'none', fontWeight: 700, '&:hover': { color: 'primary.main' } }}
+                >
+                  {project.name}
+                </Typography>
+              </HoverTip>
               <Divider orientation="vertical" flexItem sx={{ mx: 0.75, my: 0.5 }} />
             </>
           )}

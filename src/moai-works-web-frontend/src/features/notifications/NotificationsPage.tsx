@@ -21,6 +21,7 @@ import { dateTimeMs, fromNow } from '@/shared/lib/format';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
 import { VisuallyHidden } from '@/shared/ui/VisuallyHidden';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { describeNotification, type NotificationText } from './describe';
 import { notificationKeys, useInboxQuery } from './queries';
@@ -45,13 +46,14 @@ function NotificationRow({ item, onOpen }: { item: NotificationItem; onOpen: (it
           {unread && <VisuallyHidden>{`${t('notifications.unread')}: `}</VisuallyHidden>}
           {text}
           {item.count > 1 && (
-            <Box
-              component="span"
-              title={t('notifications.timesHelp', { count: item.count })}
-              sx={{ color: 'text.secondary', fontWeight: 600, ml: 0.75, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}
-            >
-              {t('notifications.times', { count: item.count })}
-            </Box>
+            <HoverTip title={t('notifications.timesHelp', { count: item.count })}>
+              <Box
+                component="span"
+                sx={{ color: 'text.secondary', fontWeight: 600, ml: 0.75, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}
+              >
+                {t('notifications.times', { count: item.count })}
+              </Box>
+            </HoverTip>
           )}
         </Typography>
         <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mt: 0.25, color: 'text.secondary' }}>

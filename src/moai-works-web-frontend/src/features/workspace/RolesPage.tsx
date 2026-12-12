@@ -30,6 +30,7 @@ import { ownerOnlyPermissions, permissionGroups, useLabels } from '@/shared/lib/
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { ErrorState, LoadingState } from '@/shared/ui/States';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { useRoleText, useRolesQuery, workspaceKeys } from './queries';
 import { RoleEditorDialog, type RoleEditorTarget } from './RoleEditorDialog';
@@ -68,9 +69,11 @@ function RoleMatrix({ roles, myRoles, onManage }: {
                     <Chip size="small" variant="outlined" label={t('roles.custom')} sx={{ height: 20, fontSize: 11 }} />
                   )}
                   <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center', maxWidth: '100%' }}>
-                    <Typography variant="subtitle2" component="div" noWrap title={roleText.description(role)}>
-                      {roleText.name(role)}
-                    </Typography>
+                    <HoverTip title={roleText.description(role)}>
+                      <Typography variant="subtitle2" component="div" noWrap>
+                        {roleText.name(role)}
+                      </Typography>
+                    </HoverTip>
                     {onManage && !role.builtin && (
                       <IconButton
                         size="small"

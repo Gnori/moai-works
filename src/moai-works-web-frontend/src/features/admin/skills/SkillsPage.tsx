@@ -34,6 +34,7 @@ import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
 import { VisuallyHidden } from '@/shared/ui/VisuallyHidden';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { ImportSkillDialog } from './ImportSkillDialog';
 import { skillKeys, storeSkill, useSkillsQuery } from './queries';
@@ -186,22 +187,23 @@ function SkillRow({ skill, onOpen }: { skill: SkillSummary; onOpen: () => void }
         {skill.deleted && <Chip size="small" label={t('skills.deletedChip')} sx={{ ml: 1, height: 20, fontSize: 11 }} />}
       </TableCell>
       <TableCell sx={{ verticalAlign: 'top' }}>
-        <Typography
-          variant="body2"
-          title={skill.description}
-          onClick={onOpen}
-          sx={{
-            cursor: 'pointer',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-            overflowWrap: 'anywhere',
-            maxWidth: 560,
-          }}
-        >
-          {oneLine(skill.description)}
-        </Typography>
+        <HoverTip title={skill.description}>
+          <Typography
+            variant="body2"
+            onClick={onOpen}
+            sx={{
+              cursor: 'pointer',
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+              overflowWrap: 'anywhere',
+              maxWidth: 560,
+            }}
+          >
+            {oneLine(skill.description)}
+          </Typography>
+        </HoverTip>
       </TableCell>
       <TableCell align="right" sx={{ verticalAlign: 'top', fontVariantNumeric: 'tabular-nums' }}>
         {skill.revisionNo}
@@ -210,9 +212,11 @@ function SkillRow({ skill, onOpen }: { skill: SkillSummary; onOpen: () => void }
         <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
           {skill.deleted ? t('skills.deletedBy', { name: by?.name ?? '—' }) : (by?.name ?? '—')}
         </Typography>
-        <Typography variant="caption" component="time" dateTime={updated} title={dateTimeMs(updated)} sx={{ color: 'text.secondary' }}>
-          {fromNow(updated)}
-        </Typography>
+        <HoverTip title={dateTimeMs(updated)}>
+          <Typography variant="caption" component="time" dateTime={updated} sx={{ color: 'text.secondary' }}>
+            {fromNow(updated)}
+          </Typography>
+        </HoverTip>
       </TableCell>
       <TableCell align="right" sx={{ verticalAlign: 'top', whiteSpace: 'nowrap' }}>
         <IconButton size="small" aria-label={t('skills.rowMenu', { name: skill.name })} onClick={(event) => setAnchor(event.currentTarget)}>

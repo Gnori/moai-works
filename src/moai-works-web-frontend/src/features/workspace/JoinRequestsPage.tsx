@@ -23,6 +23,7 @@ import type { JoinRequest } from '@/shared/api/types';
 import { dateTime, fromNow, initials } from '@/shared/lib/format';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { useRoleText, useRolesQuery, workspaceKeys } from './queries';
 import { useWorkspace } from './workspace-context';
@@ -162,9 +163,11 @@ export function JoinRequestsPage() {
                     <Typography variant="body2" sx={{ color: r.message ? 'text.primary' : 'text.disabled', overflowWrap: 'anywhere' }}>
                       {r.message ?? t('requests.noMessage')}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: 'text.secondary' }} title={dateTime(r.requestedAt)}>
-                      {t('requests.requestedAgo', { time: fromNow(r.requestedAt) })}
-                    </Typography>
+                    <HoverTip title={dateTime(r.requestedAt)}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                        {t('requests.requestedAgo', { time: fromNow(r.requestedAt) })}
+                      </Typography>
+                    </HoverTip>
                   </Box>
                 </Stack>
                 <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>

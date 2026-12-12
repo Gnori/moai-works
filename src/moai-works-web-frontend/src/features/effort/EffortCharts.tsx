@@ -66,7 +66,7 @@ export function EffortCharts({ report }: { report: Report }) {
                   data-status={bar.status}
                   sx={{ display: 'grid', gridTemplateColumns: 'minmax(84px, 9rem) minmax(0, 1fr) auto', alignItems: 'center', columnGap: 1.25, py: 0.25 }}
                 >
-                  <Typography variant="body2" noWrap title={name}>
+                  <Typography variant="body2" noWrap>
                     {name}
                   </Typography>
                   <Box aria-hidden sx={{ height: 10, borderRadius: 1, bgcolor: 'action.hover', overflow: 'hidden' }}>

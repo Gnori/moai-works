@@ -14,6 +14,7 @@ import { projectPath } from '@/app/routes';
 import type { ProjectSummary } from '@/shared/api/types';
 import { date } from '@/shared/lib/format';
 import { useLabels } from '@/shared/lib/labels';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 /** 읽을 수 있는 사람 표시 — 색만으로 전하지 않게 글과 함께 */
 export function ProjectVisibilityChip({ visibility }: { visibility: ProjectSummary['visibility'] }) {
@@ -43,12 +44,16 @@ export function ProjectCards({ slug, projects }: { slug: string; projects: Proje
                 <AssignmentRounded />
               </Box>
               <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography variant="subtitle1" component="h3" noWrap title={project.name} sx={{ fontWeight: 700 }}>
-                  {project.name}
-                </Typography>
-                <Typography variant="caption" noWrap title={project.key} sx={{ color: 'text.secondary', fontFamily: 'monospace', display: 'block' }}>
-                  {project.key}
-                </Typography>
+                <HoverTip title={project.name}>
+                  <Typography variant="subtitle1" component="h3" noWrap sx={{ fontWeight: 700 }}>
+                    {project.name}
+                  </Typography>
+                </HoverTip>
+                <HoverTip title={project.key}>
+                  <Typography variant="caption" noWrap sx={{ color: 'text.secondary', fontFamily: 'monospace', display: 'block' }}>
+                    {project.key}
+                  </Typography>
+                </HoverTip>
               </Box>
             </Stack>
             {project.description && (

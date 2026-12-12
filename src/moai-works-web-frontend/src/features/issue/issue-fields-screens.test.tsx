@@ -246,6 +246,11 @@ describe('일감 목록의 에이전트 세션', () => {
     expect(await screen.findByLabelText('에이전트 세션: moai-works')).toBeInTheDocument();
     // 세션이 없는 일감에는 칩이 없다
     expect(screen.getAllByLabelText(/^에이전트 세션: /)).toHaveLength(1);
+    // 긴 이름의 전체는 앱 툴팁으로 — HTML title 은 브라우저가 1초 남짓 늦게 띄운다(일감 #1041)
+    const chip = screen.getByLabelText('에이전트 세션: moai-works');
+    fireEvent.mouseOver(chip);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('moai-works');
+    expect(chip).not.toHaveAttribute('title'); // 열리면 브라우저 툴팁은 겹쳐 뜨지 않는다
 
     fireEvent.mouseDown(screen.getByRole('combobox', { name: '에이전트 세션' }));
     const listbox = await screen.findByRole('listbox');

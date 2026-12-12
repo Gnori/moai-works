@@ -24,6 +24,7 @@ import { errorMessage, isApiError } from '@/shared/api/http';
 import { openIssueStatuses, type ProjectAgent } from '@/shared/api/types';
 import { fromNow } from '@/shared/lib/format';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { projectKeys } from './queries';
 
@@ -110,14 +111,15 @@ export function ProjectAgentsPanel({ slug, projectKey, query, canManage, onEdit 
           >
             <Box sx={{ minWidth: 0, flex: 1 }}>
               <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                <Chip
-                  size="small"
-                  variant="outlined"
-                  icon={<SmartToyRounded />}
-                  label={a.name}
-                  title={a.name}
-                  sx={{ fontFamily: 'monospace', maxWidth: '100%', height: 24, '& .MuiChip-icon': { fontSize: 16, ml: 0.75 } }}
-                />
+                <HoverTip title={a.name}>
+                  <Chip
+                    size="small"
+                    variant="outlined"
+                    icon={<SmartToyRounded />}
+                    label={a.name}
+                    sx={{ fontFamily: 'monospace', maxWidth: '100%', height: 24, '& .MuiChip-icon': { fontSize: 16, ml: 0.75 } }}
+                  />
+                </HoverTip>
                 {!a.active && <Chip size="small" label={t('projects.agents.inactive')} sx={{ height: 22, bgcolor: 'action.selected' }} />}
                 {a.source === 'AUTO' && (
                   <Tooltip title={t('projects.agents.autoHint')} enterTouchDelay={0}>

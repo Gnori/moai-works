@@ -24,6 +24,7 @@ import type { AttachmentView } from '@/shared/api/types';
 import { dateTimeMs, fileSize } from '@/shared/lib/format';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { ErrorState, LoadingState } from '@/shared/ui/States';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { AttachFilesButton, UploadProgressLine } from './AttachmentControls';
 import { canRemoveAttachment, thumbnailSource } from './attachments';
@@ -310,9 +311,11 @@ function AttachmentRow({ attachment, url, thumb, divider, mine, removable, busy,
       )}
 
       <Box sx={{ gridArea: 'main', minWidth: 0 }}>
-        <Typography variant="body2" noWrap title={name} sx={{ fontWeight: 600 }}>
-          {name}
-        </Typography>
+        <HoverTip title={name}>
+          <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+            {name}
+          </Typography>
+        </HoverTip>
         <Stack direction="row" spacing={0.75} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', color: 'text.secondary' }}>
           <Typography variant="caption" sx={{ fontVariantNumeric: 'tabular-nums' }}>
             {fileSize(attachment.size)}

@@ -27,6 +27,7 @@ import { dateTimeMs } from '@/shared/lib/format';
 import { useDebounced } from '@/shared/lib/use-debounced';
 import { summarizeUserAgent } from '@/shared/lib/user-agent';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { AccessEntryDialog } from './AccessEntryDialog';
 import {
@@ -217,17 +218,18 @@ export function AccessLogView({ scope, filters, onChange, showOwner, showWorkspa
                 {t('access.clear')}
               </Button>
             )}
-            <Button
-              component="a"
-              href={accessCsvUrl(scope, filters)}
-              download
-              variant="outlined"
-              startIcon={<DownloadRounded />}
-              title={t('access.csvHint')}
-              sx={{ minHeight: 40, ml: { sm: 'auto' } }}
-            >
-              {t('access.csv')}
-            </Button>
+            <HoverTip title={t('access.csvHint')}>
+              <Button
+                component="a"
+                href={accessCsvUrl(scope, filters)}
+                download
+                variant="outlined"
+                startIcon={<DownloadRounded />}
+                sx={{ minHeight: 40, ml: { sm: 'auto' } }}
+              >
+                {t('access.csv')}
+              </Button>
+            </HoverTip>
           </Box>
           <Collapse in={showAdvanced} id="mcp-access-advanced">
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'flex-start', pt: 1.5 }}>
@@ -435,9 +437,11 @@ function AccessRow({ entry: r, showOwner, showWorkspace, onOpen }: { entry: McpA
           {client || '—'}
         </Typography>
         {program && (
-          <Typography variant="caption" title={r.userAgent ?? undefined} sx={{ color: 'text.secondary', display: 'block', overflowWrap: 'anywhere' }}>
-            {program}
-          </Typography>
+          <HoverTip title={r.userAgent ?? undefined}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', overflowWrap: 'anywhere' }}>
+              {program}
+            </Typography>
+          </HoverTip>
         )}
       </TableCell>
       <TableCell sx={{ display: { xs: 'none', lg: 'table-cell' }, whiteSpace: 'nowrap' }}>

@@ -43,6 +43,7 @@ import { useLabels } from '@/shared/lib/labels';
 import { useElementWidth } from '@/shared/lib/use-element-width';
 import { ErrorState, LoadingState } from '@/shared/ui/States';
 import { layout } from '@/theme/tokens';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { IssueAttachmentsProvider } from './attachment-context';
 import { canUploadAttachment, countComments } from './attachments';
@@ -528,15 +529,16 @@ function IssueProperties({ slug, issue, toIssue, narrow }: { slug: string; issue
       project={{
         label: t('fields.project'),
         value: (
-          <Link
-            component={RouterLink}
-            to={projectPath(slug, issue.project.key)}
-            underline="hover"
-            title={t('view.projectLink', { name: issue.project.name })}
-            sx={{ overflowWrap: 'anywhere' }}
-          >
-            {issue.project.name}
-          </Link>
+          <HoverTip title={t('view.projectLink', { name: issue.project.name })}>
+            <Link
+              component={RouterLink}
+              to={projectPath(slug, issue.project.key)}
+              underline="hover"
+              sx={{ overflowWrap: 'anywhere' }}
+            >
+              {issue.project.name}
+            </Link>
+          </HoverTip>
         ),
       }}
     />

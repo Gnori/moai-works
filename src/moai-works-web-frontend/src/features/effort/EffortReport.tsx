@@ -31,6 +31,7 @@ import { errorMessage } from '@/shared/api/http';
 import type { EffortReport as Report, EffortRow, EffortTotals } from '@/shared/api/types';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
 import { VisuallyHidden } from '@/shared/ui/VisuallyHidden';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { EffortCharts } from './EffortCharts';
 
@@ -445,16 +446,17 @@ function RowLabel({ row, groupBy, scope, filters }: { row: EffortRow; groupBy: R
   if (groupBy === 'issue' && row.issue) {
     return (
       <>
-        <Link
-          component={RouterLink}
-          to={issuePath(workspace.slug, row.issue.number)}
-          underline="hover"
-          variant="body2"
-          title={row.issue.title}
-          sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-        >
-          {`#${row.issue.number} ${row.issue.title}`}
-        </Link>
+        <HoverTip title={row.issue.title}>
+          <Link
+            component={RouterLink}
+            to={issuePath(workspace.slug, row.issue.number)}
+            underline="hover"
+            variant="body2"
+            sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+          >
+            {`#${row.issue.number} ${row.issue.title}`}
+          </Link>
+        </HoverTip>
         {caption(scope === 'workspace' ? `${row.issue.project} · ${typeName(row.issue.type)}` : typeName(row.issue.type))}
       </>
     );
@@ -463,16 +465,17 @@ function RowLabel({ row, groupBy, scope, filters }: { row: EffortRow; groupBy: R
     const search = writeEffortFilters({ ...filters, project: null, groupBy: 'issue' }, 'project').toString();
     return (
       <>
-        <Link
-          component={RouterLink}
-          to={projectEffortPath(workspace.slug, row.project.key, search)}
-          underline="hover"
-          variant="body2"
-          title={row.project.name}
-          sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-        >
-          {row.project.name}
-        </Link>
+        <HoverTip title={row.project.name}>
+          <Link
+            component={RouterLink}
+            to={projectEffortPath(workspace.slug, row.project.key, search)}
+            underline="hover"
+            variant="body2"
+            sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+          >
+            {row.project.name}
+          </Link>
+        </HoverTip>
         {caption(row.project.key)}
       </>
     );
@@ -495,9 +498,11 @@ function RowLabel({ row, groupBy, scope, filters }: { row: EffortRow; groupBy: R
   }
   return (
     <>
-      <Typography variant="body2" noWrap title={text} sx={numberCell}>
-        {text}
-      </Typography>
+      <HoverTip title={text}>
+        <Typography variant="body2" noWrap sx={numberCell}>
+          {text}
+        </Typography>
+      </HoverTip>
       {sub && caption(sub)}
     </>
   );

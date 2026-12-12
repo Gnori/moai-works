@@ -47,6 +47,7 @@ import { initials } from '@/shared/lib/format';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { AgentDialog } from './AgentDialog';
 import { ProjectAgentsPanel, useRefreshAgents } from './ProjectAgentsPanel';
@@ -375,21 +376,25 @@ export function ProjectMembersPage() {
                         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0 }}>
                           <Avatar sx={{ width: 32, height: 32, fontSize: 13, fontWeight: 700 }}>{initials(name)}</Avatar>
                           <Box sx={{ minWidth: 0 }}>
-                            <Typography variant="subtitle2" noWrap title={name}>
-                              {name}
-                              {h.userId === me.id && (
-                                <Typography component="span" variant="caption" sx={{ color: 'text.secondary', ml: 0.75 }}>
-                                  {t('projects.members.me')}
-                                </Typography>
-                              )}
-                            </Typography>
+                            <HoverTip title={name}>
+                              <Typography variant="subtitle2" noWrap>
+                                {name}
+                                {h.userId === me.id && (
+                                  <Typography component="span" variant="caption" sx={{ color: 'text.secondary', ml: 0.75 }}>
+                                    {t('projects.members.me')}
+                                  </Typography>
+                                )}
+                              </Typography>
+                            </HoverTip>
                             <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block', fontFamily: 'monospace' }}>
                               {h.username}
                             </Typography>
                             {h.workspaceOwner && (
-                              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }} title={t('projects.members.workspaceOwnerHint')}>
-                                {t('projects.members.workspaceOwner')}
-                              </Typography>
+                              <HoverTip title={t('projects.members.workspaceOwnerHint')}>
+                                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                                  {t('projects.members.workspaceOwner')}
+                                </Typography>
+                              </HoverTip>
                             )}
                           </Box>
                         </Stack>

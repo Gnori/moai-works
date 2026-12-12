@@ -20,6 +20,7 @@ import { dateTime, fromNow } from '@/shared/lib/format';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { RoleChips } from '@/shared/ui/RoleChips';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 /** 이 워크스페이스가 보낸 대기 초대 — 취소할 수 있다(member.invite). 링크는 다시 보이지 않는다. */
 export function SentInvitations({ query, onInvite }: { query: UseQueryResult<Invitation[]>; onInvite?: () => void }) {
@@ -86,9 +87,11 @@ export function SentInvitations({ query, onInvite }: { query: UseQueryResult<Inv
           {query.data.map((inv) => (
             <TableRow key={inv.id} hover>
               <TableCell sx={{ maxWidth: { xs: 200, sm: 'none' } }}>
-                <Typography variant="subtitle2" noWrap title={inv.email}>
-                  {inv.email}
-                </Typography>
+                <HoverTip title={inv.email}>
+                  <Typography variant="subtitle2" noWrap>
+                    {inv.email}
+                  </Typography>
+                </HoverTip>
                 {/* 좁은 화면에서는 역할 · 만료를 이메일 아래에 */}
                 <Box sx={{ display: { xs: 'block', sm: 'none' }, mt: 0.5 }}>
                   <RoleChips roles={[inv.roleKey]} customNames={{ [inv.roleKey]: inv.roleName }} />
@@ -112,12 +115,13 @@ export function SentInvitations({ query, onInvite }: { query: UseQueryResult<Inv
               <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, color: 'text.secondary' }}>
                 {t('sentInvitations.sentAgo', { name: inv.invitedByName ?? '—', time: fromNow(inv.createdAt) })}
               </TableCell>
-              <TableCell
-                sx={{ display: { xs: 'none', sm: 'table-cell' }, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}
-                title={dateTime(inv.expiresAt)}
-              >
-                {fromNow(inv.expiresAt)}
-              </TableCell>
+              <HoverTip title={dateTime(inv.expiresAt)}>
+                <TableCell
+                  sx={{ display: { xs: 'none', sm: 'table-cell' }, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}
+                >
+                  {fromNow(inv.expiresAt)}
+                </TableCell>
+              </HoverTip>
               <TableCell align="right">
                 <Button size="small" color="error" onClick={() => revoke(inv)} sx={{ whiteSpace: 'nowrap' }}>
                   {t('sentInvitations.revoke')}

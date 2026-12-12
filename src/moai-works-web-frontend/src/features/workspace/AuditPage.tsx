@@ -27,6 +27,7 @@ import { useLabels } from '@/shared/lib/labels';
 import { summarizeUserAgent } from '@/shared/lib/user-agent';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import {
   auditActionGroups,
@@ -52,9 +53,11 @@ function EntryDetails({ entry, showIp }: { entry: AuditEntry; showIp: boolean })
   return (
     <>
       {lines.length > 0 && (
-        <Typography variant="caption" component="div" title={userAgent ?? undefined} sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>
-          {lines.join(' · ')}
-        </Typography>
+        <HoverTip title={userAgent ?? undefined}>
+          <Typography variant="caption" component="div" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>
+            {lines.join(' · ')}
+          </Typography>
+        </HoverTip>
       )}
       {text && (
         <Typography variant="caption" component="div" sx={{ color: 'text.secondary', wordBreak: 'break-all' }}>
@@ -230,9 +233,11 @@ export function AuditPage() {
                         <ActorName entry={a} person={filters.person} onPick={pick} />
                       </TableCell>
                       <TableCell sx={{ minWidth: { xs: 120, md: 160 } }}>
-                        <Typography variant="body2" title={a.action}>
-                          {labels.auditAction(a.action)}
-                        </Typography>
+                        <HoverTip title={a.action}>
+                          <Typography variant="body2">
+                            {labels.auditAction(a.action)}
+                          </Typography>
+                        </HoverTip>
                         {/* 좁은 화면에서는 누가 · IP · 내용 열을 숨기고 여기에 한 줄씩 적는다 */}
                         <Box sx={{ display: { xs: 'block', md: 'none' }, mt: 0.25 }}>
                           <Typography variant="body2" component="div" sx={{ color: 'text.secondary', overflowWrap: 'break-word' }}>

@@ -8,30 +8,33 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { IssueModuleRef } from '@/shared/api/types';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 /**
  * 일감에 붙는 꼬리표 — 에이전트 세션(이 일을 맡은 AI 세션) · 관련 모듈. 목록 · 보기 속성이 같이 쓴다.
- * 칩은 색만으로 뜻을 전하지 않는다 — 아이콘과 함께 aria-label 에 "에이전트 세션: 이름"을 적는다. 긴 이름은 칩 안에서 줄인다(title 로 전체).
+ * 칩은 색만으로 뜻을 전하지 않는다 — 아이콘과 함께 aria-label 에 "에이전트 세션: 이름"을 적는다. 긴 이름은 칩 안에서 줄이고 전체는 앱 툴팁으로 —
+ * HTML title 은 브라우저가 1초 남짓 기다렸다 띄워 너무 늦다(2026-12-12, 일감 #1041).
  * 이력 · 작업 시간 줄에서는 MCP 로 쓴 줄의 세션 이름표로도 쓴다(2026-11-26, 일감 #304) — {@code compact} 는 작업 시간 줄의 MCP 칩과 같은 높이.
  */
-export function AgentSessionChip({ session, compact = false }: { session: string; compact?: boolean }) {
+export function AgentSessionChip({ session, compact = false, maxWidth = 220 }: { session: string; compact?: boolean; maxWidth?: number }) {
   const { t } = useTranslation('issue');
   return (
-    <Chip
-      size="small"
-      variant="outlined"
-      icon={<SmartToyRounded />}
-      label={session}
-      title={session}
-      aria-label={t('tags.agentSession', { name: session })}
-      sx={{
-        maxWidth: 220,
-        height: compact ? 20 : 22,
-        fontSize: compact ? 11 : '0.75rem',
-        '& .MuiChip-label': { px: 0.75 },
-        '& .MuiChip-icon': { fontSize: compact ? 14 : 15, ml: 0.5 },
-      }}
-    />
+    <HoverTip title={session}>
+      <Chip
+        size="small"
+        variant="outlined"
+        icon={<SmartToyRounded />}
+        label={session}
+        aria-label={t('tags.agentSession', { name: session })}
+        sx={{
+          maxWidth,
+          height: compact ? 20 : 22,
+          fontSize: compact ? 11 : '0.75rem',
+          '& .MuiChip-label': { px: 0.75 },
+          '& .MuiChip-icon': { fontSize: compact ? 14 : 15, ml: 0.5 },
+        }}
+      />
+    </HoverTip>
   );
 }
 
@@ -42,23 +45,24 @@ export function ModuleChip({ module }: { module: IssueModuleRef }) {
   const { t } = useTranslation('issue');
   const label = module.active ? module.name : t('modules.inactiveName', { name: module.name });
   return (
-    <Chip
-      size="small"
-      variant="outlined"
-      color={module.active ? 'primary' : 'default'}
-      icon={<ViewModuleRounded />}
-      label={label}
-      title={module.key !== module.name ? `${label} (${module.key})` : label}
-      aria-label={t('tags.module', { name: label })}
-      sx={{
-        maxWidth: 220,
-        height: 22,
-        fontSize: '0.75rem',
-        borderStyle: module.active ? 'solid' : 'dashed',
-        '& .MuiChip-label': { px: 0.75 },
-        '& .MuiChip-icon': { fontSize: 15, ml: 0.5 },
-      }}
-    />
+    <HoverTip title={module.key !== module.name ? `${label} (${module.key})` : label}>
+      <Chip
+        size="small"
+        variant="outlined"
+        color={module.active ? 'primary' : 'default'}
+        icon={<ViewModuleRounded />}
+        label={label}
+        aria-label={t('tags.module', { name: label })}
+        sx={{
+          maxWidth: 220,
+          height: 22,
+          fontSize: '0.75rem',
+          borderStyle: module.active ? 'solid' : 'dashed',
+          '& .MuiChip-label': { px: 0.75 },
+          '& .MuiChip-icon': { fontSize: 15, ml: 0.5 },
+        }}
+      />
+    </HoverTip>
   );
 }
 

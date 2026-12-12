@@ -20,6 +20,7 @@ import { codeMeta } from './code-meta';
 import { remarkIssueText, type IssueMarkdownOptions } from './markdown-plugins';
 import { attachmentIdOf, markdownUrlTransform, resolveAttachmentUrl } from './markdown-urls';
 import { MermaidDiagram } from './MermaidDiagram';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 interface Props {
   content: string;
@@ -79,30 +80,33 @@ export function MarkdownView({ content, issuePath, dense = false }: Props) {
         if (file) {
           // 첨부 파일 — 누르면 첨부 보기. 보기로 열 수 없으면(목록에 없음) 이 일감의 내용 주소에서 내려받는다(서버가 attachment 로 준다)
           return (
-            <Link
-              href={file}
-              download
-              className="attachment-link"
-              title={title ?? t('attachments.fileLink')}
-              onClick={(event) => openViewer(event, attachments, href)}
-            >
-              <AttachFileRounded aria-hidden fontSize="inherit" />
-              {children}
-            </Link>
+            <HoverTip title={title ?? t('attachments.fileLink')}>
+              <Link
+                href={file}
+                download
+                className="attachment-link"
+                onClick={(event) => openViewer(event, attachments, href)}
+              >
+                <AttachFileRounded aria-hidden fontSize="inherit" />
+                {children}
+              </Link>
+            </HoverTip>
           );
         }
         return href?.startsWith('attachment:') ? (
           // 어느 일감의 첨부인지 모른다(새 일감 미리보기) — 글로만
           <span>{children}</span>
         ) : href?.startsWith('/') ? (
-          <Link component={RouterLink} to={href} className={className} title={title}>
-            {children}
-          </Link>
+          <HoverTip title={title}>
+            <Link component={RouterLink} to={href} className={className}>
+              {children}
+            </Link>
+          </HoverTip>
         ) : href?.startsWith('#') ? (
           <Link href={href}>{children}</Link>
         ) : !href || !/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(href) ? (
           // 상대 경로(./다른문서.md) — 원래 문서가 있던 폴더에서만 뜻이 있다. 여기서 열면 엉뚱한 주소가 되므로 글로만 보인다
-          <span title={href ? readablePath(href) : undefined}>{children}</span>
+          <HoverTip title={href ? readablePath(href) : undefined}><span>{children}</span></HoverTip>
         ) : (
           <Link href={href} target="_blank" rel="noopener noreferrer">
             {children}
@@ -170,15 +174,19 @@ function AttachmentImage({ src, alt, title, onOpen }: {
   const [failed, setFailed] = useState(false);
   if (failed) {
     return (
-      <em className="attachment-missing" title={t('attachments.imageMissing')}>
-        {alt || t('attachments.imageMissing')}
-      </em>
+      <HoverTip title={t('attachments.imageMissing')}>
+        <em className="attachment-missing">
+          {alt || t('attachments.imageMissing')}
+        </em>
+      </HoverTip>
     );
   }
   return (
-    <a href={src} target="_blank" rel="noopener noreferrer" className="attachment-image" title={title ?? t('attachments.imageView', { name: alt })} onClick={onOpen}>
-      <img src={src} alt={alt} title={title} loading="lazy" decoding="async" onError={() => setFailed(true)} />
-    </a>
+    <HoverTip title={title ?? t('attachments.imageView', { name: alt })}>
+      <a href={src} target="_blank" rel="noopener noreferrer" className="attachment-image" onClick={onOpen}>
+        <img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+      </a>
+    </HoverTip>
   );
 }
 

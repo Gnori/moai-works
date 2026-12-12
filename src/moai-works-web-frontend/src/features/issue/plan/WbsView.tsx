@@ -32,6 +32,7 @@ import { projectCan } from '@/features/project/queries';
 import type { IssuePlanLink, IssueStatus, IssueSummary, ProjectDetail } from '@/shared/api/types';
 import { issueStatusTone } from '@/shared/lib/labels';
 import { ErrorState, LoadingState } from '@/shared/ui/States';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { planPalette, textTint, tint } from './plan-colors';
 import { usePointerDrag, valueAt, type DragPoint } from './pointer-drag';
@@ -359,16 +360,16 @@ export function WbsView({ slug, project }: { slug: string; project: ProjectDetai
       <g key={link.id}>
         <path d={d} fill="none" style={{ stroke }} strokeWidth={1.5} strokeDasharray={link.type === 'PRECEDES' ? undefined : '4 4'} markerEnd={link.type === 'PRECEDES' ? `url(#wbs-arrow${late ? '-late' : ''})` : undefined} />
         {canEdit && (
-          <path
-            d={d}
-            fill="none"
-            stroke="transparent"
-            strokeWidth={12}
-            style={{ cursor: 'pointer', pointerEvents: 'stroke' }}
-            onClick={(e) => setUnlinkMenu({ link, x: e.clientX, y: e.clientY })}
-          >
-            <title>{t('plan.wbs.linkTitle', { source: link.source, target: link.target, type: t(`links.type.${link.type}`) })}</title>
-          </path>
+          <HoverTip title={drag ? '' : t('plan.wbs.linkTitle', { source: link.source, target: link.target, type: t(`links.type.${link.type}`) })} followCursor>
+            <path
+              d={d}
+              fill="none"
+              stroke="transparent"
+              strokeWidth={12}
+              style={{ cursor: 'pointer', pointerEvents: 'stroke' }}
+              onClick={(e) => setUnlinkMenu({ link, x: e.clientX, y: e.clientY })}
+            />
+          </HoverTip>
         )}
       </g>,
     ];
@@ -521,14 +522,15 @@ export function WbsView({ slug, project }: { slug: string; project: ProjectDetai
                         {collapsed.has(item.number) ? <ChevronRightRounded fontSize="small" /> : <ExpandMoreRounded fontSize="small" />}
                       </IconButton>
                     ) : null}
-                    <Typography
-                      variant="body2"
-                      onClick={() => void navigate(issuePath(slug, item.number))}
-                      title={item.title}
-                      sx={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer', '&:hover': { textDecoration: 'underline' } }}
-                    >
-                      {item.title}
-                    </Typography>
+                    <HoverTip title={item.title}>
+                      <Typography
+                        variant="body2"
+                        onClick={() => void navigate(issuePath(slug, item.number))}
+                        sx={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer', '&:hover': { textDecoration: 'underline' } }}
+                      >
+                        {item.title}
+                      </Typography>
+                    </HoverTip>
                   </Box>
                   {desktop && <IssueStatusChip status={item.status} />}
                 </Box>
@@ -565,11 +567,11 @@ export function WbsView({ slug, project }: { slug: string; project: ProjectDetai
                   const span = hasChildren ? summarySpan(item.number, items) : null;
                   if (span) {
                     return (
-                      <Box
-                        key={item.number}
-                        title={`#${item.number} ${item.title} · ${dateOf(span.start)} ~ ${dateOf(span.end)}`}
-                        sx={{ position: 'absolute', left: x(span.start), width: x(span.end + 1) - x(span.start), top: top + 15, height: 10, bgcolor: 'text.primary', borderRadius: 0.5, opacity: 0.85 }}
-                      />
+                      <HoverTip title={`#${item.number} ${item.title} · ${dateOf(span.start)} ~ ${dateOf(span.end)}`} key={item.number}>
+                        <Box
+                          sx={{ position: 'absolute', left: x(span.start), width: x(span.end + 1) - x(span.start), top: top + 15, height: 10, bgcolor: 'text.primary', borderRadius: 0.5, opacity: 0.85 }}
+                        />
+                      </HoverTip>
                     );
                   }
                   const bar = shownBar(item);
@@ -579,58 +581,59 @@ export function WbsView({ slug, project }: { slug: string; project: ProjectDetai
                     const w = x(bar.end + 1) - x(bar.start);
                     const lifted = (drag?.kind === 'bar' && drag.number === item.number) || saving?.number === item.number;
                     return (
-                      <Box
-                        key={item.number}
-                        data-wbs-bar={item.number}
-                        title={`#${item.number} ${item.title} · ${dateOf(bar.start)} ~ ${dateOf(bar.end)}`}
-                        onClick={() => void navigate(issuePath(slug, item.number))}
-                        sx={{
-                          position: 'absolute',
-                          left: x(bar.start),
-                          width: w,
-                          top: top + 8,
-                          height: 24,
-                          borderRadius: 1.5,
-                          bgcolor: c.bg,
-                          color: c.fg,
-                          border: c.border ? `1px solid ${c.border}` : undefined,
-                          backgroundImage: c.striped ? `repeating-linear-gradient(45deg, transparent 0 6px, ${textTint(theme, 0.15)} 6px 12px)` : undefined,
-                          boxShadow: lifted ? 4 : over ? `0 0 0 3px ${tint(theme, 'primary', 0.5)}` : undefined,
-                          display: 'flex',
-                          alignItems: 'center',
-                          cursor: 'pointer',
-                          userSelect: 'none',
-                        }}
-                      >
-                        {canEdit && <Box {...barDrag({ number: item.number, mode: 'move', from: { start: bar.start, end: bar.end } })} sx={{ position: 'absolute', inset: '0 8px', cursor: 'grab', touchAction: 'pan-x pan-y' }} />}
-                        {w > 46 && (
-                          <Typography variant="caption" sx={{ fontFamily: 'monospace', fontWeight: 800, px: 1.25, pointerEvents: 'none', whiteSpace: 'nowrap' }}>
-                            #{item.number}
-                          </Typography>
-                        )}
-                        {canEdit && (
-                          <>
-                            <Box {...barDrag({ number: item.number, mode: 'start', from: { start: bar.start, end: bar.end } })} onClick={stop} sx={handleSx('left')} aria-label={t('plan.wbs.dragStart')} />
-                            <Box {...barDrag({ number: item.number, mode: 'end', from: { start: bar.start, end: bar.end } })} onClick={stop} sx={handleSx('right')} aria-label={t('plan.wbs.dragEnd')} />
-                            <Box
-                              {...linkDrag(item.number)}
-                              onClick={stop}
-                              aria-label={t('plan.wbs.dragLink', { number: item.number })}
-                              sx={{ position: 'absolute', right: -15, top: 6, width: 12, height: 12, borderRadius: '50%', border: 2, borderColor: 'text.secondary', bgcolor: 'background.paper', cursor: 'crosshair', touchAction: 'none' }}
-                            />
-                          </>
-                        )}
-                      </Box>
+                      <HoverTip title={drag ? '' : `#${item.number} ${item.title} · ${dateOf(bar.start)} ~ ${dateOf(bar.end)}`} key={item.number}>
+                        <Box
+                          data-wbs-bar={item.number}
+                          onClick={() => void navigate(issuePath(slug, item.number))}
+                          sx={{
+                            position: 'absolute',
+                            left: x(bar.start),
+                            width: w,
+                            top: top + 8,
+                            height: 24,
+                            borderRadius: 1.5,
+                            bgcolor: c.bg,
+                            color: c.fg,
+                            border: c.border ? `1px solid ${c.border}` : undefined,
+                            backgroundImage: c.striped ? `repeating-linear-gradient(45deg, transparent 0 6px, ${textTint(theme, 0.15)} 6px 12px)` : undefined,
+                            boxShadow: lifted ? 4 : over ? `0 0 0 3px ${tint(theme, 'primary', 0.5)}` : undefined,
+                            display: 'flex',
+                            alignItems: 'center',
+                            cursor: 'pointer',
+                            userSelect: 'none',
+                          }}
+                        >
+                          {canEdit && <Box {...barDrag({ number: item.number, mode: 'move', from: { start: bar.start, end: bar.end } })} sx={{ position: 'absolute', inset: '0 8px', cursor: 'grab', touchAction: 'pan-x pan-y' }} />}
+                          {w > 46 && (
+                            <Typography variant="caption" sx={{ fontFamily: 'monospace', fontWeight: 800, px: 1.25, pointerEvents: 'none', whiteSpace: 'nowrap' }}>
+                              #{item.number}
+                            </Typography>
+                          )}
+                          {canEdit && (
+                            <>
+                              <Box {...barDrag({ number: item.number, mode: 'start', from: { start: bar.start, end: bar.end } })} onClick={stop} sx={handleSx('left')} aria-label={t('plan.wbs.dragStart')} />
+                              <Box {...barDrag({ number: item.number, mode: 'end', from: { start: bar.start, end: bar.end } })} onClick={stop} sx={handleSx('right')} aria-label={t('plan.wbs.dragEnd')} />
+                              <Box
+                                {...linkDrag(item.number)}
+                                onClick={stop}
+                                aria-label={t('plan.wbs.dragLink', { number: item.number })}
+                                sx={{ position: 'absolute', right: -15, top: 6, width: 12, height: 12, borderRadius: '50%', border: 2, borderColor: 'text.secondary', bgcolor: 'background.paper', cursor: 'crosshair', touchAction: 'none' }}
+                              />
+                            </>
+                          )}
+                        </Box>
+                      </HoverTip>
                     );
                   }
                   if (bar.kind === 'due') {
                     return (
                       <Box key={item.number} data-wbs-bar={item.number} sx={{ position: 'absolute', left: x(bar.day) + dw / 2 - 8, top: top + 12, width: 16, height: 16 }}>
-                        <Box
-                          {...(canEdit ? barDrag({ number: item.number, mode: 'due', from: { start: bar.day, end: bar.day } }) : {})}
-                          title={`#${item.number} ${item.title} · ${t('plan.wbs.dueOnly', { date: dateOf(bar.day) })}`}
-                          sx={{ width: 16, height: 16, bgcolor: 'warning.main', transform: 'rotate(45deg)', borderRadius: 0.5, cursor: canEdit ? 'grab' : 'default', boxShadow: over ? `0 0 0 3px ${tint(theme, 'primary', 0.5)}` : undefined, touchAction: 'pan-x pan-y' }}
-                        />
+                        <HoverTip title={drag ? '' : `#${item.number} ${item.title} · ${t('plan.wbs.dueOnly', { date: dateOf(bar.day) })}`}>
+                          <Box
+                            {...(canEdit ? barDrag({ number: item.number, mode: 'due', from: { start: bar.day, end: bar.day } }) : {})}
+                            sx={{ width: 16, height: 16, bgcolor: 'warning.main', transform: 'rotate(45deg)', borderRadius: 0.5, cursor: canEdit ? 'grab' : 'default', boxShadow: over ? `0 0 0 3px ${tint(theme, 'primary', 0.5)}` : undefined, touchAction: 'pan-x pan-y' }}
+                          />
+                        </HoverTip>
                         {canEdit && (
                           <Box
                             {...linkDrag(item.number)}

@@ -41,7 +41,7 @@ src/
               resources/{ko,en}/{common,auth,workspace,admin,mcp}.json
     api/      http(axios · CSRF · Accept-Language · ApiError — details 에 서버가 준 그 밖의 값) · types · endpoints
               (authApi · signupApi · meApi · workspaceApi · invitationApi · adminApi)
-    ui/       PageHeader · States(Loading · Empty · Error · Forbidden) · ConfirmDialog · RoleChips · Brand · VisuallyHidden
+    ui/       PageHeader · States(Loading · Empty · Error · Forbidden) · ConfirmDialog · RoleChips · Brand · VisuallyHidden · HoverTip(앱 툴팁 — HTML title 대신)
     lib/      labels(코드값 → 말 · 권한 코드 묶음) · format(날짜 · 파일 크기 · 머리글자) · storage(localStorage try/catch)
               · post-login-path(+test: 안전한 returnTo · withReturnTo) · use-debounced(치는 동안 서버를 부르지 않게)
   layouts/    AuthLayout(좌우 분할 · 화면 설정 단추) · AppShell(routes 로 만든 사이드바 — 넓은 화면은 아이콘 막대로 접기 · 모바일 서랍)

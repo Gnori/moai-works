@@ -36,6 +36,7 @@ import { useDebounced } from '@/shared/lib/use-debounced';
 import { useConfirm } from '@/shared/ui/ConfirmDialog';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 /** 탭 — 사용 중 · 사용 중지는 팀 워크스페이스만(조치를 하는 곳), 개인은 보기만, 전체는 둘 다 */
 const tabs = ['ACTIVE', 'SUSPENDED', 'PERSONAL', 'ALL'] as const;
@@ -210,10 +211,12 @@ function WorkspaceRow({ ws, showKind, onSuspend, onResume, onDelete }: {
   return (
     <TableRow hover>
       <TableCell sx={stickyCell}>
-        <Typography variant="subtitle2" noWrap title={ws.name} sx={{ maxWidth: { xs: 180, md: 360 } }}>
-          {ws.name}
-          {showKind && <Chip size="small" variant="outlined" label={t(`workspaces.kind.${ws.kind}`)} sx={{ ml: 1, height: 20, fontSize: 11 }} />}
-        </Typography>
+        <HoverTip title={ws.name}>
+          <Typography variant="subtitle2" noWrap sx={{ maxWidth: { xs: 180, md: 360 } }}>
+            {ws.name}
+            {showKind && <Chip size="small" variant="outlined" label={t(`workspaces.kind.${ws.kind}`)} sx={{ ml: 1, height: 20, fontSize: 11 }} />}
+          </Typography>
+        </HoverTip>
         <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block', fontFamily: 'monospace' }}>
           {ws.slug}
         </Typography>
@@ -221,14 +224,16 @@ function WorkspaceRow({ ws, showKind, onSuspend, onResume, onDelete }: {
       <TableCell>
         {owner ? (
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="body2" noWrap title={owner.email}>
-              {owner.displayName}
-              {ws.owners.length > 1 && (
-                <Typography component="span" variant="caption" sx={{ color: 'text.secondary', ml: 0.75 }}>
-                  {t('workspaces.moreOwners', { count: ws.owners.length - 1 })}
-                </Typography>
-              )}
-            </Typography>
+            <HoverTip title={owner.email}>
+              <Typography variant="body2" noWrap>
+                {owner.displayName}
+                {ws.owners.length > 1 && (
+                  <Typography component="span" variant="caption" sx={{ color: 'text.secondary', ml: 0.75 }}>
+                    {t('workspaces.moreOwners', { count: ws.owners.length - 1 })}
+                  </Typography>
+                )}
+              </Typography>
+            </HoverTip>
             <Typography variant="caption" noWrap sx={{ color: 'text.secondary', display: 'block' }}>
               {owner.email}
             </Typography>
@@ -250,13 +255,14 @@ function WorkspaceRow({ ws, showKind, onSuspend, onResume, onDelete }: {
           </Typography>
         )}
         {ws.status === 'SUSPENDED' && ws.suspendedReason && (
-          <Typography
-            variant="caption"
-            title={ws.suspendedReason}
-            sx={{ color: 'text.secondary', display: 'block', maxWidth: 240, overflowWrap: 'anywhere' }}
-          >
-            {t('workspaces.suspendedReason', { reason: ws.suspendedReason })}
-          </Typography>
+          <HoverTip title={ws.suspendedReason}>
+            <Typography
+              variant="caption"
+              sx={{ color: 'text.secondary', display: 'block', maxWidth: 240, overflowWrap: 'anywhere' }}
+            >
+              {t('workspaces.suspendedReason', { reason: ws.suspendedReason })}
+            </Typography>
+          </HoverTip>
         )}
       </TableCell>
       <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, color: 'text.secondary', whiteSpace: 'nowrap' }}>{date(ws.createdAt)}</TableCell>
@@ -281,9 +287,11 @@ function WorkspaceRow({ ws, showKind, onSuspend, onResume, onDelete }: {
           </Stack>
         ) : (
           // 개인 워크스페이스는 조치가 없다 — 이유를 함께 보인다(WEB-DESIGN §3)
-          <Typography variant="caption" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }} title={t('workspaces.personalHintLong')}>
-            {t('workspaces.personalHint')}
-          </Typography>
+          <HoverTip title={t('workspaces.personalHintLong')}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>
+              {t('workspaces.personalHint')}
+            </Typography>
+          </HoverTip>
         )}
       </TableCell>
     </TableRow>

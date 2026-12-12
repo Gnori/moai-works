@@ -43,6 +43,7 @@ import { readSetting, storageKeys, writeSetting } from '@/shared/lib/storage';
 import { Brand, BrandMark } from '@/shared/ui/Brand';
 import { LoadingState } from '@/shared/ui/States';
 import { layout } from '@/theme/tokens';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { AccountMenu } from './AccountMenu';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
@@ -155,7 +156,9 @@ function ProjectNavSection({ slug, onNavigate, compact = false }: { slug: string
               )}
             </ListItemIcon>
             {!compact && (
-              <ListItemText primary={project.name} slotProps={{ primary: { noWrap: true, title: project.name, sx: { fontWeight: 600, fontSize: 14 } } }} />
+              <HoverTip title={project.name} placement="right">
+                <ListItemText primary={project.name} slotProps={{ primary: { noWrap: true, sx: { fontWeight: 600, fontSize: 14 } } }} />
+              </HoverTip>
             )}
           </ListItemButton>
         </CompactTip>

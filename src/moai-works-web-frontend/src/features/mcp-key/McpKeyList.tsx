@@ -16,6 +16,7 @@ import type { McpKey, McpKeyStatusFilter } from '@/shared/api/types';
 import { dateTimeMs } from '@/shared/lib/format';
 import { useLabels } from '@/shared/lib/labels';
 import { summarizeUserAgent } from '@/shared/lib/user-agent';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { keyEndReason, keyStatusFilters, personName } from './mcp-key';
 
@@ -48,9 +49,11 @@ function Field({ label, children, title, wide = false }: { label: string; childr
       <Typography component="dt" variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
         {label}
       </Typography>
-      <Typography component="dd" variant="body2" title={title} sx={{ m: 0, overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>
-        {children}
-      </Typography>
+      <HoverTip title={title}>
+        <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>
+          {children}
+        </Typography>
+      </HoverTip>
     </Box>
   );
 }
@@ -112,13 +115,14 @@ export function McpKeyList({ keys, showOwner = false, canExpire = () => false, o
                     label={labels.mcpKeyStatus(key.status)}
                   />
                 </Stack>
-                <Typography
-                  variant="caption"
-                  title={t('list.prefix', { prefix: key.keyPrefix })}
-                  sx={{ fontFamily: 'monospace', color: 'text.secondary', display: 'block', overflowWrap: 'anywhere' }}
-                >
-                  {key.keyPrefix}…
-                </Typography>
+                <HoverTip title={t('list.prefix', { prefix: key.keyPrefix })}>
+                  <Typography
+                    variant="caption"
+                    sx={{ fontFamily: 'monospace', color: 'text.secondary', display: 'block', overflowWrap: 'anywhere' }}
+                  >
+                    {key.keyPrefix}…
+                  </Typography>
+                </HoverTip>
               </Box>
               {(audit || access || onAccessLog || (key.status === 'ACTIVE' && canExpire(key))) && (
                 <Stack direction="row" spacing={1} sx={{ flexShrink: 0, flexWrap: 'wrap', rowGap: 1 }}>

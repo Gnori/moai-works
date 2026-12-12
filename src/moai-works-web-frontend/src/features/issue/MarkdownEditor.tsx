@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 
 import { importWithReload } from '@/shared/lib/chunk-reload';
 import { useElementWidth } from '@/shared/lib/use-element-width';
+import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { useAttachmentLinks } from './attachment-context';
 import { AttachFilesButton } from './AttachmentControls';
@@ -291,17 +292,18 @@ export function MarkdownEditor({ value, onChange, placeholder, ariaLabel, onFile
                       mx: 0.5,
                     }}
                   >
-                    <Box
-                      component="span"
-                      sx={{
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                      title={heading.text}
-                    >
-                      {heading.text || '—'}
-                    </Box>
+                    <HoverTip title={heading.text}>
+                      <Box
+                        component="span"
+                        sx={{
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {heading.text || '—'}
+                      </Box>
+                    </HoverTip>
                   </ListItemButton>
                 ))}
               </List>
