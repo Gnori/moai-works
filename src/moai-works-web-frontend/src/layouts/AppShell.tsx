@@ -196,7 +196,12 @@ function NavGroup({ label, icon, items, onNavigate, compact }: { label: string; 
                     hide(false);
                   }
                 }}
-                subheader={<ListSubheader sx={{ lineHeight: '32px', fontSize: 12, fontWeight: 700 }}>{label}</ListSubheader>}
+                // 제목은 늘 맨 위 — sticky 면 페이지를 내린 채 열 때 화면 위에 붙으려다 목록 끝으로 밀려 내려간다(사용자 「여기 메뉴 관리 위쪽으로 올라가야지」)
+                subheader={
+                  <ListSubheader disableSticky sx={{ lineHeight: '32px', fontSize: 12, fontWeight: 700 }}>
+                    {label}
+                  </ListSubheader>
+                }
               >
                 {items.map((item) => (
                   <MenuItem
