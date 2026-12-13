@@ -1,12 +1,12 @@
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import { alpha, type SxProps, type Theme } from '@mui/material/styles';
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router';
 
 import { HoverTip } from '@/shared/ui/HoverTip';
-import { officeScene } from '@/theme/tokens';
+import { layout, officeScene } from '@/theme/tokens';
 
 /**
  * 장면 부품 (일감 #1058) — 빌리지 · 팀 사무실이 함께 쓴다. 그림이 주인공이고 숫자는 유리 패널(HUD)에 얹는다.
@@ -36,24 +36,44 @@ export const glass = (theme: Theme) => ({
 /**
  * 장면 틀 — 땅(블록) 여럿을 넓은 화면에서는 아래로, 좁은 화면에서는 옆으로 잇는다. overlay 는 밀어도 그 자리(HUD).
  *
- * @param reserve 넓은 화면에서 블록이 하나일 때 장면이 창 높이에 맞도록 뺄 높이(px) — 머리 · 탭 자리
+ * 넓은 화면에서 블록이 하나면 장면이 창 높이를 채운다 — 장면 위의 높이(머리 · 탭)를 재어 빼고 본문 아래 여백(layout.pageBottom)만 남긴다
+ * (2026-12-13 일감 #1079 — 그 전에는 화면마다 짐작한 reserve 를 빼서 아래가 크게 비었다. 사용자 「하단 여백은 지금 엄청 넓은듯」).
  */
 export function World({
   blocks,
   overlay,
-  reserve,
   fullscreen = false,
 }: {
   blocks: ReactNode[];
   overlay?: ReactNode;
-  reserve: number;
   /** 전체 화면 — 장면을 창 전체로(겹). 블록은 창 높이에 맞추고 넘치면 장면 안에서 민다 */
   fullscreen?: boolean;
 }) {
   const { t } = useTranslation('office');
   const single = blocks.length <= 1;
+  const ref = useRef<HTMLDivElement>(null);
+  // 장면 위 높이(문서 맨 위부터) — 머리 글이 늘거나 창 크기가 바뀌면 다시 잰다. 같은 값이면 다시 그리지 않아 돌지 않는다
+  const [top, setTop] = useState(240);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = ref.current;
+      if (el) {
+        setTop(Math.round(el.getBoundingClientRect().top + window.scrollY));
+      }
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    observer?.observe(document.body);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+  const reserve = top + layout.pageBottom;
   return (
     <Box
+      ref={ref}
       sx={[
         {
           position: 'relative',

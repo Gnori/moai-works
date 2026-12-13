@@ -464,10 +464,10 @@ export function AppShell() {
         sx={{
           flex: 1,
           minWidth: 0,
-          pt: desktop ? 4 : `${layout.topbarHeight + 24}px`,
-          pb: 6,
-          // 본문 여백 xs 16 · sm 24 · md 32 · lg 40 (moai-wiki 와 같다)
-          px: { xs: 2, sm: 3, md: 4, lg: 5 },
+          // 본문 여백 — 위 · 아래 24, 옆 xs 16 · sm 24 · md 24 · lg 32 (layout.page*, 일감 #1079 · moai-wiki 와 같게 맞춘다)
+          pt: `${desktop ? layout.pageTop : layout.topbarHeight + layout.pageTop}px`,
+          pb: `${layout.pageBottom}px`,
+          px: Object.fromEntries(Object.entries(layout.pageX).map(([bp, v]) => [bp, `${v}px`])),
         }}
       >
         {/* 화면 코드를 받는 동안 사이드바 · 위쪽 막대는 그대로 둔다 */}

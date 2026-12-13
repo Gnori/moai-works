@@ -175,7 +175,6 @@ function Scene({ slug, office, panel, setPanel }: { slug: string; office: Projec
     <>
       <World
         fullscreen={full}
-        reserve={330}
         blocks={rooms}
         overlay={
           <>

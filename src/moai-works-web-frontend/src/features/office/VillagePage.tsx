@@ -248,7 +248,6 @@ function Village({ onCreate }: { onCreate?: () => void }) {
     <>
       <World
         fullscreen={full}
-        reserve={184}
         blocks={blocks}
         overlay={
           <>

@@ -89,6 +89,13 @@ export const layout = {
   /** 접은 사이드바(아이콘만) 너비 — moai-wiki 와 같다 */
   sidebarCompactWidth: 68,
   topbarHeight: 56,
+  /**
+   * 본문 여백(px) — 위(넓은 화면) · 아래 24, 옆 xs 16 · sm 24 · md 24 · lg 32 (2026-12-13 일감 #1079 — 사용자 「상하단, 좌우 여백 조절해」 · 「하단 여백은 지금 엄청 넓은듯」.
+   * 그 전에는 위 32 · 아래 48 · 옆 lg 40). 창 높이에 맞추는 화면(오피스 장면)은 아래 여백만큼 남기고 채운다
+   */
+  pageTop: 24,
+  pageBottom: 24,
+  pageX: { xs: 16, sm: 24, md: 24, lg: 32 },
 } as const;
 
 /**
