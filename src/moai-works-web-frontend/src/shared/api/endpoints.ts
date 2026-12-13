@@ -67,6 +67,8 @@ import type {
   WorkspaceKind,
   WorkspaceStatus,
   WorkspaceVisibility,
+  ProjectOffice,
+  Village,
 } from './types';
 
 /** 서버 호출 함수 — 화면은 이 함수만 쓰고 경로를 직접 적지 않는다. */
@@ -158,6 +160,8 @@ export const workspaceApi = {
     joinPolicy: JoinPolicy;
   }) => http.post<WorkspaceDetail>('/v1/workspaces', body).then((r) => r.data),
   detail: (slug: string) => http.get<WorkspaceDetail>(ws(slug)).then((r) => r.data),
+  /** 회사 빌리지(일감 #1058) — 내가 읽을 수 있는 열린 프로젝트(팀)마다 건물 하나의 요약 */
+  village: (slug: string) => http.get<Village>(`${ws(slug)}/village`).then((r) => r.data),
   updateSettings: (
     slug: string,
     body: {
@@ -282,6 +286,8 @@ export const projectApi = {
   /** rowVersion 이 다르면 409 CONCURRENT_UPDATE */
   updateAgent: (slug: string, key: string, id: string, patch: ProjectAgentPatch) =>
     http.patch<ProjectAgent>(`${project(slug, key)}/agents/${encodeURIComponent(id)}`, patch).then((r) => r.data),
+  /** 팀 사무실(일감 #1058) — 에이전트 상태 · 몫 · 담당 모듈 · 사람 · 모듈 × 에이전트. 독자 누구나(issue.read) */
+  office: (slug: string, key: string) => http.get<ProjectOffice>(`${project(slug, key)}/office`).then((r) => r.data),
   /** 한 사람의 프로젝트 역할을 이 목록으로 바꾼다 — 빈 목록이면 모두 뺀다 */
   setRoles: (slug: string, key: string, userId: string, roles: string[]) =>
     http

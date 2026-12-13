@@ -99,7 +99,8 @@ export function ProjectsPage() {
   const canManage = can('project.manage') || can('project.delete');
   const [params, setParams] = useSearchParams();
   const tab: ProjectsTab = canManage && params.get('tab') === 'archived' ? 'archived' : 'active';
-  const [creating, setCreating] = useState(false);
+  // ?new=1 — 회사 빌리지의 빈 터 「+ 새 팀」에서 오면 만들기 창을 바로 연다(일감 #1058)
+  const [creating, setCreating] = useState(() => canCreate && params.get('new') === '1');
   const [removing, setRemoving] = useState<ProjectSummary | null>(null);
   const projects = useProjectsQuery(workspace.slug);
 
@@ -152,7 +153,20 @@ export function ProjectsPage() {
         <ProjectCards slug={workspace.slug} projects={projects.data} />
       )}
       {creating && (
-        <ProjectDialog slug={workspace.slug} onClose={() => setCreating(false)} onSaved={(project) => void navigate(projectPath(workspace.slug, project.key))} />
+        <ProjectDialog
+          slug={workspace.slug}
+          onClose={() => {
+            setCreating(false);
+            if (params.has('new')) {
+              setParams(
+                (p) => {
+                  p.delete('new');
+                  return p;
+                },
+                { replace: true },
+              );
+            }
+          }} onSaved={(project) => void navigate(projectPath(workspace.slug, project.key))} />
       )}
       {removing && <RemoveProjectDialog slug={workspace.slug} project={removing} onClose={() => setRemoving(null)} />}
     </>

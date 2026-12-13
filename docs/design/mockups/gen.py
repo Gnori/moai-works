@@ -317,8 +317,9 @@ def kanban(size: str, dialog: bool = False) -> str:
     return f'<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>칸반 목업 — {size}</title><style>{css}</style></head><body><div class="app">{SIDEBAR}<main class="main">{body}</main></div><div class="mock-tag">목업</div></body></html>'
 
 
-(OUT / 'wbs.html').write_text(wbs(), encoding='utf-8')
-(OUT / 'kanban-simple.html').write_text(kanban('simple'), encoding='utf-8')
-(OUT / 'kanban-detail.html').write_text(kanban('detail'), encoding='utf-8')
-(OUT / 'kanban-reason.html').write_text(kanban('simple', dialog=True), encoding='utf-8')
-print('ok')
+if __name__ == '__main__':  # gen_office.py 가 CSS_BASE · SIDEBAR 를 가져다 쓴다
+    (OUT / 'wbs.html').write_text(wbs(), encoding='utf-8')
+    (OUT / 'kanban-simple.html').write_text(kanban('simple'), encoding='utf-8')
+    (OUT / 'kanban-detail.html').write_text(kanban('detail'), encoding='utf-8')
+    (OUT / 'kanban-reason.html').write_text(kanban('simple', dialog=True), encoding='utf-8')
+    print('ok')

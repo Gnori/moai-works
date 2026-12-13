@@ -19,6 +19,7 @@ import {
   projectModulesPath,
   readSettingsSection,
   routeAllowed,
+  villagePath,
   settingsSectionAllowed,
   settingsSections,
   skillEditPath,
@@ -53,6 +54,18 @@ describe('워크스페이스 MCP 키 화면', () => {
     const owner = '11111111-2222-3333-4444-555555555555';
     expect(auditPath('team-a', { person: owner, action: 'mcp.key' })).toBe(`/w/team-a/audit?person=${owner}&action=mcp.key`);
     expect(auditPath('team-a')).toBe('/w/team-a/audit');
+  });
+});
+
+describe('회사 빌리지 화면 (일감 #1058)', () => {
+  const route = workspaceRoutes.find((r) => r.path === 'village');
+
+  it('멤버 누구나(workspace.read) 메뉴에서 연다 — 어느 팀이 보이는지는 api 가 정한다', () => {
+    expect(route?.permission).toBe('workspace.read');
+    expect(route?.nav?.label).toBe('village');
+    expect(routeAllowed(route ?? {}, member)).toBe(true);
+    expect(routeAllowed(route ?? {}, [])).toBe(false);
+    expect(villagePath('team-a')).toBe('/w/team-a/village');
   });
 });
 

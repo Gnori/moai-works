@@ -101,3 +101,38 @@ export const statusGroupChart = {
   light: { registered: '#257de0', review: '#f2a600', progress: '#00b894', hold: '#6a4ce2', done: '#008a17', cancelled: '#ee7fac' },
   dark: { registered: '#338ced', review: '#d28e05', progress: '#00a888', hold: '#9887ef', done: '#0aac23', cancelled: '#e24d8b' },
 } as const;
+
+/**
+ * 회사 빌리지 · 팀 사무실 장면 색(2026-12-13 일감 #1058) — 그림(사무실 · 마을) 위에 얹는 표시라 밝기와 상관없이 같은 값이다.
+ * 유리 패널 · 글자는 theme 의 background · text 를 쓴다(다크에서 따라 바뀐다). 상태 점은 이름표(흰 · 빨강 바탕) 위에서 읽힌다.
+ */
+export const officeScene = {
+  /** 에이전트 상태 점 — 쏠림 · 일하는 중 · 막힘 · 대기 · 쉬는 중 */
+  mood: { OVERLOADED: '#D92D20', WORKING: '#12A150', BLOCKED: '#DC8A0E', WAITING: '#98A2B3', IDLE: '#C9CED6' },
+  /** 관리자(사람) 표시 · 확인 대기 수 */
+  manager: '#7C3AED',
+  review: '#5B21B6',
+  overdue: '#B54708',
+  /** 이름표 · 말풍선의 흰 글자 */
+  onColor: '#FFFFFF',
+  /** 그림이 아직 오지 않았을 때 테마별 바탕 · 마을 잔디 */
+  theme: { neon: '#2A2F4F', library: '#3E5141', loft: '#9C5B45', nordic: '#E9E4DA', greenhouse: '#8FA88A' },
+  grass: '#BFD8A8',
+  /** 장면 위 그림자 · 가림 */
+  shadow: 'rgba(18,23,34,.16)',
+  boothLabel: 'rgba(18,23,34,.45)',
+  backdrop: 'rgba(12,16,24,.18)',
+  /** 모듈 × 에이전트 칸(진하기는 수에 따라) — rgb 만 */
+  heatRgb: '43,79,182',
+  /** 열린 일감 상태 막대 — 등록 · 요구사항 확인 · 요구사항 확인완료 · 진행 · 테스트 · 확인요청 · 확인완료 · 보류 */
+  status: {
+    NEW: '#C9CED6',
+    REQUIREMENT_REVIEW: '#A78BFA',
+    REQUIREMENT_CONFIRMED: '#6EE7B7',
+    IN_PROGRESS: '#2B4FB6',
+    TESTING: '#1D7FA6',
+    REVIEW: '#7C3AED',
+    CONFIRMED: '#12A150',
+    ON_HOLD: '#DC8A0E',
+  },
+} as const;

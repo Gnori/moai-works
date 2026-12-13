@@ -1,0 +1,407 @@
+import Box from '@mui/material/Box';
+import ButtonBase from '@mui/material/ButtonBase';
+import { alpha, type SxProps, type Theme } from '@mui/material/styles';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link as RouterLink } from 'react-router';
+
+import { HoverTip } from '@/shared/ui/HoverTip';
+import { officeScene } from '@/theme/tokens';
+
+/**
+ * 장면 부품 (일감 #1058) — 빌리지 · 팀 사무실이 함께 쓴다. 그림이 주인공이고 숫자는 유리 패널(HUD)에 얹는다.
+ * 그림 위 자리는 모두 % 라 장면(3:2)의 크기가 바뀌어도 책상 · 길 위에 그대로 있다.
+ * 좁은 화면(< 600px)에서는 장면을 높이 66vh 로 두고 옆으로 밀어 둘러본다(줄이면 캐릭터가 너무 작아진다).
+ */
+
+/**
+ * 종이(paper) 색을 비치게 — 테마가 CSS 변수라 밝기를 바꾸면 따라 바뀐다(palette.mode 로 고르지 않는다)
+ */
+export function paper(theme: Theme, opacity: number): string {
+  return theme.vars ? `rgba(${theme.vars.palette.background.paperChannel} / ${opacity})` : alpha(theme.palette.background.paper, opacity);
+}
+
+/** 유리 패널 — 밝은 · 어두운 테마 모두 그림이 비친다 */
+export const glass = (theme: Theme) => ({
+  bgcolor: paper(theme, 0.8),
+  backdropFilter: 'blur(14px) saturate(1.3)',
+  border: '1px solid',
+  borderColor: alpha(officeScene.onColor, 0.7),
+  ...theme.applyStyles('dark', { bgcolor: paper(theme, 0.74), borderColor: alpha(officeScene.onColor, 0.12) }),
+  borderRadius: '16px',
+  boxShadow: '0 8px 24px rgba(18,23,34,.14)',
+  color: 'text.primary',
+});
+
+/**
+ * 장면 틀 — 땅(블록) 여럿을 넓은 화면에서는 아래로, 좁은 화면에서는 옆으로 잇는다. overlay 는 밀어도 그 자리(HUD).
+ *
+ * @param reserve 넓은 화면에서 블록이 하나일 때 장면이 창 높이에 맞도록 뺄 높이(px) — 머리 · 탭 자리
+ */
+export function World({
+  blocks,
+  overlay,
+  reserve,
+  fullscreen = false,
+}: {
+  blocks: ReactNode[];
+  overlay?: ReactNode;
+  reserve: number;
+  /** 전체 화면 — 장면을 창 전체로(겹). 블록은 창 높이에 맞추고 넘치면 장면 안에서 민다 */
+  fullscreen?: boolean;
+}) {
+  const { t } = useTranslation('office');
+  const single = blocks.length <= 1;
+  return (
+    <Box
+      sx={[
+        {
+          position: 'relative',
+          width: '100%',
+          mx: 'auto',
+          maxWidth: {
+            sm: single ? `max(560px, calc((100vh - ${reserve}px) * 1.5))` : 'none',
+          },
+          borderRadius: { xs: '16px', sm: '22px' },
+          overflow: 'hidden',
+          boxShadow: `0 18px 44px ${officeScene.shadow}`,
+          bgcolor: officeScene.grass,
+          height: { xs: '66vh', sm: 'auto' },
+        },
+        fullscreen && {
+          position: 'fixed',
+          inset: 0,
+          zIndex: (theme) => theme.zIndex.appBar + 2,
+          // 반응형 값(@media)이 위에 있으므로 같은 꼴로 덮는다
+          maxWidth: { xs: 'none', sm: 'none' },
+          height: { xs: '100dvh', sm: '100dvh' },
+          borderRadius: { xs: 0, sm: 0 },
+          boxShadow: 'none',
+        },
+      ]}
+    >
+      <Box
+        sx={[
+          {
+            display: 'flex',
+            flexDirection: { xs: 'row', sm: 'column' },
+            height: { xs: '100%', sm: 'auto' },
+            overflowX: { xs: 'auto', sm: 'visible' },
+            scrollbarWidth: 'none',
+          },
+          fullscreen && {
+            height: { xs: '100%', sm: '100%' },
+            overflowY: { sm: 'auto' },
+            alignItems: { sm: 'center' },
+            justifyContent: { sm: single ? 'center' : 'flex-start' },
+          },
+        ]}
+      >
+        {blocks.map((block, i) => (
+          <Box
+            // 블록은 순서로만 다르다
+            key={i}
+            sx={{
+              position: 'relative',
+              flex: 'none',
+              aspectRatio: '3 / 2',
+              width: { xs: 'auto', sm: fullscreen ? 'min(100%, 150dvh)' : '100%' },
+              height: { xs: '100%', sm: 'auto' },
+            }}
+          >
+            {block}
+          </Box>
+        ))}
+      </Box>
+      <Box
+        sx={[
+          glass,
+          {
+            display: { xs: 'block', sm: 'none' },
+            position: 'absolute',
+            right: 10,
+            bottom: 56,
+            zIndex: 21,
+            fontSize: 11,
+            fontWeight: 700,
+            px: 1.25,
+            py: 0.5,
+            borderRadius: 999,
+          },
+        ]}
+      >
+        {t('village.swipe')}
+      </Box>
+      {overlay}
+    </Box>
+  );
+}
+
+/** 블록의 바탕 그림 — 그림이 없거나 늦으면 바탕색 */
+export function Ground({ src, color }: { src: string; color: string }) {
+  return (
+    <Box
+      component="img"
+      src={src}
+      alt=""
+      draggable={false}
+      sx={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        objectFit: 'cover',
+        bgcolor: color,
+        userSelect: 'none',
+      }}
+    />
+  );
+}
+
+type Corner = 'tl' | 'tr' | 'bl' | 'br';
+
+/** 장면 모서리의 HUD 자리. 좁은 화면에서 tr 은 아래로 내려 왼쪽부터 늘어선다, bl · br 은 숨긴다(목록 · 리포트가 대신) */
+export function Hud({ corner, children, sx }: { corner: Corner; children: ReactNode; sx?: SxProps<Theme> }) {
+  const place: Record<Corner, SxProps<Theme>> = {
+    tl: { left: { xs: 10, sm: 18 }, top: { xs: 10, sm: 18 } },
+    tr: {
+      right: { xs: 10, sm: 18 },
+      left: { xs: 10, sm: 'auto' },
+      top: { xs: 'auto', sm: 18 },
+      bottom: { xs: 10, sm: 'auto' },
+      flexWrap: 'wrap',
+      justifyContent: { xs: 'flex-start', sm: 'flex-end' },
+    },
+    bl: { left: 18, bottom: 16, display: { xs: 'none', sm: 'flex' } },
+    br: { right: 18, bottom: 16, display: { xs: 'none', sm: 'flex' } },
+  };
+  return (
+    <Box
+      sx={[
+        {
+          position: 'absolute',
+          zIndex: 20,
+          display: 'flex',
+          alignItems: 'center',
+          gap: { xs: 0.75, sm: 1 },
+        },
+        place[corner],
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
+    >
+      {children}
+    </Box>
+  );
+}
+
+/** HUD 숫자 칩 — 누르면 그 목록 · 패널 */
+export function HudChip({
+  label,
+  value,
+  color,
+  onClick,
+  to,
+}: {
+  label: string;
+  value: ReactNode;
+  color?: string;
+  onClick?: () => void;
+  to?: string;
+}) {
+  const content = (
+    <>
+      {label}
+      <Box component="b" sx={{ fontSize: { xs: 13, sm: 15 }, color: color ?? 'text.primary' }}>
+        {value}
+      </Box>
+    </>
+  );
+  const sx: SxProps<Theme> = [
+    glass,
+    {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 0.75,
+      px: { xs: 1.1, sm: 1.5 },
+      py: { xs: 0.75, sm: 1 },
+      fontSize: { xs: 11, sm: 12.5 },
+      fontWeight: 700,
+      color: 'text.secondary',
+      whiteSpace: 'nowrap',
+      textDecoration: 'none',
+      '&:hover': { transform: 'translateY(-1px)' },
+      transition: 'transform .15s',
+    },
+  ] as const;
+  if (to) {
+    return (
+      <ButtonBase component={RouterLink} to={to} sx={sx}>
+        {content}
+      </ButtonBase>
+    );
+  }
+  return (
+    <ButtonBase onClick={onClick} disabled={!onClick} sx={sx}>
+      {content}
+    </ButtonBase>
+  );
+}
+
+/** 상태 점 */
+export function Dot({ color, size = 8 }: { color: string; size?: number }) {
+  return (
+    <Box
+      component="i"
+      sx={{
+        display: 'inline-block',
+        width: size,
+        height: size,
+        borderRadius: '50%',
+        bgcolor: color,
+        flex: 'none',
+      }}
+    />
+  );
+}
+
+/**
+ * 장면 위 인물 하나 — 그림 + 이름표. 자리(left · bottom · width)는 블록의 %.
+ *
+ * @param hot 쏠림 — 이름표가 빨갛다
+ */
+export function Sprite({
+  src,
+  left,
+  bottom,
+  width,
+  label,
+  dot,
+  count,
+  hot,
+  badge,
+  tip,
+  onClick,
+}: {
+  src: string;
+  left: number;
+  bottom: number;
+  width: number;
+  label: string;
+  dot: string;
+  count?: number;
+  hot?: boolean;
+  badge?: string;
+  tip: string;
+  onClick: () => void;
+}) {
+  return (
+    <HoverTip title={tip} placement="top">
+      <ButtonBase
+        onClick={onClick}
+        aria-label={tip}
+        sx={{
+          position: 'absolute',
+          left: `${left}%`,
+          bottom: `${bottom}%`,
+          width: `${width}%`,
+          display: 'block',
+          transformOrigin: '50% 100%',
+          transition: 'transform .15s',
+          borderRadius: 2,
+          '&:hover, &.Mui-focusVisible': {
+            transform: 'scale(1.05)',
+            zIndex: 5,
+          },
+        }}
+      >
+        <Box
+          component="img"
+          src={src}
+          alt=""
+          draggable={false}
+          sx={{
+            width: '100%',
+            display: 'block',
+            filter: 'drop-shadow(0 6px 6px rgba(0,0,0,.18))',
+          }}
+        />
+        <Box
+          component="span"
+          sx={(theme) => ({
+            position: 'absolute',
+            left: '50%',
+            bottom: -2,
+            transform: 'translateX(-50%)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 0.6,
+            maxWidth: '112%',
+            whiteSpace: 'nowrap',
+            bgcolor: hot ? officeScene.mood.OVERLOADED : paper(theme, 0.92),
+            color: hot ? officeScene.onColor : 'text.primary',
+            fontSize: { xs: 9, sm: 11.5 },
+            fontWeight: 700,
+            borderRadius: 999,
+            px: { xs: 0.75, sm: 1.1 },
+            py: { xs: 0.1, sm: 0.4 },
+            boxShadow: '0 2px 8px rgba(0,0,0,.14)',
+          })}
+        >
+          <Dot color={hot ? officeScene.onColor : dot} size={7} />
+          {badge && (
+            <Box
+              component="em"
+              sx={{
+                fontStyle: 'normal',
+                fontSize: 10,
+                bgcolor: 'text.primary',
+                color: 'background.paper',
+                borderRadius: 1,
+                px: 0.5,
+              }}
+            >
+              {badge}
+            </Box>
+          )}
+          <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {label}
+          </Box>
+          {count ? (
+            <Box
+              component="b"
+              sx={{
+                display: { xs: 'none', sm: 'inline' },
+                bgcolor: hot ? 'rgba(255,255,255,.25)' : 'action.hover',
+                borderRadius: 999,
+                px: 0.75,
+                fontSize: 11,
+              }}
+            >
+              {count}
+            </Box>
+          ) : null}
+        </Box>
+      </ButtonBase>
+    </HoverTip>
+  );
+}
+
+/** 둥근 얼굴(아바타) 그림 */
+export function Face({ src, size = 32, ring }: { src: string; size?: number; ring?: string }) {
+  return (
+    <Box
+      component="img"
+      src={src}
+      alt=""
+      sx={{
+        width: size,
+        height: size,
+        borderRadius: '50%',
+        objectFit: 'cover',
+        bgcolor: 'action.hover',
+        flex: 'none',
+        boxShadow: ring ? `0 0 0 2px ${ring}` : undefined,
+      }}
+    />
+  );
+}

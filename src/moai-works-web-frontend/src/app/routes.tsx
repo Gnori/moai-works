@@ -4,6 +4,7 @@ import AutoStoriesRounded from '@mui/icons-material/AutoStoriesRounded';
 import ChecklistRounded from '@mui/icons-material/ChecklistRounded';
 import DashboardRounded from '@mui/icons-material/DashboardRounded';
 import GroupsRounded from '@mui/icons-material/GroupsRounded';
+import HolidayVillageRounded from '@mui/icons-material/HolidayVillageRounded';
 import HowToRegRounded from '@mui/icons-material/HowToRegRounded';
 import KeyRounded from '@mui/icons-material/KeyRounded';
 import LockRounded from '@mui/icons-material/LockRounded';
@@ -116,6 +117,16 @@ export const guestRoutes: GuestRoute[] = [
 
 export const workspaceRoutes: WorkspaceRoute[] = [
   { path: '', element: page(() => import('@/features/workspace/WorkspaceHomePage'), (m) => m.WorkspaceHomePage), nav: { label: 'home', icon: <DashboardRounded fontSize="small" />, end: true } },
+  /**
+   * 회사 빌리지(일감 #1058) — 워크스페이스 = 회사, 프로젝트 = 팀 건물. 내가 읽을 수 있는 열린 프로젝트만 서버가 준다(멤버 누구나).
+   * 건물을 누르면 그 프로젝트 홈의 「팀 사무실」 탭(?view=office).
+   */
+  {
+    path: 'village',
+    element: page(() => import('@/features/office/VillagePage'), (m) => m.VillagePage),
+    permission: 'workspace.read',
+    nav: { label: 'village', icon: <HolidayVillageRounded fontSize="small" /> },
+  },
   {
     path: 'projects',
     element: page(() => import('@/features/project/ProjectsPage'), (m) => m.ProjectsPage),
@@ -383,6 +394,11 @@ export const systemHomePath = '/admin/accounts';
 
 export function workspacePath(slug: string, route: Pick<WorkspaceRoute, 'path'>): string {
   return route.path ? `/w/${slug}/${route.path}` : `/w/${slug}`;
+}
+
+/** 회사 빌리지 (일감 #1058) */
+export function villagePath(slug: string): string {
+  return `/w/${slug}/village`;
 }
 
 /** 프로젝트 목록 */

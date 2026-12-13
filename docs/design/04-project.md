@@ -383,6 +383,25 @@ record Holder(UUID userId, String username, String displayName, List<String> rol
 | MCP | `create_issue` · `update_issue` 결과의 `checks` — 새로 등록했으면 INFO `AGENT_REGISTERED`(주인 = 키 주인), 쓰지 않는 에이전트의 이름이면 WARN `AGENT_INACTIVE`. 이름은 `items` 에만([MCP 설계 §8.25](06-mcp.md#mc-t-guide)) |
 | 화면 | 프로젝트 멤버 화면(`ProjectMembersPage`)의 탭 둘 — "사람 N" · "에이전트 M"(`?tab=agents`, `ProjectAgentsPanel` · `AgentDialog`). 에이전트 줄: 이름(고정폭 칩) · 주인 · 설명 · 열린 일감(그 세션 + 열린 상태로 거른 일감 목록 링크) · 모두 · 마지막 활동(상대 시각) · "쓰지 않음" · "자동 등록". 관리하는 사람에게 추가 · 수정(설명 · 주인, 이름 잠김) · 쓰지 않음 · 다시 쓰기. 비었으면 "에이전트가 MCP 로 이 프로젝트의 일감에서 일하면 저절로 생긴다"고 알린다. 탭 위 안내에 "에이전트는 주인의 권한으로 일한다". 일감 양식의 세션 칸은 쓰는 에이전트를 먼저 내미는 글 고르기 칸 |
 
+<a id="pj-office"></a>
+## 6-3. 회사 빌리지 · 팀 사무실 (2026-12-13)
+
+> 사용자(2026-12-13, 일감 #1058): 「워크 스페이스는 회사인거야」 · 「그 빌리지에 팀별로 사무실 건물이 각자 따로 있어」 · 「에이전트 들은 사람회된 케릭터로 보여야 한다」 — [FR-ISS-033](../requirements/03-issue.md#fr-iss-033). 목업은 `docs/design/mockups/office-village.html` · `office.html` · `office-agent.html` · `office-report.html`(만드는 것 `gen_office.py`, 그림 자르기 `cut_chars.py`).
+
+워크스페이스 = **회사 빌리지**, 프로젝트 = **팀 건물 · 팀 사무실**. 그림이 주인공이고 숫자는 유리 패널(HUD)에 얹는다 — 대시보드 꼴은 쓰지 않는다(사용자가 목업 v1 의 대시보드를 장면으로 바꾸게 했다). 읽기만 하고 저장하는 것은 없다.
+
+| 항목 | 규칙 |
+|---|---|
+| 팀 사무실 | `GET …/projects/{project}/office` `@ProjectApi(issue.read)` — `OfficeService.office`. 에이전트 = 쓰는 에이전트 멤버([§6-2](#pj-agents)) + 열린 일감이 있는 이름(쓰지 않는 멤버 · 멤버가 아닌 옛 이름 포함, 대소문자 없이 하나). 줄마다 `mood` · `open` · `openByStatus` · `overdue` · `sharePercent`(에이전트 열린 일감 가운데 몫) · `loadRatio`(평균의 배수) · `now`(진행 · 테스트 · 확인완료 둘 가운데 우선순위 → 기한 → 번호) · `next`(6건) · `modules`(그 에이전트 열린 일감의 모듈과 수) · `done7d` · `doneByDay`(오늘 포함 7일, 완료일 기준) · `hours7d`(작업 시간 — 기록의 세션, 없으면 일감의 세션) · `lastActivityAt`. 사람(`humans`) = 열린 일감의 관리자 ∪ 보이는 에이전트의 주인 ∪ `project-admin` 을 받은 사람 — 관리 · 담당 수, 그 사람에게 온 요구사항 · 결과 확인요청 수, 가장 오래 기다린 것이 확인요청이 된 때(이력에서 지금 상태로 바뀐 마지막 줄), 주인인 에이전트 수. `modules` = 열린 일감이 있는 모듈 × 에이전트, `idleModules` = 쓰는데 열린 일감이 없는 모듈 수 |
+| 막힘 · 대기의 까닭 (2026-12-13 사용자: 「막림, 대기 등은 어떤 이유로 막히고 대기중인지」) | 에이전트 줄의 `waits`(5건까지) · `waitCounts` — 진행 · 테스트 · 확인완료 둘이 아닌 열린 일감마다 `HOLD` 보류(`note` = 보류로 옮길 때 적은 까닭 — 이력에서 상태가 지금 값으로 바뀐 마지막 줄의 글, 앞 160자) · `REVIEW` 요구사항 · 결과 확인요청(`waitingOn` = 그 일감의 관리자, `note` = 확인할 것) · `PREDECESSOR` 아직 열린 선행 · 차단 일감이 있음(`blockedBy` — `issue_link` 의 PRECEDES · BLOCKS 에서 source 가 열린 것) · `NOT_STARTED` 등록만. `since` = 지금 상태가 된 때. 보류 · 확인요청 · 앞 일감 · 등록만 차례, 같으면 오래된 것부터. 화면은 캐릭터 이름표(툴팁 · 읽기 도구)에 한 줄(「보류 1 · 확인 대기 1 — 까닭: … — 김민준 의 확인을 기다림」), 자리 패널에 「왜 막혔나 · 왜 기다리나」 |
+| 상태(`mood`) | 한 곳 `OfficeService.moodOf` — 열린 일감 0 → `IDLE`. 열린 일감이 있는 에이전트가 **둘 이상**이고 (평균의 2배 이상 또는 몫 50% 이상) → `OVERLOADED`. 진행 · 테스트 · 요구사항 확인완료 · 확인완료가 하나라도 → `WORKING`. 열린 일감이 모두 보류 · 요구사항 확인요청 · 확인요청 → `BLOCKED`. 그 밖(등록만) → `WAITING`. 평균은 보이는 에이전트 수로 나눈다 |
+| 회사 빌리지 | `GET …/workspaces/{workspace}/village` `@WorkspaceApi(workspace.read)` — 보관하지 않은 프로젝트마다 `ProjectAccessService.contextFor` 로 독자인지 보고(프로젝트 목록과 같은 판정) `issue.read` 가 있는 것만 팀 사무실과 같은 셈을 줄여(`Team` — 열린 · 기한 넘김 · 나에게 온 확인요청 · 에이전트 수 · 일하는 에이전트 · 쏠림 이름과 몫 · 에이전트(이름 · 상태 · 열린) · 사람 넷). 일감이 많은 팀부터. `canCreateProject` 는 `project.create` — 빈 터 「+ 새 팀」 표시만(만들기 판정은 만들기 API) |
+| MCP | 일감 입구 `get_project_office`(`OfficeMcpTools`) — 같은 서비스 · `issue.read`([MCP 설계 §8.35](06-mcp.md#mc-t-office)) |
+| 그림 | Codex 이미지 생성으로 그린 캐릭터(에이전트 8 × 상태 5 + 얼굴, 관리자 2 × 보통 · 바쁨 + 얼굴) · 사무실 배경 5(네온 · 서재 · 로프트 · 노르딕 · 온실) · 마을 땅 · 건물 5 + 빈 터를 `web-frontend/public/office/` 에 둔다(webp, 모두 2.2MB). 고르기는 화면(`features/office/office-art.ts`)이 이름 해시로 — 프로젝트 key → 테마(건물과 사무실 배경이 짝), 에이전트 이름 → 캐릭터(한 팀 안에서는 다음 빈 번호로 겹치지 않게, 이름순으로 정해 늘 같다), 관리자 id → 둘 가운데 하나. 사용자가 고르는 것은 나중 일감 |
+| 자리 | 사무실 한 방(3:2)에 에이전트 여덟 — 앞줄 넷(가장 바쁜 에이전트가 가운데) · 뒷줄 넷, 오른쪽 유리방에 관리자 둘(더 있으면 「관리자 +N」, 리포트에 모두). 여덟을 넘으면 방을 더한다(넓은 화면은 아래, 좁은 화면은 옆). 빌리지는 한 블록에 여덟 자리(빈 터 포함), 넘으면 블록을 더한다. 자리는 그림의 % 라 장면 크기와 상관없이 책상 · 길 위에 있다 |
+| 화면 | 사이드바 「빌리지」(`/w/:slug/village`, `VillagePage`) · 프로젝트 홈 탭 「팀 사무실」(`?view=office`, `TeamOffice`) · 옆 패널(`OfficeSheets` — 에이전트 자리 · 관리자 · 팀 리포트, 넓은 화면은 오른쪽 · 좁은 화면은 아래). 1분마다 다시 읽는다. 390px 에서는 장면을 높이 66vh 로 두고 옆으로 민다. 유리 패널은 테마의 종이 색(CSS 변수)을 비쳐 다크에서도 따라 바뀐다. 장면 위 색은 `theme/tokens.ts` 의 `officeScene` |
+| 창 · 전체 화면 (2026-12-13 사용자: 「사무실 페이지에서 클릭하면 다른 페이지로 넘어가지 말고 팝업 페이지로 보여주고 전체 화면 전환기능도 넣어」) | 장면 · 패널 안에서 누른 일감은 일감 창(머리 · 사람 · 날짜 · 시간 · 모듈 · 설명), HUD 칩 · 「N건 모두 보기」 · 모듈 · 관리자의 목록은 일감 목록 창(20건씩, 줄을 누르면 그 위에 일감 창 — 닫으면 목록으로)으로 연다(`office-popups.tsx`, 기존 목록 API). 일감 화면 · 목록 화면으로는 창 머리의 단추로만 간다. 빌리지의 건물은 그 팀 사무실로 가고(장면을 고르는 것), 「← 회사 빌리지」도 그대로 간다. 전체 화면 단추는 장면을 창 전체 겹으로 띄우고(블록은 창 높이에 맞춤, 브라우저 전체 화면도 함께 청한다) 패널 · 창은 그 위에 열린다. Esc 나 브라우저가 전체 화면을 끝내면 같이 끝난다(창이 열려 있으면 창이 먼저 닫힌다). 좁은 화면에서 창은 화면을 채운다 |
+
 ---
 
 <a id="pj-audit"></a>
@@ -419,7 +438,8 @@ moai-wiki 의 위키 화면 구조를 그대로 쓴다(`features/wiki/*` → `fe
 | (대화상자) | 삭제 (`RemoveProjectDialog`) | 영향(일감 수)을 보이고, key 를 그대로 쳐야 지우기 단추가 켜진다 | `RemoveWikiDialog` |
 | (훅) | 보관 · 복원 · 지우기 · 설정 (`use-project-actions`) | 동작을 한 곳에 두고, 뒤에 목록 · 상세 질의를 고친다 | `use-wiki-actions` |
 | `/w/:slug/projects/:projectKey` | 프로젝트 틀 (`ProjectLayout`) | 상세를 읽어(독자가 아니면 api 가 404 → "프로젝트를 찾을 수 없습니다") 문맥(`project-context`)으로 내려준다. 머리에 이름 · 공개 범위 칩 · 메뉴(일감 · 멤버 · 설정 · 보관 · 삭제 — 권한대로). 보관한 프로젝트면 "보관됨" 띠와 복원 단추 | `WikiLayout` · `wiki-context` |
-| `…/:projectKey` (`''`) | 프로젝트 홈 (`ProjectHomePage`) | **일감 목록**(필터 · 정렬 · 페이지) — [일감 설계 §16](05-issue.md#is-screens) | `WikiHomePage` |
+| `…/:projectKey` (`''`) | 프로젝트 홈 (`ProjectHomePage`) | **일감 목록**(필터 · 정렬 · 페이지) — [일감 설계 §16](05-issue.md#is-screens). 탭 목록 · WBS · 칸반 · 팀 사무실(2026-12-13, [§6-3](#pj-office)) | `WikiHomePage` |
+| `/w/:slug/village` (2026-12-13) | 회사 빌리지 (`VillagePage`) | [§6-3](#pj-office) — 팀(프로젝트)마다 건물, 누르면 그 팀 사무실 탭 | (없음 — moai-works 에만) |
 | `…/:projectKey/issues/new` · `issues/:number` · `issues/:number/edit` | 일감 만들기 · 보기 · 고치기 | [일감 설계 §16](05-issue.md#is-screens) | `new` · `p/:pageSlug` · `p/:pageSlug/edit` |
 | `…/:projectKey/modules` (2026-11-23) | 프로젝트 모듈 (`ProjectModulesPage` · `ModuleDialog`) | [§6-1](#pj-modules) — 목록 · 더하기 · 수정 · 순서 · 쓰지 않음. 메뉴는 `project.manage` 가 있는 사람에게만, 보기는 독자 누구나 | (없음 — moai-works 에만) |
 | `…/:projectKey/members` | 프로젝트 멤버 (`ProjectMembersPage`) | 탭 둘(2026-11-25) — **사람**: 역할을 가진 사람 표(이름 · 역할 칩들) · "사람 더하기"(워크스페이스 멤버 고르기 + 역할) · 역할 바꾸기 · 빼기, 줄 수 없는 역할은 꺼 두고 이유를 보인다. **에이전트**(`?tab=agents`): [§6-2](#pj-agents). `project.manage` 가 없으면 보기만 | (위키 역할 화면 — moai-wiki 도 같은 자리에 둔다) |

@@ -1280,3 +1280,116 @@ export interface SkillImportResult {
   created: boolean;
   skill: SkillDetail;
 }
+
+// ── 회사 빌리지 · 팀 사무실 (일감 #1058) ──────────────────────────────
+// 워크스페이스 = 회사 빌리지, 프로젝트 = 팀 건물 · 팀 사무실. 숫자 · 상태(mood)는 api 한 곳이 정한다 — 화면은 그리기만.
+// 응답은 빈 값(null · 빈 목록)을 싣지 않을 수 있어 목록 칸도 빠질 수 있다고 본다.
+
+/** 쏠림 · 일하는 중 · 막힘(열린 일감이 모두 보류 · 확인 대기) · 대기(손대지 않은 일만) · 쉬는 중(열린 일감 없음) */
+export type OfficeMood = 'OVERLOADED' | 'WORKING' | 'BLOCKED' | 'WAITING' | 'IDLE';
+
+export interface OfficeIssueRef {
+  number: number;
+  title: string;
+  status: IssueStatus;
+  priority: IssuePriority;
+  dueDate?: string | null;
+  overdue: boolean;
+}
+
+/** 왜 막혔나 · 왜 기다리나 — 보류(까닭) · 확인요청(기다리는 관리자) · 앞 일감이 안 끝남(blockedBy) · 등록만 */
+export type OfficeWaitKind = 'HOLD' | 'REVIEW' | 'PREDECESSOR' | 'NOT_STARTED';
+
+export interface OfficeWait {
+  kind: OfficeWaitKind;
+  number: number;
+  title: string;
+  status: IssueStatus;
+  /** 보류 · 확인요청으로 옮길 때 적은 까닭(앞부분) */
+  note?: string | null;
+  /** 확인요청 — 그 일감의 관리자 */
+  waitingOn?: IssuePerson | null;
+  /** 지금 상태가 된 때 */
+  since?: string | null;
+  /** 앞 일감 — 아직 열린 선행 · 차단 일감 번호 */
+  blockedBy?: number[];
+}
+
+export interface OfficeAgent {
+  /** 에이전트 멤버 id — 멤버가 아닌 옛 세션 이름이면 없다 */
+  id?: string | null;
+  name: string;
+  active: boolean;
+  owner?: IssuePerson | null;
+  mood: OfficeMood;
+  open: number;
+  /** 열린 일감의 상태별 수 */
+  openByStatus?: Partial<Record<IssueStatus, number>>;
+  overdue: number;
+  /** 팀 에이전트의 열린 일감 가운데 이 에이전트의 몫(%) */
+  sharePercent: number;
+  /** 평균에 견준 배수 */
+  loadRatio: number;
+  now?: OfficeIssueRef | null;
+  next?: OfficeIssueRef[];
+  modules?: { key: string; name: string; open: number }[];
+  done7d: number;
+  /** 지난 7일(오래된 날부터) 날마다 끝낸 수 */
+  doneByDay?: number[];
+  hours7d: number;
+  lastActivityAt?: string | null;
+  /** 손대지 못하는 열린 일감의 까닭별 수 */
+  waitCounts?: Partial<Record<OfficeWaitKind, number>>;
+  /** 그 까닭 — 보류 · 확인요청 · 앞 일감 · 등록만 차례로 5건까지 */
+  waits?: OfficeWait[];
+}
+
+export interface OfficeHuman {
+  person: IssuePerson;
+  roles?: string[];
+  managing: number;
+  assigned: number;
+  requirementReview: number;
+  resultReview: number;
+  waitingSince?: string | null;
+  agentsOwned: number;
+}
+
+export interface ProjectOffice {
+  project: string;
+  name: string;
+  today: string;
+  openIssues: number;
+  overdueIssues: number;
+  reviewWaiting: number;
+  unassignedOpen: number;
+  averageOpen: number;
+  overloaded?: string | null;
+  overloadedShare: number;
+  agents?: OfficeAgent[];
+  humans?: OfficeHuman[];
+  modules?: { key: string; name: string; open: number; byAgent?: Record<string, number> }[];
+  idleModules: number;
+}
+
+export interface VillageTeam {
+  key: string;
+  name: string;
+  openIssues: number;
+  overdueIssues: number;
+  reviewWaitingForMe: number;
+  agentCount: number;
+  workingAgents: number;
+  overloaded?: string | null;
+  overloadedShare: number;
+  agents?: { name: string; mood: OfficeMood; open: number }[];
+  humans?: IssuePerson[];
+  lastActivityAt?: string | null;
+}
+
+export interface Village {
+  workspace: string;
+  name: string;
+  canCreateProject: boolean;
+  teams?: VillageTeam[];
+}
