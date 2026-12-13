@@ -32,7 +32,7 @@ import { useWorkspace } from '@/features/workspace/workspace-context';
 import { useLabels } from '@/shared/lib/labels';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
-import { ProjectCrumbs } from './ProjectCrumbs';
+import { useProjectHomePath } from './ProjectCrumbs';
 import { ProjectDialog } from './ProjectDialog';
 import { useProject } from './project-context';
 import { projectViewOf, type ProjectView } from './project-views';
@@ -50,6 +50,7 @@ export function ProjectHomePage() {
   const { t } = useTranslation(['workspace', 'issue', 'office']);
   const { workspace } = useWorkspace();
   const project = useProject();
+  const homePath = useProjectHomePath();
   const navigate = useNavigate();
   const actions = useProjectActions(workspace.slug);
   const [editing, setEditing] = useState(false);
@@ -69,7 +70,7 @@ export function ProjectHomePage() {
   return (
     <>
       <PageHeader
-        eyebrow={<ProjectCrumbs project={project} here heading />}
+        path={homePath}
         description={project.description ?? undefined}
         actions={
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>

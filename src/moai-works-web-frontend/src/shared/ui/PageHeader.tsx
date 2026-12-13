@@ -22,7 +22,8 @@ export function PageHeader({ title, description, eyebrow, actions, path }: Props
     <Stack
       direction={{ xs: 'column', sm: 'row' }}
       spacing={2}
-      sx={{ alignItems: { xs: 'flex-start', sm: 'flex-end' }, justifyContent: 'space-between', mb: 3 }}
+      // 위치 줄 머리는 위에 맞춘다 — 아래에 맞추면 설명이 없을 때 위치 줄이 오른쪽 단추 높이만큼 내려간다(일감 #1082). 큰 제목 머리는 단추를 제목 아래에 맞춘다
+      sx={{ alignItems: { xs: 'flex-start', sm: path ? 'flex-start' : 'flex-end' }, justifyContent: 'space-between', mb: 3 }}
     >
       {/* 좁은 화면(세로로 쌓을 때)에도 너비를 넘지 않게 — 위치 줄이 길면 앞 칸부터 줄인다 */}
       <Box sx={{ minWidth: 0, maxWidth: '100%' }}>

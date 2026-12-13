@@ -35,6 +35,8 @@ export function PathTitle({
       separator={<NavigateNextRounded sx={{ fontSize: 18, color: 'text.secondary' }} />}
       sx={{
         fontSize: heading ? 16 : 14,
+        // 머리일 때 줄 높이 22px — 본문 위 여백 24 + 11 = 35 로 글자 가운데가 사이드바 「moai-works」(로고 30px 줄의 가운데)와 같은 높이(일감 #1082)
+        lineHeight: heading ? '22px' : undefined,
         letterSpacing: heading ? '-0.02em' : undefined,
         minWidth: 0,
         '& .MuiBreadcrumbs-ol': { flexWrap: 'nowrap' },
