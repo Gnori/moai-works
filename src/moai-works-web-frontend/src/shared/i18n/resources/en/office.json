@@ -154,6 +154,7 @@
   "hub": {
     "label": "Office village views",
     "village": "Village",
+    "issues": "Issues",
     "effort": "Effort",
     "archived": "Archive",
     "create": "New project"

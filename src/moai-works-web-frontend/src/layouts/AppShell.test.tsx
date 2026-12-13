@@ -145,14 +145,15 @@ describe('사이드바 메뉴', () => {
     expect(within(nav).queryByRole('link', { name: 'MCP 키' })).not.toBeInTheDocument();
   });
 
-  it('멤버 누구나 — 오피스 빌리지 · 일감, 「관리」 아래에는 내 권한으로 볼 수 있는 역할과 권한만', async () => {
+  it('멤버 누구나 — 오피스 빌리지, 「관리」 아래에는 내 권한으로 볼 수 있는 역할과 권한만. 일감 메뉴 · 프로젝트 칸은 없다 (일감 #1076)', async () => {
     session.me = me([]);
     vi.mocked(workspaceApi.detail).mockResolvedValue(workspace(['workspace.read']));
     renderAt('/w/team-a');
     const nav = screen.getByRole('navigation', { name: '주 메뉴' });
-    expect(await within(nav).findByRole('link', { name: '일감' })).toBeInTheDocument();
+    fireEvent.click(await within(nav).findByRole('button', { name: '관리' }));
     expect(within(nav).getByRole('link', { name: '오피스 빌리지' })).toHaveAttribute('href', '/w/team-a');
-    fireEvent.click(within(nav).getByRole('button', { name: '관리' }));
+    expect(within(nav).queryByRole('link', { name: '일감' })).not.toBeInTheDocument();
+    expect(within(nav).queryByText('프로젝트')).not.toBeInTheDocument();
     expect(await within(nav).findByRole('link', { name: '역할과 권한' })).toBeInTheDocument();
     for (const name of ['멤버', '가입 신청', '설정', 'MCP 키', '감사 기록', 'MCP 접근 기록']) {
       expect(within(nav).queryByRole('link', { name })).not.toBeInTheDocument();

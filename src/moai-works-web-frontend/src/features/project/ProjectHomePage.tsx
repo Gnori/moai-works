@@ -1,9 +1,20 @@
 import AddRounded from '@mui/icons-material/AddRounded';
+import ArticleRounded from '@mui/icons-material/ArticleRounded';
+import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
+import GroupsRounded from '@mui/icons-material/GroupsRounded';
 import Inventory2Rounded from '@mui/icons-material/Inventory2Rounded';
+import LockRounded from '@mui/icons-material/LockRounded';
 import SettingsRounded from '@mui/icons-material/SettingsRounded';
+import TuneRounded from '@mui/icons-material/TuneRounded';
+import ViewModuleRounded from '@mui/icons-material/ViewModuleRounded';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
+import Divider from '@mui/material/Divider';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import ListSubheader from '@mui/material/ListSubheader';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
@@ -11,24 +22,23 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 
-import { newIssuePath, villagePath } from '@/app/routes';
+import { newIssuePath, projectMembersPath, projectModulesPath, projectTemplatesPath, villagePath } from '@/app/routes';
+import { EffortReport } from '@/features/effort/EffortReport';
 import { IssueList } from '@/features/issue/IssueList';
 import { BoardView } from '@/features/issue/plan/BoardView';
 import { WbsView } from '@/features/issue/plan/WbsView';
 import { TeamOffice } from '@/features/office/TeamOffice';
 import { useWorkspace } from '@/features/workspace/workspace-context';
+import { useLabels } from '@/shared/lib/labels';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
-import { ProjectVisibilityChip } from './ProjectCards';
 import { ProjectDialog } from './ProjectDialog';
 import { useProject } from './project-context';
+import { projectViewOf, type ProjectView } from './project-views';
 import { projectCan } from './queries';
 import { RemoveProjectDialog } from './RemoveProjectDialog';
 import { useProjectActions } from './use-project-actions';
 
-/** 프로젝트 홈의 일감 보기 — 목록 · WBS(간트, 일감 #1019) · 칸반(일감 #1020) · 팀 사무실(일감 #1058). 주소의 view 에 남는다 */
-type ProjectView = 'list' | 'wbs' | 'board' | 'office';
-const projectViews: readonly ProjectView[] = ['list', 'wbs', 'board', 'office'];
 
 /**
  * 프로젝트 하나의 홈 — 이름 · 읽을 수 있는 사람 · 설정 · 보관, 그리고 일감 목록(찾기 · 조건 · 정렬 · 쪽).
@@ -43,10 +53,12 @@ export function ProjectHomePage() {
   const actions = useProjectActions(workspace.slug);
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [manageAnchor, setManageAnchor] = useState<HTMLElement | null>(null);
+  const labels = useLabels();
   const [params, setParams] = useSearchParams();
-  const view: ProjectView = projectViews.find((v) => v === params.get('view')) ?? 'list';
+  const view = projectViewOf(params);
   /** 탭을 바꾸면 그 탭의 주소 조건만 남긴다 — 목록 조건 · WBS 단위 · 칸반 카드 크기가 서로 섞이지 않게 */
-  const changeView = (next: ProjectView) => setParams(next === 'list' ? new URLSearchParams() : new URLSearchParams({ view: next }));
+  const changeView = (next: ProjectView) => setParams(next === 'office' ? new URLSearchParams() : new URLSearchParams({ view: next }));
 
   const archived = project.status === 'ARCHIVED';
   const canCreate = project.myActions.includes('createIssue');
@@ -66,23 +78,87 @@ export function ProjectHomePage() {
                 {t('issue:create.title')}
               </Button>
             )}
-            {canManage && (
-              <Button variant="outlined" startIcon={<SettingsRounded />} onClick={() => setEditing(true)}>
-                {t('projects.home.settings')}
-              </Button>
-            )}
-            {canDelete && !archived && (
-              <Button color="inherit" startIcon={<Inventory2Rounded />} onClick={() => void actions.archive(project)} disabled={actions.busy}>
-                {t('projects.home.archive')}
-              </Button>
-            )}
+            <Button
+              variant="outlined"
+              startIcon={<TuneRounded />}
+              endIcon={<ExpandMoreRounded />}
+              onClick={(e) => setManageAnchor(e.currentTarget)}
+              aria-haspopup="menu"
+              aria-expanded={manageAnchor ? true : undefined}
+              aria-controls={manageAnchor ? 'project-manage-menu' : undefined}
+            >
+              {t('projects.home.manage')}
+            </Button>
           </Stack>
         }
       />
-      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mb: 2.5, mt: -1 }}>
-        <ProjectVisibilityChip visibility={project.visibility} />
-        <Chip size="small" variant="outlined" label={t('projects.home.address', { key: project.key })} sx={{ fontFamily: 'monospace' }} />
-      </Stack>
+      {/* 관리 — 멤버(독자 누구나 본다) · 모듈 · 일감 템플릿(관리하는 사람에게만 메뉴) · 설정 · 보관. 공개 범위 · 주소 이름은 머리에 두지 않고 여기 맨 위에(사용자 「워크스페이스모두, 주소이름 이건 여기에 표시 해야해?」) */}
+      <Menu
+        id="project-manage-menu"
+        anchorEl={manageAnchor}
+        open={Boolean(manageAnchor)}
+        onClose={() => setManageAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
+        <ListSubheader sx={{ lineHeight: 1.5, py: 1, maxWidth: 300 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: 12 }}>
+            {project.visibility === 'RESTRICTED' ? <LockRounded sx={{ fontSize: 14 }} /> : <GroupsRounded sx={{ fontSize: 14 }} />}
+            {labels.projectVisibility(project.visibility)}
+          </Box>
+          <Box sx={{ fontFamily: 'monospace', fontSize: 12 }}>{t('projects.home.address', { key: project.key })}</Box>
+        </ListSubheader>
+        <MenuItem component={RouterLink} to={projectMembersPath(workspace.slug, project.key)} onClick={() => setManageAnchor(null)}>
+          <ListItemIcon>
+            <GroupsRounded fontSize="small" />
+          </ListItemIcon>
+          {t('projects.nav.members')}
+        </MenuItem>
+        {canManage && (
+          <MenuItem component={RouterLink} to={projectModulesPath(workspace.slug, project.key)} onClick={() => setManageAnchor(null)}>
+            <ListItemIcon>
+              <ViewModuleRounded fontSize="small" />
+            </ListItemIcon>
+            {t('projects.nav.modules')}
+          </MenuItem>
+        )}
+        {canManage && (
+          <MenuItem component={RouterLink} to={projectTemplatesPath(workspace.slug, project.key)} onClick={() => setManageAnchor(null)}>
+            <ListItemIcon>
+              <ArticleRounded fontSize="small" />
+            </ListItemIcon>
+            {t('projects.nav.templates')}
+          </MenuItem>
+        )}
+        {(canManage || (canDelete && !archived)) && <Divider />}
+        {canManage && (
+          <MenuItem
+            onClick={() => {
+              setManageAnchor(null);
+              setEditing(true);
+            }}
+          >
+            <ListItemIcon>
+              <SettingsRounded fontSize="small" />
+            </ListItemIcon>
+            {t('projects.home.settings')}
+          </MenuItem>
+        )}
+        {canDelete && !archived && (
+          <MenuItem
+            disabled={actions.busy}
+            onClick={() => {
+              setManageAnchor(null);
+              void actions.archive(project);
+            }}
+          >
+            <ListItemIcon>
+              <Inventory2Rounded fontSize="small" />
+            </ListItemIcon>
+            {t('projects.home.archive')}
+          </MenuItem>
+        )}
+      </Menu>
       {archived && (
         <Alert
           severity="warning"
@@ -103,16 +179,18 @@ export function ProjectHomePage() {
           {t('projects.home.archivedBanner')}
         </Alert>
       )}
-      <Tabs value={view} onChange={(_, next: ProjectView) => changeView(next)} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
+      <Tabs value={view} onChange={(_, next: ProjectView) => changeView(next)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
+        <Tab value="office" label={t('office:office.tab')} />
         <Tab value="list" label={t('issue:plan.tabs.list')} />
         <Tab value="wbs" label={t('issue:plan.tabs.wbs')} />
         <Tab value="board" label={t('issue:plan.tabs.board')} />
-        <Tab value="office" label={t('office:office.tab')} />
+        <Tab value="effort" label={t('projects.nav.effort')} />
       </Tabs>
       {view === 'list' && <IssueList slug={workspace.slug} project={project} />}
       {view === 'wbs' && <WbsView slug={workspace.slug} project={project} />}
       {view === 'board' && <BoardView slug={workspace.slug} project={project} />}
       {view === 'office' && <TeamOffice slug={workspace.slug} project={project} />}
+      {view === 'effort' && <EffortReport projectKey={project.key} />}
       {editing && <ProjectDialog slug={workspace.slug} project={project} onClose={() => setEditing(false)} />}
       {removing && (
         <RemoveProjectDialog

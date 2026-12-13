@@ -111,7 +111,7 @@ describe('공수 집계 화면', () => {
     const rows = within(table).getAllByRole('row');
     expect(rows).toHaveLength(4);
     const first = rows[1] as HTMLElement;
-    expect(within(first).getByRole('link', { name: '에이' })).toHaveAttribute('href', '/w/team-a/projects/ea/effort');
+    expect(within(first).getByRole('link', { name: '에이' })).toHaveAttribute('href', '/w/team-a/projects/ea?view=effort');
     expect(first).toHaveTextContent('12.5');
     expect(first).toHaveTextContent('+2.5');
     expect(first).toHaveTextContent('125%');

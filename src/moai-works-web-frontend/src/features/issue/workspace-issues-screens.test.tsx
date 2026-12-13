@@ -222,7 +222,7 @@ describe('정본 주소 /w/:slug/issues/:number', () => {
       </Shell>,
     );
     expect(await screen.findByText('일감을 찾을 수 없습니다')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '일감 목록으로' })).toHaveAttribute('href', '/w/a/issues');
+    expect(screen.getByRole('link', { name: '일감 목록으로' })).toHaveAttribute('href', '/w/a?view=issues');
     expect(projectApi.detail).not.toHaveBeenCalled();
   });
 });

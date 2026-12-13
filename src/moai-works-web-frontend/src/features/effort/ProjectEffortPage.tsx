@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next';
+import { Navigate, useSearchParams } from 'react-router';
 
+import { projectEffortPath } from '@/app/routes';
 import { useProject } from '@/features/project/project-context';
+import { useWorkspace } from '@/features/workspace/workspace-context';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
 import { EffortReport } from './EffortReport';
@@ -15,4 +18,13 @@ export function ProjectEffortPage() {
       <EffortReport projectKey={project.key} />
     </>
   );
+}
+
+/** 예전 주소(projects/:projectKey/effort) — 프로젝트 홈의 「공수」 탭으로 돌린다(일감 #1076). 조건(?range= …)은 그대로 */
+export function ProjectEffortRedirect() {
+  const { workspace } = useWorkspace();
+  const project = useProject();
+  const [params] = useSearchParams();
+  const search = params.toString();
+  return <Navigate to={projectEffortPath(workspace.slug, project.key, search || undefined)} replace />;
 }

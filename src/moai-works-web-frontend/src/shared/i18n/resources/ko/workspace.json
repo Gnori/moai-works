@@ -331,7 +331,8 @@
       "backToList": "프로젝트 목록으로",
       "archivedBanner": "보관한 프로젝트입니다. 독자에게는 보이지 않고, 일감을 바꿀 수 없습니다.",
       "restore": "복원",
-      "delete": "지우기"
+      "delete": "지우기",
+      "manage": "관리"
     },
     "archive": {
       "confirmTitle": "프로젝트를 보관할까요?",

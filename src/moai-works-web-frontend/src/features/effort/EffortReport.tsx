@@ -336,7 +336,8 @@ function EffortTable({ report, scope, filters }: { report: Report; scope: Effort
   const groupLabel = t(`groupings.${report.groupBy}`);
 
   return (
-    <TableContainer>
+    // 기준 위치 — 칸 안의 숨은 글(VisuallyHidden, position:absolute)이 가로 스크롤 상자를 벗어나 좁은 화면의 페이지를 넓히지 않게(일감 #1076, 390px)
+    <TableContainer sx={{ position: 'relative' }}>
       <Table size="small" aria-label={t('table.label')} sx={{ '& .MuiTableCell-root': { px: { xs: 1, sm: 2 } } }}>
         <TableHead>
           <TableRow>

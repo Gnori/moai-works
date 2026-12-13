@@ -19,7 +19,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router';
 
-import { issuePath, projectPath, workspaceIssuesPath } from '@/app/routes';
+import { issuePath, projectIssuesPath, workspaceIssuesPath } from '@/app/routes';
 import { writeIssueFilters, readIssueFilters } from '@/features/issue/issue-filters';
 import { IssuePriorityChip } from '@/features/issue/IssuePriorityChip';
 import { IssueStatusChip } from '@/features/issue/IssueStatusChip';
@@ -201,7 +201,7 @@ function ListPopupDialog({
   const data = query.data;
   // 같은 조건을 목록 화면의 주소로 — 창 안의 단추로만 간다
   const search = writeIssueFilters({ ...readIssueFilters(new URLSearchParams()), ...toFilters(list.params) }).toString();
-  const listPage = list.project ? projectPath(slug, list.project, search) : workspaceIssuesPath(slug, search);
+  const listPage = list.project ? projectIssuesPath(slug, list.project, search) : workspaceIssuesPath(slug, search);
   return (
     <PopupFrame
       onClose={onClose}

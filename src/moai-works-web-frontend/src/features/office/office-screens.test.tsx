@@ -186,7 +186,7 @@ describe('오피스 빌리지 (일감 #1058 · #1073)', () => {
     expect(screen.getByText('+ 새 팀')).toBeInTheDocument();
     expect(screen.getByText('나에게 확인 대기')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /에코월드 사무실로 들어가기/ }));
-    expect(screen.getByTestId('where').textContent).toBe('/w/a/projects/echo?view=office');
+    expect(screen.getByTestId('where').textContent).toBe('/w/a/projects/echo');
   });
 
   it('빈 터 「+ 새 팀」은 다른 화면으로 가지 않고 만들기 창 — 만들 수 없는 사람에게는 빈 터도 단추도 없다', async () => {
@@ -217,7 +217,7 @@ describe('오피스 빌리지 (일감 #1058 · #1073)', () => {
         <OfficeVillagePage />
       </Providers>,
     );
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['빌리지', '공수 집계', '보관함']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['빌리지', '일감', '공수 집계', '보관함']);
     fireEvent.click(await screen.findByRole('button', { name: /회사 A — 회사 정보/ }));
     const info = await screen.findByRole('dialog');
     expect(within(info).getByRole('heading', { name: '내 역할과 할 수 있는 일' })).toBeInTheDocument();
@@ -233,6 +233,7 @@ describe('오피스 빌리지 (일감 #1058 · #1073)', () => {
       ['/w/a/projects?new=1', '/w/a?new=1'],
       ['/w/a/village', '/w/a'],
       ['/w/a/effort?range=lastMonth', '/w/a?range=lastMonth&view=effort'],
+      ['/w/a/issues?project=web', '/w/a?project=web&view=issues'],
     ];
     for (const [from, to] of cases) {
       const { unmount } = render(

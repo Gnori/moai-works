@@ -139,9 +139,9 @@
   },
   "plan": {
     "tabs": {
-      "list": "List",
+      "list": "Issues",
       "wbs": "WBS",
-      "board": "Board"
+      "board": "Kanban board"
     },
     "search": "Find by title or #number",
     "noMatch": "No matching issues.",

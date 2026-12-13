@@ -20,7 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router';
 import { toast } from 'sonner';
 
-import { projectPath } from '@/app/routes';
+import { projectIssuesPath } from '@/app/routes';
 import { issueKeys } from '@/features/issue/queries';
 import { useWorkspace } from '@/features/workspace/workspace-context';
 import { workspaceKeys } from '@/features/workspace/queries';
@@ -157,7 +157,7 @@ export function ProjectModulesPage() {
               )}
               <Link
                 component={RouterLink}
-                to={projectPath(workspace.slug, project.key, `module=${encodeURIComponent(m.key)}`)}
+                to={projectIssuesPath(workspace.slug, project.key, `module=${encodeURIComponent(m.key)}`)}
                 variant="caption"
                 underline="hover"
                 sx={{ display: 'inline-block', mt: 0.5, color: 'text.secondary' }}

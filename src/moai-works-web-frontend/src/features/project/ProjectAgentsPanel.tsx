@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router';
 import { toast } from 'sonner';
 
-import { projectPath } from '@/app/routes';
+import { projectIssuesPath } from '@/app/routes';
 import { issueKeys } from '@/features/issue/queries';
 import { workspaceKeys } from '@/features/workspace/queries';
 import { projectApi } from '@/shared/api/endpoints';
@@ -164,7 +164,7 @@ export function ProjectAgentsPanel({ slug, projectKey, query, canManage, onEdit 
               >
                 <Link
                   component={RouterLink}
-                  to={projectPath(slug, projectKey, agentOpenIssuesSearch(a.name))}
+                  to={projectIssuesPath(slug, projectKey, agentOpenIssuesSearch(a.name))}
                   variant="caption"
                   underline="hover"
                   sx={{ fontWeight: 600 }}

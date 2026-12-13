@@ -1,6 +1,5 @@
 import AccountCircleRounded from '@mui/icons-material/AccountCircleRounded';
 import AutoStoriesRounded from '@mui/icons-material/AutoStoriesRounded';
-import ChecklistRounded from '@mui/icons-material/ChecklistRounded';
 import GroupsRounded from '@mui/icons-material/GroupsRounded';
 import HolidayVillageRounded from '@mui/icons-material/HolidayVillageRounded';
 import HowToRegRounded from '@mui/icons-material/HowToRegRounded';
@@ -52,6 +51,8 @@ export interface NavMeta {
   end?: boolean;
   /** 사이드바에서 이 묶음 아래 하위 메뉴로 넣는다 — manage: 「관리」(일감 #1074) */
   group?: 'manage';
+  /** 이 메뉴 주소 아래의 다른 화면에서도 강조한다(react-router 주소 꼴, 메뉴 주소에 이어 붙인다) — 오피스 빌리지: 프로젝트 · 일감 하나(일감 #1076) */
+  alsoActive?: string[];
 }
 
 /** /w/:slug 아래 화면 — path '' 는 워크스페이스 홈 */
@@ -118,27 +119,23 @@ export const workspaceRoutes: WorkspaceRoute[] = [
   /**
    * 오피스 빌리지 — 워크스페이스 첫 화면(일감 #1073: 홈 · 빌리지 · 프로젝트 목록을 하나로). 워크스페이스 = 회사, 프로젝트 = 팀 건물(일감 #1058).
    * 보기는 주소(?view=effort · archived · info)에 남는다 — 빌리지 그림(기본, 프로젝트 목록을 겸한다) · 공수 집계 · 보관함(관리하는 사람에게만 보인다) · 회사 정보(예전 홈).
-   * 건물을 누르면 그 프로젝트 홈의 「팀 사무실」 탭(?view=office). 어느 팀이 보이는지는 api 가 정한다.
+   * 건물을 누르면 그 프로젝트 홈(첫 탭이 「팀 사무실」, 일감 #1076). 어느 팀이 보이는지는 api 가 정한다.
    */
   {
     path: '',
     element: page(() => import('@/features/office/VillagePage'), (m) => m.OfficeVillagePage),
-    nav: { label: 'officeVillage', icon: <HolidayVillageRounded fontSize="small" />, end: true },
+    // 사이드바의 프로젝트 칸은 없앴다(일감 #1076 — 사용자 「왼쪽 프로젝트 메뉴는 제거 해도 될것 같아」). 프로젝트 · 일감 하나를 볼 때는 이 메뉴가 강조된다
+    nav: { label: 'officeVillage', icon: <HolidayVillageRounded fontSize="small" />, end: true, alsoActive: ['projects/*', 'issues/:number/*'] },
   },
   /** 예전 주소 — village(?…) · projects(?tab=archived · ?new=1)를 오피스 빌리지로 돌린다(즐겨찾기 · 글 속 링크) */
   { path: 'village', element: page(() => import('@/features/office/VillagePage'), (m) => m.LegacyVillageRedirect) },
   { path: 'projects', element: page(() => import('@/features/office/VillagePage'), (m) => m.LegacyVillageRedirect) },
   /**
-   * 일감 — 워크스페이스의 일감 전부(내가 읽을 수 있는 프로젝트 모두, Redmine 의 /issues 자리 — 2026-11-24 사용자: "전체 워크스페이스에서 이슈를 검색할 수도 있어야해").
-   * 프로젝트 칸 · 프로젝트 거르기(여럿)와 프로젝트 목록의 조건을 모두 주소에 남긴다(?project=web&project=api&status=…).
-   * 일감 하나를 볼 때는 이 메뉴가 아니라 사이드바의 그 일감 프로젝트가 강조된다(end) — 프로젝트 화면 안에서 본다.
+   * 일감 — 워크스페이스의 일감 전부(Redmine 의 /issues 자리 — 2026-11-24 사용자: "전체 워크스페이스에서 이슈를 검색할 수도 있어야해").
+   * 2026-12-13 부터 오피스 빌리지의 「일감」 탭(?view=issues, 일감 #1076 — 사용자 「오피스 빌리지 페이지에 , 빌리지, 일감, 공수집계, 보관함 탭으로」).
+   * 예전 주소는 조건(?project=web&status=…)을 그대로 가져가 그 탭으로 돌린다.
    */
-  {
-    path: 'issues',
-    element: page(() => import('@/features/issue/WorkspaceIssuesPage'), (m) => m.WorkspaceIssuesPage),
-    permission: 'workspace.read',
-    nav: { label: 'issues', icon: <ChecklistRounded fontSize="small" />, end: true },
-  },
+  { path: 'issues', element: page(() => import('@/features/office/VillagePage'), (m) => m.LegacyVillageRedirect) },
   /**
    * 일감 하나의 정본 주소 — 번호는 워크스페이스 안에서 하나다(2026-11-24 사용자: "워크스페이스 단위로 유니크한 번호여야해" · "레드마인을 생각하면 돼").
    * IssueLayout 이 일감을 읽어(읽을 수 없으면 서버가 404) 그 일감의 지금 프로젝트로 프로젝트 틀(메뉴 한 줄 · 내 권한)을 그린다 —
@@ -194,7 +191,8 @@ export const workspaceRoutes: WorkspaceRoute[] = [
       // 프로젝트 모듈(일감 #27) — 보기는 독자 누구나, 더하기 · 고치기 · 순서 · 쓰지 않음은 project.manage(메뉴도 그 사람에게만)
       { path: 'modules', element: page(() => import('@/features/project/ProjectModulesPage'), (m) => m.ProjectModulesPage) },
       // 공수 집계 — 워크스페이스 공수 집계와 같은 부품을 이 프로젝트로 정해서(독자 누구나, 판정은 api)
-      { path: 'effort', element: page(() => import('@/features/effort/ProjectEffortPage'), (m) => m.ProjectEffortPage) },
+      // 예전 주소 — 프로젝트 공수는 프로젝트 홈의 「공수」 탭(?view=effort, 일감 #1076). 조건은 그대로 가져간다
+      { path: 'effort', element: page(() => import('@/features/effort/ProjectEffortPage'), (m) => m.ProjectEffortRedirect) },
     ],
   },
   /** 공수 집계(FR-ISS-017)의 예전 주소 — 오피스 빌리지의 「공수 집계」 탭(?view=effort)으로 돌린다. 조건(?range= …)은 그대로(일감 #1073) */
@@ -382,8 +380,8 @@ export function workspacePath(slug: string, route: Pick<WorkspaceRoute, 'path'>)
   return route.path ? `/w/${slug}/${route.path}` : `/w/${slug}`;
 }
 
-/** 오피스 빌리지의 보기 — 빌리지 그림(기본) · 공수 집계 · 보관함 · 회사 정보 (일감 #1073) */
-export type VillageView = 'village' | 'effort' | 'archived' | 'info';
+/** 오피스 빌리지의 보기 — 빌리지 그림(기본) · 일감 · 공수 집계 · 보관함 (일감 #1073 · #1076) */
+export type VillageView = 'village' | 'issues' | 'effort' | 'archived';
 
 /** 오피스 빌리지 — 워크스페이스 첫 화면(일감 #1058 · #1073). view 를 주면 그 보기로 연다 */
 export function villagePath(slug: string, view: VillageView = 'village'): string {
@@ -393,6 +391,11 @@ export function villagePath(slug: string, view: VillageView = 'village'): string
 /** 프로젝트 하나의 홈 (일감 목록). search 를 주면 그 목록 조건(?status=…)으로 연다 */
 export function projectPath(slug: string, projectKey: string, search?: string): string {
   return `/w/${slug}/projects/${encodeURIComponent(projectKey)}${search ? `?${search}` : ''}`;
+}
+
+/** 프로젝트 홈의 「목록」 탭(일감 목록) — 첫 탭은 팀 사무실이라(일감 #1076) 목록은 view=list. search 를 주면 그 목록 조건으로 연다 */
+export function projectIssuesPath(slug: string, projectKey: string, search?: string): string {
+  return projectPath(slug, projectKey, search ? `view=list&${search}` : 'view=list');
 }
 
 /** 프로젝트 역할(멤버) */
@@ -409,16 +412,16 @@ export function projectModulesPath(slug: string, projectKey: string): string {
   return `${projectPath(slug, projectKey)}/modules`;
 }
 
-/** 프로젝트의 공수 집계. search 를 주면 그 조건(?range=…&groupBy=…)으로 연다 */
+/** 프로젝트의 공수 집계 — 프로젝트 홈의 「공수」 탭(?view=effort, 일감 #1076). search 를 주면 그 조건(?range=…&groupBy=…)으로 연다 */
 export function projectEffortPath(slug: string, projectKey: string, search?: string): string {
-  return `${projectPath(slug, projectKey)}/effort${search ? `?${search}` : ''}`;
+  return projectPath(slug, projectKey, search ? `view=effort&${search}` : 'view=effort');
 }
 
 /**
  * 워크스페이스의 일감 목록 (읽을 수 있는 프로젝트 모두). search 를 주면 그 조건(?project=…&status=…)으로 연다
  */
 export function workspaceIssuesPath(slug: string, search?: string): string {
-  return `/w/${slug}/issues${search ? `?${search}` : ''}`;
+  return `/w/${slug}?view=issues${search ? `&${search}` : ''}`;
 }
 
 /** 일감 보기 — 정본 주소. 번호는 워크스페이스 안에서 하나라 프로젝트가 주소에 없다(옮겨도 주소가 그대로다) */

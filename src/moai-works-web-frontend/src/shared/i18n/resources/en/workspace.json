@@ -331,7 +331,8 @@
       "backToList": "Back to projects",
       "archivedBanner": "This project is archived. Readers cannot see it and its issues cannot be changed.",
       "restore": "Restore",
-      "delete": "Delete"
+      "delete": "Delete",
+      "manage": "Manage"
     },
     "archive": {
       "confirmTitle": "Archive this project?",

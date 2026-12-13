@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 
-import { issuePath, projectPath } from '@/app/routes';
+import { issuePath, projectIssuesPath } from '@/app/routes';
 import { useProject } from '@/features/project/project-context';
 import { useWorkspace } from '@/features/workspace/workspace-context';
 import { issueApi } from '@/shared/api/endpoints';
@@ -78,7 +78,7 @@ function NewIssueForm({ types, initial, parent }: {
     });
   };
 
-  const backTo = parent ? issuePath(workspace.slug, parent.number) : projectPath(workspace.slug, project.key);
+  const backTo = parent ? issuePath(workspace.slug, parent.number) : projectIssuesPath(workspace.slug, project.key);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();

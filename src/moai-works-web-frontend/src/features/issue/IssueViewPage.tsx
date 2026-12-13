@@ -30,7 +30,7 @@ import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 
-import { issueEditPath, issuePath, issueRevisionsPath, newIssuePath, projectPath } from '@/app/routes';
+import { issueEditPath, issuePath, issueRevisionsPath, newIssuePath, projectIssuesPath } from '@/app/routes';
 import { useProject } from '@/features/project/project-context';
 import { projectCan } from '@/features/project/queries';
 import { useWorkspace } from '@/features/workspace/workspace-context';
@@ -483,7 +483,7 @@ function IssueView({ slug, issue, onReload }: { slug: string; issue: IssueDetail
             issue={issue}
             onClose={() => setRemoving(false)}
             onRemoved={() =>
-              void navigate(issue.parent ? toIssue(issue.parent.number) : projectPath(slug, project.key), { replace: true })
+              void navigate(issue.parent ? toIssue(issue.parent.number) : projectIssuesPath(slug, project.key), { replace: true })
             }
           />
         )}
@@ -532,7 +532,7 @@ function IssueProperties({ slug, issue, toIssue, narrow }: { slug: string; issue
           <HoverTip title={t('view.projectLink', { name: issue.project.name })}>
             <Link
               component={RouterLink}
-              to={projectPath(slug, issue.project.key)}
+              to={projectIssuesPath(slug, issue.project.key)}
               underline="hover"
               sx={{ overflowWrap: 'anywhere' }}
             >

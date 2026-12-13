@@ -139,9 +139,9 @@
   },
   "plan": {
     "tabs": {
-      "list": "목록",
+      "list": "일감",
       "wbs": "WBS",
-      "board": "칸반"
+      "board": "칸반 보드"
     },
     "search": "제목 · #번호로 찾기",
     "noMatch": "맞는 일감이 없습니다.",

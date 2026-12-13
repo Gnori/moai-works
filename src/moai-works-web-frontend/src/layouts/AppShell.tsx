@@ -1,12 +1,9 @@
 import AdminPanelSettingsRounded from '@mui/icons-material/AdminPanelSettingsRounded';
-import AssignmentRounded from '@mui/icons-material/AssignmentRounded';
 import ExpandLessRounded from '@mui/icons-material/ExpandLessRounded';
 import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
-import LockRounded from '@mui/icons-material/LockRounded';
 import KeyboardDoubleArrowLeftRounded from '@mui/icons-material/KeyboardDoubleArrowLeftRounded';
 import KeyboardDoubleArrowRightRounded from '@mui/icons-material/KeyboardDoubleArrowRightRounded';
 import MenuRounded from '@mui/icons-material/MenuRounded';
-import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Collapse from '@mui/material/Collapse';
 import Divider from '@mui/material/Divider';
@@ -26,12 +23,10 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import { Suspense, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link as RouterLink, NavLink, Outlet, useLocation, useMatch } from 'react-router';
+import { matchPath, NavLink, Outlet, useLocation, useMatch } from 'react-router';
 
 import {
   platformRoutes,
-  projectPath,
-  villagePath,
   routeAllowed,
   workspacePath,
   workspaceRoutes,
@@ -41,14 +36,11 @@ import { isSystemAdmin } from '@/features/auth/guards';
 import { useMe } from '@/features/auth/session';
 import { PersonalSettingsDialog } from '@/features/me/PersonalSettingsDialog';
 import { NotificationBell, NotificationNavItem } from '@/features/notifications/NotificationBell';
-import { parseIssueNumber, useIssueQuery } from '@/features/issue/queries';
-import { useProjectsQuery } from '@/features/project/queries';
 import { useWorkspaceQuery } from '@/features/workspace/workspace-context';
 import { readSetting, storageKeys, writeSetting } from '@/shared/lib/storage';
 import { Brand, BrandMark } from '@/shared/ui/Brand';
 import { LoadingState } from '@/shared/ui/States';
 import { layout } from '@/theme/tokens';
-import { HoverTip } from '@/shared/ui/HoverTip';
 
 import { AccountMenu } from './AccountMenu';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
@@ -93,7 +85,10 @@ function CompactTip({ compact, title, children }: { compact: boolean; title: str
 /** 메뉴 한 줄 — 지금 주소면 강조(NavLink). 묶음 아래 하위 메뉴면 들여 쓴다 */
 function NavRow({ item, onNavigate, compact, nested = false }: { item: NavItem; onNavigate?: () => void; compact: boolean; nested?: boolean }) {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
   const label = t(`nav.${item.meta.label}`);
+  // 이 메뉴 아래로 치는 다른 주소(오피스 빌리지 — 프로젝트 · 일감 하나, 일감 #1076)에서도 강조한다
+  const alsoActive = (item.meta.alsoActive ?? []).some((pattern) => matchPath(`${item.to}/${pattern}`, pathname));
   return (
     <CompactTip compact={compact} title={label}>
       <ListItemButton
@@ -102,6 +97,7 @@ function NavRow({ item, onNavigate, compact, nested = false }: { item: NavItem; 
         end={item.meta.end}
         onClick={onNavigate}
         aria-label={compact ? label : undefined}
+        className={alsoActive ? 'active' : undefined}
         sx={[navItemSx(compact), nested && !compact && { pl: 3.5 }]}
       >
         <ListItemIcon sx={{ minWidth: compact ? 0 : 34, color: 'inherit' }}>{item.meta.icon}</ListItemIcon>
@@ -214,67 +210,6 @@ function NavSection({ title, items, onNavigate, compact = false }: { title: stri
   );
 }
 
-/** 사이드바에 바로 보이는 프로젝트 수 — 더 있으면 "프로젝트 모두 보기"로 간다 */
-const SIDEBAR_PROJECTS = 8;
-
-/**
- * 이 워크스페이스에서 내가 읽을 수 있는 프로젝트로 바로 가는 목록. 프로젝트가 없으면 그리지 않는다 (moai-wiki 의 위키 목록 자리).
- * 일감 하나를 볼 때(정본 주소 /w/:slug/issues/:number — 주소에 프로젝트가 없다)는 그 일감의 지금 프로젝트를 강조한다(틀이 이미 읽은 일감을 같이 쓴다).
- */
-function ProjectNavSection({ slug, onNavigate, compact = false }: { slug: string; onNavigate?: () => void; compact?: boolean }) {
-  const { t } = useTranslation(['common', 'workspace']);
-  const projects = useProjectsQuery(slug);
-  const issueMatch = useMatch('/w/:slug/issues/:number/*');
-  const issue = useIssueQuery(slug, parseIssueNumber(issueMatch?.params.number));
-  const issueProject = issueMatch ? issue.data?.project.key : undefined;
-  if (!projects.data || projects.data.length === 0) {
-    return null;
-  }
-  const itemSx = navItemSx(compact);
-  return (
-    <List dense subheader={<SectionHeader title={t('nav.sectionProjects')} compact={compact} />} sx={{ px: 1, mt: compact ? 0 : 1 }}>
-      {projects.data.slice(0, SIDEBAR_PROJECTS).map((project) => (
-        <CompactTip key={project.id} compact={compact} title={project.name}>
-          <ListItemButton
-            component={NavLink}
-            to={projectPath(slug, project.key)}
-            onClick={onNavigate}
-            aria-label={compact ? project.name : undefined}
-            className={project.key === issueProject ? 'active' : undefined}
-            sx={itemSx}
-          >
-            <ListItemIcon sx={{ minWidth: compact ? 0 : 34, color: 'inherit' }}>
-              {compact ? (
-                // 아이콘이 모두 같으면 접었을 때 구별이 안 된다 — 이름 첫 글자로 보인다
-                <Avatar variant="rounded" sx={{ width: 24, height: 24, fontSize: 12, fontWeight: 700, bgcolor: 'action.selected', color: 'inherit' }}>
-                  {Array.from(project.name.trim())[0]?.toUpperCase() ?? '?'}
-                </Avatar>
-              ) : project.visibility === 'RESTRICTED' ? (
-                <LockRounded fontSize="small" />
-              ) : (
-                <AssignmentRounded fontSize="small" />
-              )}
-            </ListItemIcon>
-            {!compact && (
-              <HoverTip title={project.name} placement="right">
-                <ListItemText primary={project.name} slotProps={{ primary: { noWrap: true, sx: { fontWeight: 600, fontSize: 14 } } }} />
-              </HoverTip>
-            )}
-          </ListItemButton>
-        </CompactTip>
-      ))}
-      {!compact && projects.data.length > SIDEBAR_PROJECTS && (
-        <ListItemButton component={RouterLink} to={villagePath(slug)} onClick={onNavigate} sx={itemSx}>
-          <ListItemText
-            primary={t('workspace:projects.sidebarAll')}
-            slotProps={{ primary: { sx: { fontSize: 13, pl: '34px' } } }}
-          />
-        </ListItemButton>
-      )}
-    </List>
-  );
-}
-
 /** 사이드바 — 메뉴는 routes.tsx 표에서, 보이는 항목은 서버가 준 내 권한 · 플랫폼 역할로 거른다(표시만). */
 function SystemAreaLabel() {
   const { t } = useTranslation();
@@ -376,7 +311,6 @@ function SidebarContent({ onNavigate, compact = false, onToggle }: { onNavigate?
       </Box>
       <Box component="nav" aria-label={t('nav.mainMenu')} sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', py: 1 }}>
         <NavSection title={t('nav.sectionWorkspace')} items={workspaceItems} onNavigate={onNavigate} compact={compact} />
-        {slug && permissions.includes('workspace.read') && <ProjectNavSection slug={slug} onNavigate={onNavigate} compact={compact} />}
         {platformItems.length > 0 && (
           <Box sx={{ mt: 1 }}>
             <NavSection title={t('nav.sectionPlatform')} items={platformItems} onNavigate={onNavigate} compact={compact} />

@@ -38,7 +38,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } f
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useSearchParams } from 'react-router';
 
-import { issuePath, newIssuePath, projectPath } from '@/app/routes';
+import { issuePath, newIssuePath, projectIssuesPath } from '@/app/routes';
 import { useMe } from '@/features/auth/session';
 import { useProjectModulesQuery, useProjectsQuery } from '@/features/project/queries';
 import { issuePriorities, issueStatuses, type IssuePriority, type IssueSortKey, type IssueStatus, type IssueSummary, type ProjectDetail } from '@/shared/api/types';
@@ -114,7 +114,7 @@ export function IssueList({ slug, project }: { slug: string; project?: ProjectDe
   /** 조건을 바꾼다 — 조건이 바뀌면 첫 쪽으로 간다(쪽만 바꿀 때는 page 를 함께 넘긴다) */
   const update = useCallback(
     (patch: Partial<IssueFilters>) =>
-      setParams((current) => writeIssueFilters({ ...readIssueFilters(current), page: 1, ...patch }), { replace: true }),
+      setParams((current) => keepView(current, writeIssueFilters({ ...readIssueFilters(current), page: 1, ...patch })), { replace: true }),
     [setParams],
   );
 
@@ -133,7 +133,7 @@ export function IssueList({ slug, project }: { slug: string; project?: ProjectDe
         title={t('list.noMatchTitle')}
         description={t('list.noMatchBody')}
         action={
-          <Button variant="outlined" startIcon={<FilterAltOffRounded />} onClick={() => setParams(new URLSearchParams(), { replace: true })}>
+          <Button variant="outlined" startIcon={<FilterAltOffRounded />} onClick={() => setParams((current) => keepView(current, new URLSearchParams()), { replace: true })}>
             {t('list.clear')}
           </Button>
         }
@@ -180,7 +180,7 @@ export function IssueList({ slug, project }: { slug: string; project?: ProjectDe
         projectKey={project?.key ?? null}
         filters={filters}
         onChange={update}
-        onClear={() => setParams(new URLSearchParams(), { replace: true })}
+        onClear={() => setParams((current) => keepView(current, new URLSearchParams()), { replace: true })}
       />
       {/* 조건을 바꿔 다시 읽는 동안 앞 목록을 그대로 두고 막대로만 알린다 */}
       <Box sx={{ height: 2 }}>{query.isFetching && !query.isPending && <LinearProgress sx={{ height: 2 }} />}</Box>
@@ -882,6 +882,15 @@ function IssueCards({ slug, showProject, items, picked, onToggle }: {
 }
 
 /** 프로젝트 칸 — 이름(누르면 그 프로젝트의 일감 목록)과 주소 이름 */
+/** 조건만 바꾸고 목록을 품은 화면의 보기(?view=list — 프로젝트 홈의 「목록」 탭, 일감 #1076)는 그대로 둔다 */
+function keepView(current: URLSearchParams, next: URLSearchParams): URLSearchParams {
+  const view = current.get('view');
+  if (view) {
+    next.set('view', view);
+  }
+  return next;
+}
+
 function ProjectLink({ slug, project }: { slug: string; project: IssueSummary['project'] | undefined }) {
   if (!project) {
     return null;
@@ -891,7 +900,7 @@ function ProjectLink({ slug, project }: { slug: string; project: IssueSummary['p
       <HoverTip title={project.name}>
         <Link
           component={RouterLink}
-          to={projectPath(slug, project.key)}
+          to={projectIssuesPath(slug, project.key)}
           underline="hover"
           color="text.primary"
           variant="body2"

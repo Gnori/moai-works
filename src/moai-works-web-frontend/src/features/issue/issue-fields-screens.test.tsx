@@ -579,7 +579,7 @@ describe('프로젝트 모듈 화면', () => {
     expect(within(list).getByText('API')).toBeInTheDocument();
     expect(within(list).getByText('REST · MCP')).toBeInTheDocument();
     expect(within(list).getByText('쓰지 않음')).toBeInTheDocument();
-    expect(within(list).getByRole('link', { name: '일감 3건' })).toHaveAttribute('href', '/w/a/projects/web?module=api');
+    expect(within(list).getByRole('link', { name: '일감 3건' })).toHaveAttribute('href', '/w/a/projects/web?view=list&module=api');
     expect(screen.queryByRole('button', { name: '모듈 추가' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'API 위로' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'API 수정' })).not.toBeInTheDocument();

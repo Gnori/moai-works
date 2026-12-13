@@ -22,6 +22,7 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-route
 import { projectPath, villagePath, workspacePath, type VillageView } from '@/app/routes';
 import { useCan } from '@/features/auth/access';
 import { EffortReport } from '@/features/effort/EffortReport';
+import { IssueList } from '@/features/issue/IssueList';
 import { ArchivedProjects } from '@/features/project/ProjectLists';
 import { useProjectsQuery } from '@/features/project/queries';
 import { ProjectDialog } from '@/features/project/ProjectDialog';
@@ -57,7 +58,7 @@ const bob = keyframes`0%,100%{transform:translate(-50%,0)}50%{transform:translat
 
 /**
  * 오피스 빌리지 — 워크스페이스 첫 화면(일감 #1073: 사용자 「프로젝트 메뉴랑 빌리지 메뉴 통합이 필요해 보여」 → 「빌리지쪽으로 통합」 · 「홈도 오피스 빌리지랑
- * 통합 하느건 어때?」 · 「공수 집계 오피스 빌리지 탭으로 넣어」). 보기 셋 — 빌리지 그림(기본) · 공수 집계 · 보관함. 고른 보기는 주소(?view=)에 남는다.
+ * 통합 하느건 어때?」 · 「공수 집계 오피스 빌리지 탭으로 넣어」). 보기 넷 — 빌리지 그림(기본) · 일감(워크스페이스 전체, 일감 #1076) · 공수 집계 · 보관함. 고른 보기는 주소(?view=)에 남는다.
  * 예전 홈의 회사 정보 · 내 역할과 할 수 있는 일은 빌리지의 회사 카드를 누르면 창으로 뜬다.
  * 프로젝트 목록 보기는 두지 않는다 — 빌리지 건물이 같은 프로젝트를 모두 보이고, 목록 카드의 내용(주소 이름 · 설명 · 공개 범위 · 수정일)은 건물 카드에 싣는다(사용자 「목록은 빌리지 화면으로 커서 다 되는거 아니야?」).
  * 「새 프로젝트」와 빈 터 「+ 새 팀」은 이 자리에서 만들기 창을 연다(?new=1 로 와도). 보관함 · 만들기는 서버가 준 내 권한으로 가리기만 한다(판정은 api).
@@ -71,7 +72,7 @@ export function OfficeVillagePage() {
   const canManage = can('project.manage') || can('project.delete');
   const [params, setParams] = useSearchParams();
   const asked = params.get('view');
-  const view: VillageView = asked === 'effort' ? asked : asked === 'archived' && canManage ? 'archived' : 'village';
+  const view: VillageView = asked === 'issues' || asked === 'effort' ? asked : asked === 'archived' && canManage ? 'archived' : 'village';
   const [creating, setCreating] = useState(() => canCreate && params.get('new') === '1');
   const [removing, setRemoving] = useState<ProjectSummary | null>(null);
   const create = canCreate ? () => setCreating(true) : undefined;
@@ -114,6 +115,7 @@ export function OfficeVillagePage() {
           sx={{ flex: 1, minWidth: 0 }}
         >
           <Tab value="village" label={t('hub.village')} />
+          <Tab value="issues" label={t('hub.issues')} />
           <Tab value="effort" label={t('hub.effort')} />
           {canManage && <Tab value="archived" label={t('hub.archived')} />}
         </Tabs>
@@ -145,6 +147,8 @@ export function OfficeVillagePage() {
         <OfficePopupProvider slug={workspace.slug}>
           <Village onCreate={create} />
         </OfficePopupProvider>
+      ) : view === 'issues' ? (
+        <IssueList slug={workspace.slug} />
       ) : view === 'effort' ? (
         <EffortReport />
       ) : view === 'archived' ? (
@@ -161,7 +165,7 @@ export function OfficeVillagePage() {
 }
 
 /**
- * 예전 주소(/village · /projects · /effort)를 오피스 빌리지로 돌린다(일감 #1073) — projects 는 빌리지(?tab=archived 면 보관함), effort 는 공수 집계 탭.
+ * 예전 주소(/village · /projects · /effort · /issues)를 오피스 빌리지로 돌린다(일감 #1073 · #1076) — projects 는 빌리지(?tab=archived 면 보관함), effort · issues 는 그 탭.
  * ?new=1(새 프로젝트 창)과 그 밖의 값은 그대로 가져간다.
  */
 export function LegacyVillageRedirect() {
@@ -176,6 +180,8 @@ export function LegacyVillageRedirect() {
     next.delete('tab');
   } else if (pathname.endsWith('/effort')) {
     next.set('view', 'effort');
+  } else if (pathname.endsWith('/issues')) {
+    next.set('view', 'issues');
   }
   const search = next.toString();
   return <Navigate to={`${villagePath(workspace.slug)}${search ? `?${search}` : ''}`} replace />;
@@ -442,7 +448,7 @@ function Building({ team, project, lot, theme }: { team: VillageTeam; project?: 
     >
       <ButtonBase
         aria-label={tip}
-        onClick={() => void navigate(projectPath(workspace.slug, team.key, 'view=office'))}
+        onClick={() => void navigate(projectPath(workspace.slug, team.key))}
         sx={{
           position: 'absolute',
           left: `${left}%`,
