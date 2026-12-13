@@ -94,7 +94,8 @@
     "notificationSettings": "알림 설정",
     "myMcpKeys": "내 MCP 키",
     "systemArea": "시스템 관리",
-    "systemAreaHint": "워크스페이스와 나뉜 영역"
+    "systemAreaHint": "워크스페이스와 나뉜 영역",
+    "location": "위치"
   },
   "switcher": {
     "label": "워크스페이스 전환",

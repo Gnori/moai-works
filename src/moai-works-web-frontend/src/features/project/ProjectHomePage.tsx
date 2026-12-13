@@ -69,8 +69,7 @@ export function ProjectHomePage() {
   return (
     <>
       <PageHeader
-        eyebrow={<ProjectCrumbs project={project} here />}
-        title={project.name}
+        eyebrow={<ProjectCrumbs project={project} here heading />}
         description={project.description ?? undefined}
         actions={
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>

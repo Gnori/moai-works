@@ -76,8 +76,8 @@ export function ProjectFrame({ projectKey }: { projectKey: string | undefined })
 
   return (
     <ProjectProvider project={project}>
-      {!writing && !onHome && (
-        // 프로젝트 첫 화면이 아니면(멤버 · 모듈 · 일감 템플릿 · 일감 보기) 위치 줄 「워크스페이스 › 프로젝트」만 둔다 — 메뉴는 첫 화면의 탭과 「관리」에 있다(일감 #1076 · #1077)
+      {!writing && !onHome && !members && !templates && !modulesPage && (
+        // 일감 보기 위에 위치 줄 「워크스페이스 › 프로젝트」를 둔다 — 멤버 · 모듈 · 일감 템플릿은 머리가 위치 줄 「워크스페이스 › 프로젝트 › 화면」이라 두지 않는다(일감 #1079) — 메뉴는 첫 화면의 탭과 「관리」에 있다(일감 #1076 · #1077)
         <Stack component="nav" aria-label={t('projects.nav.label')} direction="row" spacing={0.5} useFlexGap sx={{ mb: 2, alignItems: 'center', minWidth: 0 }}>
           <ProjectCrumbs project={project} />
           {!members && !templates && !modulesPage && project.myActions.includes('createIssue') && (

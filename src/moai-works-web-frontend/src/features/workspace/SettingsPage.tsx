@@ -22,6 +22,7 @@ import { errorMessage } from '@/shared/api/http';
 import { useLabels } from '@/shared/lib/labels';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
+import { useManagePath } from './manage-path';
 import { useRoleText, useRolesQuery, workspaceKeys } from './queries';
 import { useWorkspace } from './workspace-context';
 
@@ -31,6 +32,7 @@ const joinPolicies = ['APPROVAL', 'AUTO'] as const;
 /** 워크스페이스 설정 — 이름 · 설명 · 공개 범위 · 가입 방식 · 기본 역할. 주소(workspace-…)는 서버가 정하고 바꿀 수 없다. */
 export function SettingsPage() {
   const { t } = useTranslation(['workspace', 'common']);
+  const managePath = useManagePath(t('settings.title'));
   const labels = useLabels();
   const roleText = useRoleText();
   const { workspace } = useWorkspace();
@@ -92,7 +94,7 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageHeader eyebrow={workspace.name} title={t('settings.title')} />
+      <PageHeader path={managePath} />
       <Card component="form" noValidate onSubmit={onSubmit}>
         <CardHeader title={t('settings.basics')} />
         <CardContent>

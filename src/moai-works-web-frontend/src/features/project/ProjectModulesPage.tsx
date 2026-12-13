@@ -30,6 +30,7 @@ import type { ProjectModule } from '@/shared/api/types';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
 
+import { useProjectPath } from './ProjectCrumbs';
 import { ModuleDialog } from './ModuleDialog';
 import { useProject } from './project-context';
 import { projectCan, projectKeys, useProjectModulesQuery } from './queries';
@@ -42,6 +43,7 @@ import { projectCan, projectKeys, useProjectModulesQuery } from './queries';
  */
 export function ProjectModulesPage() {
   const { t } = useTranslation(['workspace', 'common']);
+  const projectPathItems = useProjectPath(t('projects.modules.title'));
   const { workspace } = useWorkspace();
   const project = useProject();
   const queryClient = useQueryClient();
@@ -186,8 +188,7 @@ export function ProjectModulesPage() {
   return (
     <>
       <PageHeader
-        eyebrow={project.name}
-        title={t('projects.modules.title')}
+        path={projectPathItems}
         description={t('projects.modules.description')}
         actions={
           canManage &&

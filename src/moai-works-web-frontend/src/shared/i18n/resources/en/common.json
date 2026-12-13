@@ -94,7 +94,8 @@
     "notificationSettings": "Notifications",
     "myMcpKeys": "My MCP keys",
     "systemArea": "System admin",
-    "systemAreaHint": "Separate from workspaces"
+    "systemAreaHint": "Separate from workspaces",
+    "location": "Location"
   },
   "switcher": {
     "label": "Switch workspace",

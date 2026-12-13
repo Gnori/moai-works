@@ -54,8 +54,9 @@ interface NavItem {
 }
 
 /** 메뉴 묶음의 머리 — 접은 사이드바에서는 이름 대신 가는 줄로 묶음을 나눈다 */
-function SectionHeader({ title, compact }: { title: string; compact: boolean }) {
-  if (compact) {
+function SectionHeader({ title, compact, plain = false }: { title: string; compact: boolean; plain?: boolean }) {
+  // 접은 막대 · 워크스페이스 칸은 제목 대신 가로선(일감 #1079 — 사용자 「왼쪽 메뉴에 워크스페이스 글자 제거 하고 거기 가로 선 그어」). 칸 이름은 목록의 aria-label 로
+  if (compact || plain) {
     return <Divider sx={{ mx: 1.5, my: 1 }} />;
   }
   return (
@@ -240,7 +241,19 @@ function NavGroup({ label, icon, items, onNavigate, compact }: { label: string; 
   );
 }
 
-function NavSection({ title, items, onNavigate, compact = false }: { title: string; items: NavItem[]; onNavigate?: () => void; compact?: boolean }) {
+function NavSection({
+  title,
+  items,
+  onNavigate,
+  compact = false,
+  plain: noTitle = false,
+}: {
+  title: string;
+  items: NavItem[];
+  onNavigate?: () => void;
+  compact?: boolean;
+  plain?: boolean;
+}) {
   const { t } = useTranslation();
   if (items.length === 0) {
     return null;
@@ -248,7 +261,7 @@ function NavSection({ title, items, onNavigate, compact = false }: { title: stri
   const plain = items.filter((item) => !item.meta.group);
   const manage = items.filter((item) => item.meta.group === 'manage');
   return (
-    <List dense subheader={<SectionHeader title={title} compact={compact} />} sx={{ px: 1 }}>
+    <List dense aria-label={title} subheader={<SectionHeader title={title} compact={compact} plain={noTitle} />} sx={{ px: 1 }}>
       {plain.map((item) => (
         <NavRow key={item.to} item={item} onNavigate={onNavigate} compact={compact} />
       ))}
@@ -359,7 +372,7 @@ function SidebarContent({ onNavigate, compact = false, onToggle }: { onNavigate?
         )}
       </Box>
       <Box component="nav" aria-label={t('nav.mainMenu')} sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', py: 1 }}>
-        <NavSection title={t('nav.sectionWorkspace')} items={workspaceItems} onNavigate={onNavigate} compact={compact} />
+        <NavSection title={t('nav.sectionWorkspace')} items={workspaceItems} onNavigate={onNavigate} compact={compact} plain />
         {platformItems.length > 0 && (
           <Box sx={{ mt: 1 }}>
             <NavSection title={t('nav.sectionPlatform')} items={platformItems} onNavigate={onNavigate} compact={compact} />
@@ -464,7 +477,7 @@ export function AppShell() {
         sx={{
           flex: 1,
           minWidth: 0,
-          // 본문 여백 — 위 · 아래 24, 옆 xs 16 · sm 24 · md 24 · lg 32 (layout.page*, 일감 #1079 · moai-wiki 와 같게 맞춘다)
+          // 본문 여백 — 위 · 아래 · 옆 24, 휴대폰 옆 16 (layout.page*, 일감 #1079 · moai-wiki 와 같게 맞춘다)
           pt: `${desktop ? layout.pageTop : layout.topbarHeight + layout.pageTop}px`,
           pb: `${layout.pageBottom}px`,
           px: Object.fromEntries(Object.entries(layout.pageX).map(([bp, v]) => [bp, `${v}px`])),

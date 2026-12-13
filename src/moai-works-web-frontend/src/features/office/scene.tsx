@@ -36,8 +36,10 @@ export const glass = (theme: Theme) => ({
 /**
  * 장면 틀 — 땅(블록) 여럿을 넓은 화면에서는 아래로, 좁은 화면에서는 옆으로 잇는다. overlay 는 밀어도 그 자리(HUD).
  *
- * 넓은 화면에서 블록이 하나면 장면이 창 높이를 채운다 — 장면 위의 높이(머리 · 탭)를 재어 빼고 본문 아래 여백(layout.pageBottom)만 남긴다
- * (2026-12-13 일감 #1079 — 그 전에는 화면마다 짐작한 reserve 를 빼서 아래가 크게 비었다. 사용자 「하단 여백은 지금 엄청 넓은듯」).
+ * 넓은 화면에서 블록이 하나면 장면이 본문의 남은 자리를 꽉 채운다 — 장면 위의 높이(머리 · 탭)와 본문 너비를 재어, 아래는 본문 아래 여백(layout.pageBottom)만,
+ * 옆은 본문 옆 여백만 남긴다(2026-12-13 일감 #1079 — 사용자 「하단 여백은 지금 엄청 넓은듯」 · 「하단 여백 지금도 높다 상단과 동일하게 맞추고 좌우 야백도」).
+ * 그림 속 자리(캐릭터 · 건물)는 블록의 % 라 블록을 3:2 에서 늘려도 되고, 바탕 그림은 cover 로 잘라 채운다. 너무 늘면 어색하므로 가로:세로 1.25 ~ 2 사이에서만 늘리고,
+ * 그보다 넓은 창은 가운데 두고(옆이 빈다), 높은 창은 높이를 줄인다(아래가 빈다). 높이는 373px(가로 560 의 3:2) 아래로 줄이지 않는다.
  */
 export function World({
   blocks,
@@ -52,13 +54,18 @@ export function World({
   const { t } = useTranslation('office');
   const single = blocks.length <= 1;
   const ref = useRef<HTMLDivElement>(null);
-  // 장면 위 높이(문서 맨 위부터) — 머리 글이 늘거나 창 크기가 바뀌면 다시 잰다. 같은 값이면 다시 그리지 않아 돌지 않는다
-  const [top, setTop] = useState(240);
+  // 장면 위 높이(문서 맨 위부터) · 쓸 수 있는 너비 · 창 높이 — 머리 글이 늘거나 창 크기가 바뀌면 다시 잰다. 같은 값이면 다시 그리지 않아 돌지 않는다
+  const [box, setBox] = useState({ top: 240, width: 0, viewport: 0 });
   useLayoutEffect(() => {
     const measure = () => {
       const el = ref.current;
       if (el) {
-        setTop(Math.round(el.getBoundingClientRect().top + window.scrollY));
+        const next = {
+          top: Math.round(el.getBoundingClientRect().top + window.scrollY),
+          width: Math.round(el.parentElement?.clientWidth ?? 0),
+          viewport: window.innerHeight,
+        };
+        setBox((prev) => (prev.top === next.top && prev.width === next.width && prev.viewport === next.viewport ? prev : next));
       }
     };
     measure();
@@ -70,7 +77,8 @@ export function World({
       window.removeEventListener('resize', measure);
     };
   }, []);
-  const reserve = top + layout.pageBottom;
+  // 넓은 화면 · 블록 하나 · 전체 화면 아님 — 남은 자리에 맞춘 너비 · 높이(px). 재기 전(너비 0)에는 3:2 로 그린다
+  const fit = single && !fullscreen && box.width > 0 && box.viewport > 0 ? fitStage(box.width, box.viewport - box.top - layout.pageBottom) : null;
   return (
     <Box
       ref={ref}
@@ -79,14 +87,12 @@ export function World({
           position: 'relative',
           width: '100%',
           mx: 'auto',
-          maxWidth: {
-            sm: single ? `max(560px, calc((100vh - ${reserve}px) * 1.5))` : 'none',
-          },
+          maxWidth: { sm: fit ? `${fit.width}px` : 'none' },
           borderRadius: { xs: '16px', sm: '22px' },
           overflow: 'hidden',
           boxShadow: `0 18px 44px ${officeScene.shadow}`,
           bgcolor: officeScene.grass,
-          height: { xs: '66vh', sm: 'auto' },
+          height: { xs: '66vh', sm: fit ? `${fit.height}px` : 'auto' },
         },
         fullscreen && {
           position: 'fixed',
@@ -105,7 +111,7 @@ export function World({
           {
             display: 'flex',
             flexDirection: { xs: 'row', sm: 'column' },
-            height: { xs: '100%', sm: 'auto' },
+            height: { xs: '100%', sm: fit ? '100%' : 'auto' },
             overflowX: { xs: 'auto', sm: 'visible' },
             scrollbarWidth: 'none',
           },
@@ -124,9 +130,9 @@ export function World({
             sx={{
               position: 'relative',
               flex: 'none',
-              aspectRatio: '3 / 2',
+              aspectRatio: { xs: '3 / 2', sm: fit ? 'auto' : '3 / 2' },
               width: { xs: 'auto', sm: fullscreen ? 'min(100%, 150dvh)' : '100%' },
-              height: { xs: '100%', sm: 'auto' },
+              height: { xs: '100%', sm: fit ? '100%' : 'auto' },
             }}
           >
             {block}
@@ -155,6 +161,18 @@ export function World({
       {overlay}
     </Box>
   );
+}
+
+/** 남은 자리(너비 · 높이)에 맞춘 장면 크기 — 가로:세로 1.25 ~ 2 사이로만 늘린다(World 설명) */
+export function fitStage(width: number, height: number): { width: number; height: number } {
+  const h = Math.max(373, height);
+  if (width / h > 2) {
+    return { width: Math.round(h * 2), height: h };
+  }
+  if (width / h < 1.25) {
+    return { width, height: Math.round(width / 1.25) };
+  }
+  return { width, height: h };
 }
 
 /** 블록의 바탕 그림 — 그림이 없거나 늦으면 바탕색 */

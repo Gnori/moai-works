@@ -32,6 +32,7 @@ import { PageHeader } from '@/shared/ui/PageHeader';
 import { ErrorState, LoadingState } from '@/shared/ui/States';
 import { HoverTip } from '@/shared/ui/HoverTip';
 
+import { useManagePath } from './manage-path';
 import { useRoleText, useRolesQuery, workspaceKeys } from './queries';
 import { RoleEditorDialog, type RoleEditorTarget } from './RoleEditorDialog';
 import { canEditRole } from './role-rules';
@@ -171,6 +172,7 @@ function ActionItem({ label, reason, onClick, destructive = false }: {
  */
 export function RolesPage() {
   const { t } = useTranslation('workspace');
+  const managePath = useManagePath(t('roles.title'));
   const { workspace } = useWorkspace();
   const can = useCan();
   const roleText = useRoleText();
@@ -217,8 +219,7 @@ export function RolesPage() {
   return (
     <>
       <PageHeader
-        eyebrow={workspace.name}
-        title={t('roles.title')}
+        path={managePath}
         description={t('roles.description')}
         actions={
           <Can permission="role.manage">

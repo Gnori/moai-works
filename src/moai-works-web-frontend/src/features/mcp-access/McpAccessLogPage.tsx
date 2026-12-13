@@ -6,6 +6,7 @@ import { issuePath } from '@/app/routes';
 import { useCan } from '@/features/auth/access';
 import { useMembersQuery } from '@/features/workspace/queries';
 import { useWorkspace } from '@/features/workspace/workspace-context';
+import { useManagePath } from '@/features/workspace/manage-path';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
 import { readAccessFilters, writeAccessFilters } from './access-log';
@@ -18,6 +19,7 @@ import { AccessLogView } from './AccessLogView';
  */
 export function McpAccessLogPage() {
   const { t } = useTranslation('mcp');
+  const managePath = useManagePath(t('access.title'));
   const { workspace } = useWorkspace();
   const can = useCan();
   const [params, setParams] = useSearchParams();
@@ -26,7 +28,7 @@ export function McpAccessLogPage() {
 
   return (
     <>
-      <PageHeader eyebrow={workspace.name} title={t('access.title')} description={t('access.description')} />
+      <PageHeader path={managePath} description={t('access.description')} />
       <AccessLogView
         scope={{ kind: 'workspace', slug: workspace.slug }}
         filters={filters}

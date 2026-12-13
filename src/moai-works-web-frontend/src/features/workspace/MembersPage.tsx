@@ -48,6 +48,7 @@ import { PageHeader } from '@/shared/ui/PageHeader';
 import { RoleChips } from '@/shared/ui/RoleChips';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
 
+import { useManagePath } from './manage-path';
 import { customRoleNames, useRoleText, useRolesQuery, workspaceKeys } from './queries';
 import { canGrantRole } from './role-rules';
 import { useWorkspace } from './workspace-context';
@@ -134,6 +135,7 @@ function TabLabel({ text, count }: { text: string; count?: number }) {
  */
 export function MembersPage() {
   const { t } = useTranslation(['workspace', 'common']);
+  const managePath = useManagePath(t('members.title'));
   const { workspace } = useWorkspace();
   const can = useCan();
   const labels = useLabels();
@@ -227,8 +229,7 @@ export function MembersPage() {
   return (
     <>
       <PageHeader
-        eyebrow={workspace.name}
-        title={t('members.title')}
+        path={managePath}
         description={t('members.description')}
         actions={
           workspace.kind === 'TEAM' && (

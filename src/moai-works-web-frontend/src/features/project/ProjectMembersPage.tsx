@@ -49,6 +49,7 @@ import { PageHeader } from '@/shared/ui/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
 import { HoverTip } from '@/shared/ui/HoverTip';
 
+import { useProjectPath } from './ProjectCrumbs';
 import { AgentDialog } from './AgentDialog';
 import { ProjectAgentsPanel, useRefreshAgents } from './ProjectAgentsPanel';
 import { useProject } from './project-context';
@@ -242,6 +243,7 @@ function RolesDialog({ project, holder, holders, onClose }: {
  */
 export function ProjectMembersPage() {
   const { t } = useTranslation(['workspace', 'common']);
+  const projectPathItems = useProjectPath(t('projects.members.title'));
   const { workspace } = useWorkspace();
   const project = useProject();
   const me = useMe();
@@ -299,8 +301,7 @@ export function ProjectMembersPage() {
   return (
     <>
       <PageHeader
-        eyebrow={project.name}
-        title={t('projects.members.title')}
+        path={projectPathItems}
         description={t('projects.members.description')}
         actions={
           canManage &&

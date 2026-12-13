@@ -7,6 +7,7 @@ import { useWorkspace } from '@/features/workspace/workspace-context';
 import { issueTemplateApi } from '@/shared/api/endpoints';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
+import { useProjectPath } from './ProjectCrumbs';
 import { useProject } from './project-context';
 import { projectCan } from './queries';
 
@@ -17,6 +18,7 @@ import { projectCan } from './queries';
  */
 export function ProjectTemplatesPage() {
   const { t } = useTranslation(['issue']);
+  const projectPathItems = useProjectPath(t('templates.projectTitle'));
   const { workspace } = useWorkspace();
   const project = useProject();
   const queryClient = useQueryClient();
@@ -26,7 +28,7 @@ export function ProjectTemplatesPage() {
 
   return (
     <>
-      <PageHeader eyebrow={project.name} title={t('templates.projectTitle')} description={t('templates.projectDescription')} />
+      <PageHeader path={projectPathItems} description={t('templates.projectDescription')} />
       <IssueTemplateManager
         scope="project"
         query={query}

@@ -40,6 +40,7 @@ import {
   writeAuditFilters,
   type AuditFilters,
 } from './audit-log';
+import { useManagePath } from './manage-path';
 import { PersonFilter, type PersonChoice } from './PersonFilter';
 import { useMembersQuery, workspaceKeys } from './queries';
 import { useWorkspace } from './workspace-context';
@@ -101,6 +102,7 @@ function ActorName({ entry, person, onPick }: { entry: AuditEntry; person: strin
  */
 export function AuditPage() {
   const { t } = useTranslation(['workspace', 'common']);
+  const managePath = useManagePath(t('audit.title'));
   const labels = useLabels();
   const { workspace } = useWorkspace();
   const can = useCan();
@@ -135,7 +137,7 @@ export function AuditPage() {
 
   return (
     <>
-      <PageHeader eyebrow={workspace.name} title={t('audit.title')} description={t('audit.description')} />
+      <PageHeader path={managePath} description={t('audit.description')} />
       <Card>
         <Box
           role="search"

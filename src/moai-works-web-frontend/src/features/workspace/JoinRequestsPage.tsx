@@ -25,6 +25,7 @@ import { PageHeader } from '@/shared/ui/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
 import { HoverTip } from '@/shared/ui/HoverTip';
 
+import { useManagePath } from './manage-path';
 import { useRoleText, useRolesQuery, workspaceKeys } from './queries';
 import { useWorkspace } from './workspace-context';
 
@@ -124,6 +125,7 @@ function DecisionDialog({ decision, onClose }: { decision: Decision | null; onCl
 /** 가입 신청 — 대기 중인 신청 목록. 경로 가드가 member.request.review 를 확인한다(표시만 — 판정은 api). */
 export function JoinRequestsPage() {
   const { t } = useTranslation('workspace');
+  const managePath = useManagePath(t('requests.title'));
   const { workspace } = useWorkspace();
   const [decision, setDecision] = useState<Decision | null>(null);
 
@@ -134,7 +136,7 @@ export function JoinRequestsPage() {
 
   return (
     <>
-      <PageHeader eyebrow={workspace.name} title={t('requests.title')} description={t('requests.description')} />
+      <PageHeader path={managePath} description={t('requests.description')} />
       <Card>
         {requests.isPending ? (
           <LoadingState />

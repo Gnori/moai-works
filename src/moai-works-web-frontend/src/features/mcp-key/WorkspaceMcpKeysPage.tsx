@@ -15,6 +15,7 @@ import { PersonFilter, type PersonChoice } from '@/features/workspace/PersonFilt
 import { useMembersQuery } from '@/features/workspace/queries';
 import { useWorkspace } from '@/features/workspace/workspace-context';
 import type { McpKeyStatusFilter } from '@/shared/api/types';
+import { useManagePath } from '@/features/workspace/manage-path';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/States';
 
@@ -33,6 +34,7 @@ const DEFAULT_STATUS: McpKeyStatusFilter = 'ALL';
  */
 export function WorkspaceMcpKeysPage() {
   const { t } = useTranslation(['mcp', 'common']);
+  const managePath = useManagePath(t('admin.title'));
   const { workspace } = useWorkspace();
   const can = useCan();
   const [params, setParams] = useSearchParams();
@@ -58,7 +60,7 @@ export function WorkspaceMcpKeysPage() {
 
   return (
     <>
-      <PageHeader eyebrow={workspace.name} title={t('admin.title')} description={t('admin.description')} />
+      <PageHeader path={managePath} description={t('admin.description')} />
       <Alert
         severity="info"
         sx={{ mb: 2, '& .MuiAlert-message': { minWidth: 0, overflowWrap: 'anywhere' } }}
