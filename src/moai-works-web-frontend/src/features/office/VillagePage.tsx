@@ -555,14 +555,18 @@ function Building({ team, project, lot, theme }: { team: VillageTeam; project?: 
           src={buildingArt(theme)}
           alt=""
           draggable={false}
-          sx={{
+          sx={(th) => ({
             width: '100%',
             display: 'block',
             bgcolor: 'transparent',
             filter: working
               ? 'drop-shadow(0 10px 10px rgba(30,40,20,.22))'
               : 'saturate(.55) brightness(.92) drop-shadow(0 10px 10px rgba(30,40,20,.18))',
-          }}
+            // 저녁 장면 — 일하는 팀은 불 켜진 듯 밝게, 조용한 팀은 어둡게
+            ...th.applyStyles('dark', {
+              filter: `${working ? officeScene.night.lit : officeScene.night.dim} drop-shadow(0 10px 10px rgba(0,0,0,.35))`,
+            }),
+          })}
           onError={(e) => {
             e.currentTarget.style.background = themeColor[theme];
           }}
@@ -646,7 +650,13 @@ function EmptyLot({ lot, onClick }: { lot: [number, number, number]; onClick: ()
         transition: 'transform .2s',
       }}
     >
-      <Box component="img" src={buildingArt('empty')} alt="" draggable={false} sx={{ width: '100%', display: 'block' }} />
+      <Box
+        component="img"
+        src={buildingArt('empty')}
+        alt=""
+        draggable={false}
+        sx={(th) => ({ width: '100%', display: 'block', ...th.applyStyles('dark', { filter: officeScene.night.sprite }) })}
+      />
       <Box
         component="span"
         sx={(th) => ({

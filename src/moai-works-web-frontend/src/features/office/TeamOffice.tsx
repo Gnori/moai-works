@@ -136,7 +136,7 @@ function Scene({ slug, office, panel, setPanel }: { slug: string; office: Projec
     const back = group.slice(4);
     rooms.push(
       <>
-        <Ground src={roomArt(theme)} color={themeColor[theme]} />
+        <Ground src={roomArt(theme)} color={themeColor[theme]} indoor />
         {back.map((a, i) => agentSprite(a, BACK[i] ?? BACK[0]!))}
         {front.map((a, i) => agentSprite(a, FRONT[i] ?? FRONT[0]!))}
         {r === 0 && (

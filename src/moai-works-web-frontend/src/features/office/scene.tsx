@@ -175,24 +175,39 @@ export function fitStage(width: number, height: number): { width: number; height
   return { width, height: h };
 }
 
-/** 블록의 바탕 그림 — 그림이 없거나 늦으면 바탕색 */
-export function Ground({ src, color }: { src: string; color: string }) {
+/** 블록의 바탕 그림 — 그림이 없거나 늦으면 바탕색. 다크 모드에서는 저녁 장면(indoor = 팀 사무실, 조명 켠 방) */
+export function Ground({ src, color, indoor = false }: { src: string; color: string; indoor?: boolean }) {
+  const night = officeScene.night;
   return (
-    <Box
-      component="img"
-      src={src}
-      alt=""
-      draggable={false}
-      sx={{
-        position: 'absolute',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        objectFit: 'cover',
-        bgcolor: color,
-        userSelect: 'none',
-      }}
-    />
+    <>
+      <Box
+        component="img"
+        src={src}
+        alt=""
+        draggable={false}
+        sx={(theme) => ({
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          bgcolor: color,
+          userSelect: 'none',
+          ...theme.applyStyles('dark', { filter: indoor ? night.room : night.ground }),
+        })}
+      />
+      {/* 다크 모드의 저녁빛 — 바탕 바로 위(사람 · 건물 · HUD 는 그 위라 덮이지 않는다) */}
+      <Box
+        aria-hidden
+        sx={(theme) => ({
+          display: 'none',
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          ...theme.applyStyles('dark', { display: 'block', background: indoor ? night.roomTint : night.tint }),
+        })}
+      />
+    </>
   );
 }
 
@@ -361,11 +376,12 @@ export function Sprite({
           src={src}
           alt=""
           draggable={false}
-          sx={{
+          sx={(theme) => ({
             width: '100%',
             display: 'block',
             filter: 'drop-shadow(0 6px 6px rgba(0,0,0,.18))',
-          }}
+            ...theme.applyStyles('dark', { filter: `${officeScene.night.sprite} drop-shadow(0 6px 6px rgba(0,0,0,.35))` }),
+          })}
         />
         <Box
           component="span"
