@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { agentArt, assign, CAST_SIZE, nameHash, shortNames, themeOf, themes } from './office-art';
+import { agentArt, assign, buildingArt, CAST_SIZE, groundArt, nameHash, roomArt, shortNames, themeOf, themes, themesOf } from './office-art';
 
 /** 그림 고르기 — 이름에서 늘 같은 그림, 한 팀 안에서는 겹치지 않게 (일감 #1058) */
 describe('회사 빌리지 · 팀 사무실 그림 고르기', () => {
@@ -24,6 +24,31 @@ describe('회사 빌리지 · 팀 사무실 그림 고르기', () => {
     );
     expect(many.size).toBe(10);
     expect([...many.values()].every((k) => k >= 0 && k < CAST_SIZE)).toBe(true);
+  });
+
+  it('고른 사무실 배경이 먼저, 고르지 않은 팀은 남은 배경에서 겹치지 않게 (일감 #1093)', () => {
+    const projects = [
+      { key: 'a', officeTheme: 'cafe' },
+      { key: 'b', officeTheme: null },
+      { key: 'c' },
+      { key: 'd', officeTheme: 'castle' }, // 모르는 이름은 자동
+    ];
+    const themeFor = themesOf(projects);
+    expect(themeFor('A')).toBe('cafe');
+    const auto = ['b', 'c', 'd'].map((k) => themeFor(k));
+    expect(auto).not.toContain('cafe');
+    expect(new Set(auto).size).toBe(3);
+    // 고른 것이 모든 테마를 쓰면 자동은 다시 겹쳐 쓴다
+    const all = themesOf([...themes.map((t, i) => ({ key: `p${i}`, officeTheme: t })), { key: 'z' }]);
+    expect(themes).toContain(all('z'));
+  });
+
+  it('다크 모드는 같은 구도의 밤 그림, 빌리지 바탕은 고르지 않으면 봄 잔디', () => {
+    expect(roomArt('hanok', true)).toMatch(/rooms\/room-hanok-night\.webp$/);
+    expect(buildingArt('empty', true)).toMatch(/village\/bldg-empty-night\.webp$/);
+    expect(groundArt(null)).toMatch(/village\/village-ground\.webp$/);
+    expect(groundArt('winter', true)).toMatch(/village\/village-ground-winter-night\.webp$/);
+    expect(groundArt('moon')).toMatch(/village\/village-ground\.webp$/);
   });
 
   it('상태마다 그림 파일이 다르다', () => {

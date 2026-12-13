@@ -64,6 +64,10 @@ public class Project {
   @Column(nullable = false, length = 20)
   private Status status;
 
+  /** 팀 사무실 배경 · 빌리지 건물 테마 — null 이면 화면이 정한다(OfficeScene.THEMES, 일감 #1093) */
+  @Column(name = "office_theme", length = 20)
+  private String officeTheme;
+
   @Column(name = "created_by", nullable = false)
   private UUID createdBy;
 
@@ -108,6 +112,16 @@ public class Project {
     this.description = description;
     this.visibility = visibility;
     this.updatedAt = now;
+  }
+
+  /** 사무실 배경을 고른다 — 이름은 부른 쪽이 OfficeScene 으로 걸러 온다 */
+  public void changeOfficeTheme(String theme, Instant now) {
+    this.officeTheme = theme;
+    this.updatedAt = now;
+  }
+
+  public String getOfficeTheme() {
+    return officeTheme;
   }
 
   public void archive(Instant now) {

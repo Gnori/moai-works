@@ -5,6 +5,7 @@ import GroupsRounded from '@mui/icons-material/GroupsRounded';
 import Inventory2Rounded from '@mui/icons-material/Inventory2Rounded';
 import LockRounded from '@mui/icons-material/LockRounded';
 import SettingsRounded from '@mui/icons-material/SettingsRounded';
+import WallpaperRounded from '@mui/icons-material/WallpaperRounded';
 import TuneRounded from '@mui/icons-material/TuneRounded';
 import ViewModuleRounded from '@mui/icons-material/ViewModuleRounded';
 import Alert from '@mui/material/Alert';
@@ -32,6 +33,8 @@ import { useWorkspace } from '@/features/workspace/workspace-context';
 import { useLabels } from '@/shared/lib/labels';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
+import { OfficeThemeDialog } from '@/features/office/ScenePicker';
+
 import { useProjectHomePath } from './ProjectCrumbs';
 import { ProjectDialog } from './ProjectDialog';
 import { useProject } from './project-context';
@@ -54,6 +57,8 @@ export function ProjectHomePage() {
   const navigate = useNavigate();
   const actions = useProjectActions(workspace.slug);
   const [editing, setEditing] = useState(false);
+  // 사무실 배경 고르기 창(일감 #1093)
+  const [picking, setPicking] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [manageAnchor, setManageAnchor] = useState<HTMLElement | null>(null);
   const labels = useLabels();
@@ -136,6 +141,19 @@ export function ProjectHomePage() {
           <MenuItem
             onClick={() => {
               setManageAnchor(null);
+              setPicking(true);
+            }}
+          >
+            <ListItemIcon>
+              <WallpaperRounded fontSize="small" />
+            </ListItemIcon>
+            {t('office:scene.manageTheme')}
+          </MenuItem>
+        )}
+        {canManage && (
+          <MenuItem
+            onClick={() => {
+              setManageAnchor(null);
               setEditing(true);
             }}
           >
@@ -193,6 +211,7 @@ export function ProjectHomePage() {
       {view === 'office' && <TeamOffice slug={workspace.slug} project={project} />}
       {view === 'effort' && <EffortReport projectKey={project.key} />}
       {editing && <ProjectDialog slug={workspace.slug} project={project} onClose={() => setEditing(false)} />}
+      {picking && <OfficeThemeDialog project={project} onClose={() => setPicking(false)} />}
       {removing && (
         <RemoveProjectDialog
           slug={workspace.slug}

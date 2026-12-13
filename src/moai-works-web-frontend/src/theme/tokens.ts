@@ -123,25 +123,32 @@ export const officeScene = {
   /** 이름표 · 말풍선의 흰 글자 */
   onColor: '#FFFFFF',
   /** 그림이 아직 오지 않았을 때 테마별 바탕 · 마을 잔디 */
-  theme: { neon: '#2A2F4F', library: '#3E5141', loft: '#9C5B45', nordic: '#E9E4DA', greenhouse: '#8FA88A' },
+  theme: {
+    neon: '#2A2F4F',
+    library: '#3E5141',
+    loft: '#9C5B45',
+    nordic: '#E9E4DA',
+    greenhouse: '#8FA88A',
+    cafe: '#C98B5E',
+    hanok: '#D8CBB4',
+    lab: '#DDEFEA',
+  },
+  /** 빌리지 바탕이 아직 오지 않았을 때 — 봄 · 가을 · 겨울 · 바닷가 */
+  ground: { meadow: '#BFD8A8', autumn: '#D9B27A', winter: '#E6ECF2', harbor: '#BFD8A8' },
+  /** 밤 그림이 오기 전 바탕 */
+  groundNight: '#26304A',
   grass: '#BFD8A8',
   /** 장면 위 그림자 · 가림 */
   shadow: 'rgba(18,23,34,.16)',
   boothLabel: 'rgba(18,23,34,.45)',
   backdrop: 'rgba(12,16,24,.18)',
   /**
-   * 다크 모드의 저녁 장면(사용자 「다크 모드일때 색감이 너무 안맞아 라이트 모드에 맞게 화사하지?」) — 낮 그림을 어둡게 · 덜 쨍하게 하고 푸른 저녁빛을 얹는다.
-   * 사람 · 건물은 바탕보다 덜 어둡게(눈에 띄게), 일하는 팀 건물은 불 켜진 듯 더 밝게. 이름표 · HUD 는 건드리지 않는다
+   * 다크 모드 — 바탕 · 건물은 밤 그림(같은 구도, 일감 #1093)을 쓰고, 그 위 사람만 살짝 어둡게 맞춘다. 조용한 팀 건물은 불을 끈 듯 어둡게
+   * (2026-12-14 일감 #1086 의 CSS 저녁 톤을 밤 그림으로 바꿈 — 사용자 「다크 모드일때 색감이 너무 안맞아」)
    */
   night: {
-    ground: 'brightness(.6) saturate(.78) contrast(1.06)',
-    tint: 'radial-gradient(ellipse 80% 70% at 50% 45%, rgba(56,78,150,.16), rgba(10,14,32,.5))',
-    /** 실내(팀 사무실) — 조명을 켠 저녁 방: 덜 어둡게 · 따뜻한 가운데 빛 · 가장자리만 어둡게(푸른빛을 얹으면 크림색 벽이 탁한 회색이 된다) */
-    room: 'brightness(.7) saturate(.92) sepia(.12)',
-    roomTint: 'radial-gradient(ellipse 75% 70% at 50% 40%, rgba(255,196,130,.07), rgba(14,12,24,.5))',
-    sprite: 'brightness(.84) saturate(.9)',
-    lit: 'brightness(.9) saturate(.95)',
-    dim: 'saturate(.45) brightness(.62)',
+    sprite: 'brightness(.9) saturate(.95)',
+    dim: 'saturate(.55) brightness(.7)',
   },
   /** 모듈 × 에이전트 칸(진하기는 수에 따라) — rgb 만 */
   heatRgb: '43,79,182',

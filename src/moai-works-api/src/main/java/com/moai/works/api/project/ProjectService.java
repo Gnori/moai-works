@@ -121,7 +121,7 @@ public class ProjectService {
     List<String> roles = access.rolesOf(p, context.workspace()).stream().map(ProjectRole::key).sorted().toList();
     return new ProjectViews.Detail(p.getId(), p.getKey(), p.getName(), p.getDescription(), p.getVisibility(),
         p.getStatus(), p.getCreatedAt(), p.getUpdatedAt(), p.getArchivedAt(), projects.countLiveIssues(p.getId()), roles,
-        context.permissions().stream().map(Permission::code).sorted().toList(), myActions(context));
+        context.permissions().stream().map(Permission::code).sorted().toList(), myActions(context), p.getOfficeTheme());
   }
 
   /** 일감을 만들 수 있는가 — 프로젝트가 열려 있고 issue.create 가 있어야 한다 */
@@ -143,6 +143,17 @@ public class ProjectService {
       details.put("after", Map.of("name", project.getName(), "visibility", visibility.name()));
     });
     // 지정 멤버 프로젝트로 바꾸면 고친 사람도 독자가 아닐 수 있다 — 그때는 고친 결과를 돌려주되 다음 요청부터 404 다
+    return detail(new ProjectContext(context.workspace(), updated, context.permissions()));
+  }
+
+  /** 팀 사무실 배경을 고른다(null = 자동) — 감사 project.office_theme(전 · 후), 일감 #1093 */
+  public ProjectViews.Detail changeOfficeTheme(ProjectContext context, String theme, Actor actor) {
+    String picked = com.moai.works.api.office.OfficeScene.theme(theme);
+    Project updated = change(context, "project.office_theme", actor, null, null, (project, details) -> {
+      details.put("before", project.getOfficeTheme() == null ? "" : project.getOfficeTheme());
+      project.changeOfficeTheme(picked, Instant.now(clock));
+      details.put("after", picked == null ? "" : picked);
+    });
     return detail(new ProjectContext(context.workspace(), updated, context.permissions()));
   }
 

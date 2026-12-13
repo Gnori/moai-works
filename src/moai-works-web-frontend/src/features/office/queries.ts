@@ -35,6 +35,18 @@ export function useOfficeQuery(slug: string, key: string) {
 /** 프로젝트 key → 테마 — 빌리지 · 팀 사무실이 같은 프로젝트 목록(사이드바와 같은 질의)으로 나눈다 */
 export function useOfficeThemes(slug: string) {
   const projects = useProjectsQuery(slug);
-  const keys = (projects.data ?? []).map((p) => p.key).join(',');
-  return useMemo(() => themesOf(keys ? keys.split(',') : []), [keys]);
+  // 고른 테마가 바뀌어도 다시 나눈다(key=테마 글로 묶어 같은 목록이면 같은 함수)
+  const sig = (projects.data ?? []).map((p) => `${p.key}=${p.officeTheme ?? ''}`).join(',');
+  return useMemo(
+    () =>
+      themesOf(
+        sig
+          ? sig.split(',').map((pair) => {
+              const [key = '', officeTheme = ''] = pair.split('=');
+              return { key, officeTheme: officeTheme || null };
+            })
+          : [],
+      ),
+    [sig],
+  );
 }

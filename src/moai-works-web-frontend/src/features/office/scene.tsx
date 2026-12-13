@@ -1,12 +1,14 @@
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
-import { alpha, type SxProps, type Theme } from '@mui/material/styles';
+import { alpha, useColorScheme, type SxProps, type Theme } from '@mui/material/styles';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router';
 
 import { HoverTip } from '@/shared/ui/HoverTip';
 import { layout, officeScene } from '@/theme/tokens';
+
+import { artFallback } from './office-art';
 
 /**
  * 장면 부품 (일감 #1058) — 빌리지 · 팀 사무실이 함께 쓴다. 그림이 주인공이고 숫자는 유리 패널(HUD)에 얹는다.
@@ -175,39 +177,31 @@ export function fitStage(width: number, height: number): { width: number; height
   return { width, height: h };
 }
 
-/** 블록의 바탕 그림 — 그림이 없거나 늦으면 바탕색. 다크 모드에서는 저녁 장면(indoor = 팀 사무실, 조명 켠 방) */
-export function Ground({ src, color, indoor = false }: { src: string; color: string; indoor?: boolean }) {
-  const night = officeScene.night;
+/** 다크 모드인가 — 바탕 · 건물을 밤 그림으로 바꾼다(일감 #1093). 시스템을 따르면 시스템 값 */
+export function useNight(): boolean {
+  const { mode, systemMode } = useColorScheme();
+  return (mode === 'system' ? systemMode : mode) === 'dark';
+}
+
+/** 블록의 바탕 그림 — 그림이 없거나 늦으면 바탕색. 다크 모드에서는 부른 쪽이 밤 그림(-night)을 준다 */
+export function Ground({ src, color }: { src: string; color: string }) {
   return (
-    <>
-      <Box
-        component="img"
-        src={src}
-        alt=""
-        draggable={false}
-        sx={(theme) => ({
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          bgcolor: color,
-          userSelect: 'none',
-          ...theme.applyStyles('dark', { filter: indoor ? night.room : night.ground }),
-        })}
-      />
-      {/* 다크 모드의 저녁빛 — 바탕 바로 위(사람 · 건물 · HUD 는 그 위라 덮이지 않는다) */}
-      <Box
-        aria-hidden
-        sx={(theme) => ({
-          display: 'none',
-          position: 'absolute',
-          inset: 0,
-          pointerEvents: 'none',
-          ...theme.applyStyles('dark', { display: 'block', background: indoor ? night.roomTint : night.tint }),
-        })}
-      />
-    </>
+    <Box
+      component="img"
+      src={src}
+      alt=""
+      draggable={false}
+      onError={(e) => artFallback(e.currentTarget)}
+      sx={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        objectFit: 'cover',
+        bgcolor: color,
+        userSelect: 'none',
+      }}
+    />
   );
 }
 

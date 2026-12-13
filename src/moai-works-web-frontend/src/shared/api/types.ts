@@ -109,6 +109,8 @@ export interface WorkspaceDetail {
   memberCount: number;
   myRoles: string[];
   myPermissions: PermissionCode[];
+  /** 오피스 빌리지 바탕 — 비면 봄 잔디(일감 #1093, 고르기는 workspace.settings.manage) */
+  villageGround?: string | null;
 }
 
 export interface Member {
@@ -470,6 +472,8 @@ export interface ProjectSummary {
   updatedAt: string;
   /** 권한 코드만으로는 알 수 없는 것 — createIssue: 프로젝트가 열려 있고 일감을 만들 수 있다(일감 옮기기의 대상 고르기에 쓴다) */
   myActions: ProjectAction[];
+  /** 팀 사무실 배경 · 빌리지 건물 — 비면 화면이 나눈다(일감 #1093, 고르기는 project.manage) */
+  officeTheme?: string | null;
 }
 
 export interface ProjectDetail extends ProjectSummary {

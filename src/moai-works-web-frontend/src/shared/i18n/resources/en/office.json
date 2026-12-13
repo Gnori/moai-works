@@ -159,5 +159,31 @@
     "archived": "Archive",
     "create": "New project",
     "newIssue": "New issue"
+  },
+  "scene": {
+    "themeTitle": "Office background",
+    "themeHelp": "Changes the team office background and its building in the office village. Automatic picks one no other team uses. Dark mode shows the night version.",
+    "auto": "Automatic",
+    "close": "Close",
+    "saved": "Changed.",
+    "groundTitle": "Village ground",
+    "groundHelp": "The ground of the office village. Everyone in the workspace sees the same; dark mode shows the night version.",
+    "themes": {
+      "neon": "Neon studio",
+      "library": "Library cafe",
+      "loft": "Brick loft",
+      "nordic": "Nordic",
+      "greenhouse": "Greenhouse",
+      "cafe": "Roastery cafe",
+      "hanok": "Hanok",
+      "lab": "Tech lab"
+    },
+    "grounds": {
+      "meadow": "Spring meadow",
+      "autumn": "Autumn maples",
+      "winter": "Snowy winter",
+      "harbor": "Seaside harbor"
+    },
+    "manageTheme": "Office background"
   }
 }

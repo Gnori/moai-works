@@ -11,9 +11,21 @@ const BASE = `${import.meta.env.BASE_URL}office`;
 /** 에이전트 캐릭터 수(agent-1 … agent-8) */
 export const CAST_SIZE = 8;
 
-/** 사무실 테마 — 건물 모양과 사무실 배경이 짝이다 */
-export const themes = ['neon', 'library', 'loft', 'nordic', 'greenhouse'] as const;
+/** 사무실 테마 — 건물 모양과 사무실 배경이 짝이다. api 의 OfficeScene.THEMES 와 같은 차례(일감 #1093 에 카페 · 한옥 · 랩을 더함) */
+export const themes = ['neon', 'library', 'loft', 'nordic', 'greenhouse', 'cafe', 'hanok', 'lab'] as const;
 export type OfficeTheme = (typeof themes)[number];
+
+/** 빌리지 바탕 — 봄 잔디(기본) · 가을 · 겨울 · 바닷가. api 의 OfficeScene.GROUNDS 와 같은 차례 */
+export const grounds = ['meadow', 'autumn', 'winter', 'harbor'] as const;
+export type VillageGround = (typeof grounds)[number];
+
+export function isTheme(value: string | null | undefined): value is OfficeTheme {
+  return !!value && (themes as readonly string[]).includes(value);
+}
+
+export function isGround(value: string | null | undefined): value is VillageGround {
+  return !!value && (grounds as readonly string[]).includes(value);
+}
 
 /** 그림이 아직 오지 않았을 때의 바탕색 */
 export const themeColor: Record<OfficeTheme, string> = officeScene.theme;
@@ -81,15 +93,43 @@ export function managerAvatar(index: number): string {
   return `${BASE}/chars/manager-${index % 2 === 0 ? 'a' : 'b'}-avatar.webp`;
 }
 
-export function roomArt(theme: OfficeTheme): string {
-  return `${BASE}/rooms/room-${theme}.webp`;
+/** 밤 그림은 같은 구도의 -night 판 — 다크 모드에서 쓴다 */
+const night = (on: boolean) => (on ? '-night' : '');
+
+export function roomArt(theme: OfficeTheme, dark = false): string {
+  return `${BASE}/rooms/room-${theme}${night(dark)}.webp`;
 }
 
-export function buildingArt(theme: OfficeTheme | 'empty'): string {
-  return `${BASE}/village/bldg-${theme}.webp`;
+export function buildingArt(theme: OfficeTheme | 'empty', dark = false): string {
+  return `${BASE}/village/bldg-${theme}${night(dark)}.webp`;
 }
 
-export const villageGround = `${BASE}/village/village-ground.webp`;
+/** 빌리지 바탕 — 고르지 않았으면 봄 잔디 */
+export function groundArt(ground: string | null | undefined, dark = false): string {
+  const g = isGround(ground) ? ground : 'meadow';
+  return `${BASE}/village/village-ground${g === 'meadow' ? '' : `-${g}`}${night(dark)}.webp`;
+}
+
+/**
+ * 그림을 받지 못했을 때 — 밤 그림이면 같은 곳의 낮 그림으로(밤 그림이 아직 없는 테마도 깨지지 않게), 낮 그림도 없으면 숨겨 바탕색이 보이게
+ */
+export function artFallback(img: HTMLImageElement): void {
+  const src = img.getAttribute('src') ?? '';
+  if (src.includes('-night.webp')) {
+    img.setAttribute('src', src.replace('-night.webp', '.webp'));
+  } else {
+    img.style.visibility = 'hidden';
+  }
+}
+
+/** 고르기 칸의 작은 그림 */
+export function roomThumb(theme: OfficeTheme): string {
+  return `${BASE}/rooms/thumb-${theme}.webp`;
+}
+
+export function groundThumb(ground: VillageGround): string {
+  return `${BASE}/village/thumb-${ground}.webp`;
+}
 
 /** 프로젝트 하나의 테마 — 빌리지 건물과 팀 사무실 배경이 같다(팀끼리 겹칠 수 있다 — 어디서나 같은 값이 먼저) */
 export function themeOf(projectKey: string): OfficeTheme {
@@ -97,14 +137,32 @@ export function themeOf(projectKey: string): OfficeTheme {
 }
 
 /**
- * 워크스페이스의 프로젝트들에 테마를 나눈다 — 다섯까지는 겹치지 않게(프로젝트 key 순으로 정해 늘 같다). 빌리지 건물과 팀 사무실 배경이
- * 같은 목록(내가 읽을 수 있는 쓰는 프로젝트)으로 정해 짝이 맞는다. 목록에 없는 key 는 해시 하나로.
+ * 워크스페이스의 프로젝트들에 테마를 나눈다 — 고른 프로젝트(officeTheme, 일감 #1093)는 그것, 고르지 않은 프로젝트는 고른 것들이 쓰지 않은 테마에서
+ * 겹치지 않게(프로젝트 key 순으로 정해 늘 같다. 모자라면 다시 겹친다). 빌리지 건물과 팀 사무실 배경이 같은 목록으로 정해 짝이 맞는다.
+ * 목록에 없는 key 는 해시 하나로.
  */
-export function themesOf(projectKeys: string[]): (key: string) => OfficeTheme {
-  const k = assign(projectKeys, themes.length);
+export function themesOf(projects: { key: string; officeTheme?: string | null }[]): (key: string) => OfficeTheme {
+  const chosen = new Map<string, OfficeTheme>();
+  for (const p of projects) {
+    if (isTheme(p.officeTheme)) {
+      chosen.set(p.key.toLowerCase(), p.officeTheme);
+    }
+  }
+  const taken = new Set(chosen.values());
+  const free = themes.filter((t) => !taken.has(t));
+  const pool = free.length > 0 ? free : [...themes];
+  const auto = assign(
+    projects.map((p) => p.key).filter((k) => !chosen.has(k.toLowerCase())),
+    pool.length,
+  );
   return (key) => {
-    const i = k.get(key.toLowerCase());
-    return i === undefined ? themeOf(key) : (themes[i] ?? 'loft');
+    const k = key.toLowerCase();
+    const picked = chosen.get(k);
+    if (picked) {
+      return picked;
+    }
+    const i = auto.get(k);
+    return i === undefined ? themeOf(key) : (pool[i] ?? 'loft');
   };
 }
 

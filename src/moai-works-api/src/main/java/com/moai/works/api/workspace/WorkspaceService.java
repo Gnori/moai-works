@@ -75,7 +75,7 @@ public class WorkspaceService {
         .toList();
     return new WorkspaceViews.Detail(ws.getId(), ws.getSlug(), ws.getName(), ws.getDescription(), ws.getKind(),
         ws.getVisibility(), ws.getJoinPolicy(), ws.getAllowedJoinDomains(), ws.getDefaultRoleKey(), ws.getStatus(),
-        ws.getCreatedAt(), members.countByWorkspace(ws.getId()), myRoles, myPermissions);
+        ws.getCreatedAt(), members.countByWorkspace(ws.getId()), myRoles, myPermissions, ws.getVillageGround());
   }
 
   @Transactional
@@ -105,6 +105,19 @@ public class WorkspaceService {
         "defaultRoleKey", defaultRoleKey));
     MembershipService.putVia(details, via, null);
     audit.record(by.actor(), ws.getId(), "workspace.settings.update", "workspace", ws.getId().toString(), details);
+    return detail(ws, ctx.userId());
+  }
+
+  /** 빌리지 바탕을 고른다(null = 봄 잔디) — 감사 workspace.village_ground(전 · 후), 일감 #1093 */
+  @Transactional
+  public WorkspaceViews.Detail changeVillageGround(WorkspaceContext ctx, String ground, CurrentUser by) {
+    String picked = com.moai.works.api.office.OfficeScene.ground(ground);
+    Workspace ws = workspaces.findById(ctx.workspaceId()).orElseThrow();
+    Map<String, Object> details = new java.util.LinkedHashMap<>();
+    details.put("before", ws.getVillageGround() == null ? "" : ws.getVillageGround());
+    ws.changeVillageGround(picked, Instant.now(clock));
+    details.put("after", picked == null ? "" : picked);
+    audit.record(by.actor(), ws.getId(), "workspace.village_ground", "workspace", ws.getId().toString(), details);
     return detail(ws, ctx.userId());
   }
 

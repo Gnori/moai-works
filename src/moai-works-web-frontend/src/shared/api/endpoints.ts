@@ -162,6 +162,9 @@ export const workspaceApi = {
   detail: (slug: string) => http.get<WorkspaceDetail>(ws(slug)).then((r) => r.data),
   /** 회사 빌리지(일감 #1058) — 내가 읽을 수 있는 열린 프로젝트(팀)마다 건물 하나의 요약 */
   village: (slug: string) => http.get<Village>(`${ws(slug)}/village`).then((r) => r.data),
+  /** 빌리지 바탕 고르기(일감 #1093) — null 이면 봄 잔디 */
+  setVillageGround: (slug: string, value: string | null) =>
+    http.put<WorkspaceDetail>(`${ws(slug)}/village-ground`, { value }).then((r) => r.data),
   updateSettings: (
     slug: string,
     body: {
@@ -261,6 +264,9 @@ export const projectApi = {
   detail: (slug: string, key: string) => http.get<ProjectDetail>(project(slug, key)).then((r) => r.data),
   update: (slug: string, key: string, body: ProjectSettingsBody) =>
     http.patch<ProjectDetail>(project(slug, key), body).then((r) => r.data),
+  /** 팀 사무실 배경 고르기(일감 #1093) — null 이면 자동 */
+  setOfficeTheme: (slug: string, key: string, value: string | null) =>
+    http.put<ProjectDetail>(`${project(slug, key)}/office-theme`, { value }).then((r) => r.data),
   archive: (slug: string, key: string) => http.post<ProjectDetail>(`${project(slug, key)}/archive`).then((r) => r.data),
   restore: (slug: string, key: string) => http.post<ProjectDetail>(`${project(slug, key)}/restore`).then((r) => r.data),
   /** 보관한 프로젝트만 지울 수 있다. confirm 에 주소 이름을 다시 보낸다(이중 확인) */

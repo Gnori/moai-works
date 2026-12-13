@@ -22,6 +22,8 @@ import { errorMessage } from '@/shared/api/http';
 import { useLabels } from '@/shared/lib/labels';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
+import { VillageGroundCard } from '@/features/office/ScenePicker';
+
 import { useManagePath } from './manage-path';
 import { useRoleText, useRolesQuery, workspaceKeys } from './queries';
 import { useWorkspace } from './workspace-context';
@@ -170,6 +172,7 @@ export function SettingsPage() {
           </Stack>
         </CardContent>
       </Card>
+      <VillageGroundCard />
       <WorkspaceTemplates />
     </>
   );

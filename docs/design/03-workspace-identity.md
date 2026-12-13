@@ -561,6 +561,7 @@ moai-wiki 보안 설계 가운데 moai-works 에 해당하는 것만 남겼다(�
 | 비밀번호 찾기 | `POST /password-reset/request` · `POST /password-reset/confirm` | `@PublicApi` (속도 제한, 계정이 있든 없든 같은 응답 — [§8.3](#ws-password)) |
 | 워크스페이스 | `GET /workspaces?query=`(퍼블릭 찾기) · `POST /workspaces`(팀) | `@UserApi` |
 | | `GET /workspaces/{workspace}` · `PATCH /workspaces/{workspace}` | `workspace.read` · `workspace.settings.manage` |
+| 빌리지 바탕 (2026-12-14 일감 #1093) | `PUT /workspaces/{workspace}/village-ground` — 본문 `{value}`(meadow · autumn · winter · harbor 또는 null = 봄 잔디, 밖이면 400 `INVALID_VILLAGE_GROUND`). 응답은 워크스페이스 상세(`villageGround`). 설정 PATCH 와 따로 둔다(PATCH 는 설정을 통째로 바꾼다) | `workspace.settings.manage` |
 | 역할 | `GET /workspaces/{workspace}/roles` · `POST .../roles` · `PATCH · DELETE .../roles/{key}` · `GET /permission-catalog` | `workspace.read` · `role.manage` · `@UserApi` |
 | 멤버 | `GET .../members` · `PUT .../members/{userId}/roles` · `DELETE .../members/{userId}` · `POST .../leave` | `member.read` · `member.role.assign` · `member.remove` · `workspace.read` |
 | 가입 신청 | `POST .../join-requests`(멤버가 아닌 사람이 신청) · `GET .../join-requests` · `POST .../join-requests/{id}/approve` · `.../reject` | `@UserApi` · `member.request.review` |
@@ -585,7 +586,7 @@ moai-wiki 보안 설계 가운데 moai-works 에 해당하는 것만 남겼다(�
 
 - 감사(`audit_log`)는 **추가만** 한다. 업무와 같은 트랜잭션에 저장한다 — 업무가 되돌려지면 기록도 없고, 기록이 실패하면 업무도 실패한다.
 - `workspace_id` 를 남겨 워크스페이스 관리자가 자기 워크스페이스 기록만 본다(`audit.read`). 플랫폼 행동(가입 · 가입 정책 · 계정 관리)은 `workspace_id` 가 비어 있고 시스템 관리자가 본다(플랫폼 감사 화면은 계획).
-- 지금 남기는 행동: `account.*`(signup · verify_email · login · link · rename · approve · reject · suspend · resume · team_workspace_limit · password.change · password.reset — 비밀번호 둘은 2026-11-24, [§8.3](#ws-password)) · `platform.signup_policy.update` · `admin.workspace.suspend` · `admin.workspace.resume` · `admin.workspace.delete`(시스템 관리자의 조치지만 그 워크스페이스의 `workspace_id` 를 남긴다 — [§9.1](#ws-suspend)) · `workspace.create` · `workspace.settings.update` · `member.add` · `member.roles.update` · `member.remove` · `member.leave` · `join_request.*` · `invitation.*` · `role.*`.
+- 지금 남기는 행동: `account.*`(signup · verify_email · login · link · rename · approve · reject · suspend · resume · team_workspace_limit · password.change · password.reset — 비밀번호 둘은 2026-11-24, [§8.3](#ws-password)) · `platform.signup_policy.update` · `admin.workspace.suspend` · `admin.workspace.resume` · `admin.workspace.delete`(시스템 관리자의 조치지만 그 워크스페이스의 `workspace_id` 를 남긴다 — [§9.1](#ws-suspend)) · `workspace.create` · `workspace.settings.update` · `workspace.village_ground`(2026-12-14 — before · after) · `member.add` · `member.roles.update` · `member.remove` · `member.leave` · `join_request.*` · `invitation.*` · `role.*`.
 - 더할 행동: `project.create` · `project.update` · `project.archive` · `project.restore` · `project.delete` · `project.roles.update`([프로젝트 설계 §7](04-project.md#pj-audit)) · 일감 쓰기 `issue.create` · `issue.update` · `issue.comment` · `issue.link.add` · `issue.link.remove` · `issue.delete`(경로와 상관없이 같은 이름, [일감 설계 §9](05-issue.md#is-journal)) · `mcp.endpoint.create` · `mcp.endpoint.update` · `mcp.endpoint.delete` · `mcp.key.issue` · `mcp.key.expire`([MCP 설계 §15](06-mcp.md#mc-audit)).
 - **주체와 경로.** 사람과 바깥 Agent 가 같은 일을 하므로 둘을 구별한다.
 

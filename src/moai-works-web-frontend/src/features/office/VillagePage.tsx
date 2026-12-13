@@ -38,10 +38,10 @@ import { useLabels } from '@/shared/lib/labels';
 import { HoverTip } from '@/shared/ui/HoverTip';
 import { officeScene } from '@/theme/tokens';
 
-import { agentAvatar, assign, buildingArt, CAST_SIZE, moodColor, type OfficeTheme, themeColor, villageGround } from './office-art';
+import { agentAvatar, artFallback, assign, buildingArt, CAST_SIZE, groundArt, isGround, moodColor, type OfficeTheme, themeColor } from './office-art';
 import { FullscreenButton, OfficePopupProvider, openOnly, useOfficePopups, useSceneFullscreen } from './office-popups';
 import { useOfficeThemes, useVillageQuery } from './queries';
-import { Dot, glass, Ground, Hud, HudChip, paper, World } from './scene';
+import { Dot, glass, Ground, Hud, HudChip, paper, useNight, World } from './scene';
 
 /** 건물 자리(left % · top % · width %) — 가운데 광장을 둘러싼다(위 둘 · 왼쪽 · 오른쪽 · 아래 둘 · 아래 구석 둘). 블록 하나에 여덟 */
 const LOTS: [number, number, number][] = [
@@ -225,6 +225,7 @@ function Village({ onCreate }: { onCreate?: () => void }) {
   const { workspace } = useWorkspace();
   const query = useVillageQuery(workspace.slug);
   const themeFor = useOfficeThemes(workspace.slug);
+  const dark = useNight();
   const { openList } = useOfficePopups();
   const [full, toggleFull] = useSceneFullscreen();
   const can = useCan();
@@ -270,7 +271,10 @@ function Village({ onCreate }: { onCreate?: () => void }) {
     });
     blocks.push(
       <>
-        <Ground src={villageGround} color={officeScene.grass} />
+        <Ground
+          src={groundArt(workspace.villageGround, dark)}
+          color={dark ? officeScene.groundNight : officeScene.ground[isGround(workspace.villageGround) ? workspace.villageGround : 'meadow']}
+        />
         {items}
       </>,
     );
@@ -424,6 +428,7 @@ function Legend({ color, label }: { color: string; label: string }) {
  * 에이전트 · 열린 일감(일감 #1073 — 목록 보기를 빌리지로 합쳤다). 지정 멤버만 읽는 프로젝트는 이름표에 자물쇠.
  */
 function Building({ team, project, lot, theme }: { team: VillageTeam; project?: ProjectSummary; lot: [number, number, number]; theme: OfficeTheme }) {
+  const dark = useNight();
   const { t } = useTranslation('office');
   const { t: tw } = useTranslation('workspace');
   const labels = useLabels();
@@ -552,7 +557,7 @@ function Building({ team, project, lot, theme }: { team: VillageTeam; project?: 
         )}
         <Box
           component="img"
-          src={buildingArt(theme)}
+          src={buildingArt(theme, dark)}
           alt=""
           draggable={false}
           sx={(th) => ({
@@ -562,13 +567,17 @@ function Building({ team, project, lot, theme }: { team: VillageTeam; project?: 
             filter: working
               ? 'drop-shadow(0 10px 10px rgba(30,40,20,.22))'
               : 'saturate(.55) brightness(.92) drop-shadow(0 10px 10px rgba(30,40,20,.18))',
-            // 저녁 장면 — 일하는 팀은 불 켜진 듯 밝게, 조용한 팀은 어둡게
+            // 밤 그림 — 일하는 팀은 불 켜진 그림 그대로, 조용한 팀은 불을 끈 듯 어둡게
             ...th.applyStyles('dark', {
-              filter: `${working ? officeScene.night.lit : officeScene.night.dim} drop-shadow(0 10px 10px rgba(0,0,0,.35))`,
+              filter: working ? 'drop-shadow(0 10px 10px rgba(0,0,0,.35))' : `${officeScene.night.dim} drop-shadow(0 10px 10px rgba(0,0,0,.3))`,
             }),
           })}
           onError={(e) => {
-            e.currentTarget.style.background = themeColor[theme];
+            if (dark) {
+              artFallback(e.currentTarget);
+            } else {
+              e.currentTarget.style.background = themeColor[theme];
+            }
           }}
         />
         <Box
@@ -633,6 +642,7 @@ function Building({ team, project, lot, theme }: { team: VillageTeam; project?: 
 }
 
 function EmptyLot({ lot, onClick }: { lot: [number, number, number]; onClick: () => void }) {
+  const dark = useNight();
   const { t } = useTranslation('office');
   const [left, top, width] = lot;
   return (
@@ -652,10 +662,11 @@ function EmptyLot({ lot, onClick }: { lot: [number, number, number]; onClick: ()
     >
       <Box
         component="img"
-        src={buildingArt('empty')}
+        src={buildingArt('empty', dark)}
         alt=""
         draggable={false}
-        sx={(th) => ({ width: '100%', display: 'block', ...th.applyStyles('dark', { filter: officeScene.night.sprite }) })}
+        onError={(e) => artFallback(e.currentTarget)}
+        sx={{ width: '100%', display: 'block' }}
       />
       <Box
         component="span"

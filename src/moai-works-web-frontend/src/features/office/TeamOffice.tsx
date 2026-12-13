@@ -16,7 +16,7 @@ import { agentArt, assign, CAST_SIZE, managerArt, managerColor, moodColor, roomA
 import { FullscreenButton, OfficePopupProvider, openOnly, useOfficePopups, useSceneFullscreen } from './office-popups';
 import { AgentSheet, HumanSheet, ReportSheet, useWaitSummary } from './OfficeSheets';
 import { useOfficeQuery, useOfficeThemes } from './queries';
-import { Dot, glass, Ground, Hud, HudChip, Sprite, World } from './scene';
+import { Dot, glass, Ground, Hud, HudChip, Sprite, useNight, World } from './scene';
 
 /** 왼쪽 열린 바닥의 책상 자리(left % · bottom % · width %) — 뒷줄 넷 · 앞줄 넷. 오른쪽 유리방은 관리자 둘 */
 const BACK: [number, number, number][] = [
@@ -81,6 +81,7 @@ function Scene({ slug, office, panel, setPanel }: { slug: string; office: Projec
   );
   const labels = useMemo(() => shortNames(agents.map((a) => a.name)), [agents]);
   const theme = useOfficeThemes(slug)(office.project);
+  const dark = useNight();
   const working = agents.filter((a) => a.mood === 'WORKING' || a.mood === 'OVERLOADED').length;
   const overloaded = agents.find((a) => a.name === office.overloaded);
   const castOf = (name: string) => cast.get(name.toLowerCase()) ?? 0;
@@ -136,7 +137,7 @@ function Scene({ slug, office, panel, setPanel }: { slug: string; office: Projec
     const back = group.slice(4);
     rooms.push(
       <>
-        <Ground src={roomArt(theme)} color={themeColor[theme]} indoor />
+        <Ground src={roomArt(theme, dark)} color={dark ? officeScene.groundNight : themeColor[theme]} />
         {back.map((a, i) => agentSprite(a, BACK[i] ?? BACK[0]!))}
         {front.map((a, i) => agentSprite(a, FRONT[i] ?? FRONT[0]!))}
         {r === 0 && (

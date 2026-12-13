@@ -102,6 +102,10 @@ public class Workspace {
   @Column(nullable = false, length = 30)
   private Status status;
 
+  /** 오피스 빌리지 바탕 — null 이면 봄 잔디(OfficeScene.GROUNDS, 일감 #1093) */
+  @Column(name = "village_ground", length = 20)
+  private String villageGround;
+
   @Column(name = "created_by", nullable = false)
   private UUID createdBy;
 
@@ -164,6 +168,16 @@ public class Workspace {
   public void activate(Instant now) {
     this.status = Status.ACTIVE;
     this.updatedAt = now;
+  }
+
+  /** 빌리지 바탕을 고른다 — 이름은 부른 쪽이 OfficeScene 으로 걸러 온다 */
+  public void changeVillageGround(String ground, Instant now) {
+    this.villageGround = ground;
+    this.updatedAt = now;
+  }
+
+  public String getVillageGround() {
+    return villageGround;
   }
 
   public void updateSettings(String name, String description, Visibility visibility, JoinPolicy joinPolicy,

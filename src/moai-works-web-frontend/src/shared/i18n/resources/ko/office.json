@@ -159,5 +159,31 @@
     "archived": "보관함",
     "create": "새 프로젝트",
     "newIssue": "새 일감"
+  },
+  "scene": {
+    "themeTitle": "사무실 배경",
+    "themeHelp": "팀 사무실 배경과 오피스 빌리지의 건물이 같이 바뀝니다. 자동이면 다른 팀과 겹치지 않게 정합니다. 다크 모드에서는 같은 곳의 밤 그림이 나옵니다.",
+    "auto": "자동",
+    "close": "닫기",
+    "saved": "바꿨습니다.",
+    "groundTitle": "빌리지 바탕",
+    "groundHelp": "오피스 빌리지의 바탕 그림입니다. 워크스페이스 모두에게 같게 보이고, 다크 모드에서는 밤 그림이 나옵니다.",
+    "themes": {
+      "neon": "네온 스튜디오",
+      "library": "서재 카페",
+      "loft": "벽돌 로프트",
+      "nordic": "노르딕",
+      "greenhouse": "온실",
+      "cafe": "로스터리 카페",
+      "hanok": "한옥",
+      "lab": "테크 랩"
+    },
+    "grounds": {
+      "meadow": "봄 잔디",
+      "autumn": "가을 단풍",
+      "winter": "눈 덮인 겨울",
+      "harbor": "바닷가 항구"
+    },
+    "manageTheme": "사무실 배경"
   }
 }

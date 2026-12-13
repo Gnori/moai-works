@@ -19,7 +19,7 @@ public final class WorkspaceViews {
   public record Detail(UUID id, String slug, String name, String description, Workspace.Kind kind,
       Workspace.Visibility visibility, Workspace.JoinPolicy joinPolicy, List<String> allowedJoinDomains,
       String defaultRoleKey, Workspace.Status status, Instant createdAt, long memberCount, List<String> myRoles,
-      List<String> myPermissions) {
+      List<String> myPermissions, String villageGround) {
   }
 
   /** 공개 워크스페이스 찾기 결과 */

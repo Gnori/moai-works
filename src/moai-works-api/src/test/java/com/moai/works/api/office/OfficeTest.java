@@ -203,4 +203,30 @@ class OfficeTest {
     assertThat((String) read(out, "$.agents[0].mood")).isEqualTo("WAITING");
     assertThat((String) read(mcp.call("get_project_office", Map.of("project", "no-such")), "$.error.code")).isNotBlank();
   }
+
+  @Test
+  void 사무실_배경은_프로젝트_관리자가_빌리지_바탕은_설정_관리자가_고르고_목록_밖은_400() throws Exception {
+    Space s = space();
+    Map<String, Object> cafe = new HashMap<>();
+    cafe.put("value", "cafe");
+    // 멤버는 project.manage · workspace.settings.manage 가 없다
+    api.put(s.member(), BASE + "/office-theme", cafe, s.ws(), P).andExpect(status().isForbidden());
+    api.put(s.member(), "/workspaces/{ws}/village-ground", Map.of("value", "winter"), s.ws()).andExpect(status().isForbidden());
+
+    api.put(s.owner(), BASE + "/office-theme", cafe, s.ws(), P).andExpect(status().isOk())
+        .andExpect(jsonPath("$.officeTheme").value("cafe"));
+    api.get(s.member(), "/workspaces/{ws}/projects", s.ws()).andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].officeTheme").value("cafe"));
+    api.put(s.owner(), BASE + "/office-theme", Map.of("value", "castle"), s.ws(), P).andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_OFFICE_THEME"));
+    // 비우면 자동
+    api.put(s.owner(), BASE + "/office-theme", Map.of("value", ""), s.ws(), P).andExpect(status().isOk())
+        .andExpect(jsonPath("$.officeTheme").doesNotExist());
+
+    api.put(s.owner(), "/workspaces/{ws}/village-ground", Map.of("value", "winter"), s.ws()).andExpect(status().isOk())
+        .andExpect(jsonPath("$.villageGround").value("winter"));
+    api.get(s.member(), "/workspaces/{ws}", s.ws()).andExpect(jsonPath("$.villageGround").value("winter"));
+    api.put(s.owner(), "/workspaces/{ws}/village-ground", Map.of("value", "moon"), s.ws()).andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_VILLAGE_GROUND"));
+  }
 }
