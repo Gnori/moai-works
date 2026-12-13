@@ -57,26 +57,38 @@ describe('워크스페이스 MCP 키 화면', () => {
   });
 });
 
-describe('회사 빌리지 화면 (일감 #1058)', () => {
-  const route = workspaceRoutes.find((r) => r.path === 'village');
+describe('오피스 빌리지 — 워크스페이스 첫 화면 (일감 #1058 · #1073)', () => {
+  const route = workspaceRoutes.find((r) => r.path === '');
 
-  it('멤버 누구나(workspace.read) 메뉴에서 연다 — 어느 팀이 보이는지는 api 가 정한다', () => {
-    expect(route?.permission).toBe('workspace.read');
-    expect(route?.nav?.label).toBe('village');
-    expect(routeAllowed(route ?? {}, member)).toBe(true);
-    expect(routeAllowed(route ?? {}, [])).toBe(false);
-    expect(villagePath('team-a')).toBe('/w/team-a/village');
+  it('홈 · 빌리지 · 프로젝트 목록 · 공수 집계가 메뉴 하나 — 예전 주소(village · projects · effort)는 메뉴 없이 돌리기만', () => {
+    expect(route?.nav?.label).toBe('officeVillage');
+    expect(route?.nav?.end).toBe(true);
+    const nav = workspaceRoutes.filter((r) => r.nav).map((r) => r.path);
+    expect(nav.slice(0, 2)).toEqual(['', 'issues']);
+    expect(workspaceRoutes.find((r) => r.path === 'village')?.nav).toBeUndefined();
+    expect(workspaceRoutes.find((r) => r.path === 'projects')?.nav).toBeUndefined();
+    expect(workspaceRoutes.find((r) => r.path === 'effort')?.nav).toBeUndefined();
+  });
+
+  it('관리 묶음 — 멤버 · 가입 신청 · 역할과 권한 · 설정 · MCP 키 · 감사 기록 · MCP 접근 기록 (일감 #1074)', () => {
+    const manage = workspaceRoutes.filter((r) => r.nav?.group === 'manage').map((r) => r.nav?.label);
+    expect(manage).toEqual(['members', 'requests', 'roles', 'settings', 'mcpKeys', 'audit', 'mcpAccess']);
+    expect(workspaceRoutes.filter((r) => r.nav && !r.nav.group).map((r) => r.nav?.label)).toEqual(['officeVillage', 'issues']);
+  });
+
+  it('보기는 주소의 ?view= — 빌리지 그림이 기본', () => {
+    expect(villagePath('team-a')).toBe('/w/team-a');
+    expect(villagePath('team-a', 'effort')).toBe('/w/team-a?view=effort');
+    expect(villagePath('team-a', 'archived')).toBe('/w/team-a?view=archived');
   });
 });
 
 describe('공수 집계 화면', () => {
   const route = workspaceRoutes.find((r) => r.path === 'effort');
 
-  it('멤버 누구나(workspace.read) 메뉴에서 연다 — 어느 프로젝트가 들어가는지는 api 가 정한다', () => {
-    expect(route?.permission).toBe('workspace.read');
-    expect(route?.nav?.label).toBe('effort');
-    expect(routeAllowed(route ?? {}, member)).toBe(true);
-    expect(routeAllowed(route ?? {}, [])).toBe(false);
+  it('워크스페이스 공수 집계는 오피스 빌리지의 탭(?view=effort) — 예전 주소는 돌리기만 (일감 #1073)', () => {
+    expect(route?.nav).toBeUndefined();
+    expect(villagePath('team-a', 'effort')).toBe('/w/team-a?view=effort');
   });
 
   it('프로젝트 하나의 공수 — 프로젝트 화면 아래, 조건을 이어 연다', () => {
@@ -186,7 +198,7 @@ describe('MCP 접근 기록 화면', () => {
 });
 
 describe('일감 — 워크스페이스 단위 번호 · 정본 주소 (2026-11-24, Redmine 의 /issues · /issues/:id)', () => {
-  it('워크스페이스 일감 목록은 멤버 누구나(workspace.read) — 메뉴에서 프로젝트 바로 뒤', () => {
+  it('워크스페이스 일감 목록은 멤버 누구나(workspace.read) — 메뉴에서 오피스 빌리지 바로 뒤', () => {
     const route = workspaceRoutes.find((r) => r.path === 'issues');
     expect(route?.permission).toBe('workspace.read');
     expect(route?.nav?.label).toBe('issues');
@@ -194,7 +206,7 @@ describe('일감 — 워크스페이스 단위 번호 · 정본 주소 (2026-11-
     expect(routeAllowed(route ?? {}, member)).toBe(true);
     expect(routeAllowed(route ?? {}, [])).toBe(false);
     const nav = workspaceRoutes.filter((r) => r.nav).map((r) => r.path);
-    expect(nav.indexOf('issues')).toBe(nav.indexOf('projects') + 1);
+    expect(nav.indexOf('issues')).toBe(nav.indexOf('') + 1);
     expect(workspaceIssuesPath('team-a')).toBe('/w/team-a/issues');
     expect(workspaceIssuesPath('team-a', 'project=web&q=%2312')).toBe('/w/team-a/issues?project=web&q=%2312');
   });

@@ -9,10 +9,11 @@ import { WorkspaceProvider } from '@/features/workspace/workspace-context';
 import { issueApi, projectApi, workspaceApi } from '@/shared/api/endpoints';
 import type * as Endpoints from '@/shared/api/endpoints';
 import type { IssuePage, OfficeAgent, ProjectDetail, ProjectOffice, Village, WorkspaceDetail } from '@/shared/api/types';
+import { ConfirmProvider } from '@/shared/ui/ConfirmDialog';
 import { AppearanceProvider } from '@/theme/AppearanceProvider';
 
 import { TeamOffice } from './TeamOffice';
-import { VillagePage } from './VillagePage';
+import { LegacyVillageRedirect, OfficeVillagePage } from './VillagePage';
 
 /**
  * 회사 빌리지 · 팀 사무실 화면 (일감 #1058) — 받은 숫자를 그림 위에 보이고, 건물 · 캐릭터를 누르면 그 사무실 · 자리 패널. 서버 호출만 가짜로 둔다.
@@ -27,10 +28,14 @@ vi.mock('@/shared/api/endpoints', async (importOriginal) => {
   };
 });
 
+vi.mock('@/features/auth/session', () => ({
+  useMe: () => ({ id: 'aaaaaaaa-0000-0000-0000-000000000001', username: 'kim', displayName: '김철수' }),
+}));
+
 const KIM = 'aaaaaaaa-0000-0000-0000-000000000001';
 
-function workspace(): WorkspaceDetail {
-  return { slug: 'a', name: '회사 A', myPermissions: ['workspace.read'], myRoles: [], kind: 'TEAM' } as unknown as WorkspaceDetail;
+function workspace(permissions: string[] = ['workspace.read']): WorkspaceDetail {
+  return { slug: 'a', name: '회사 A', myPermissions: permissions, myRoles: [], kind: 'TEAM' } as unknown as WorkspaceDetail;
 }
 
 const project = { key: 'echo', name: '에코월드' } as unknown as ProjectDetail;
@@ -126,25 +131,27 @@ function Where() {
   return <output data-testid="where">{l.pathname + l.search}</output>;
 }
 
-function Providers({ children, path }: { children: ReactNode; path: string }) {
+function Providers({ children, path, permissions }: { children: ReactNode; path: string; permissions?: string[] }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return (
     <AppearanceProvider>
       <QueryClientProvider client={client}>
-        <WorkspaceProvider workspace={workspace()}>
-          <MemoryRouter initialEntries={[path]}>
-            <Routes>
-              <Route
-                path="*"
-                element={
-                  <>
-                    {children}
-                    <Where />
-                  </>
-                }
-              />
-            </Routes>
-          </MemoryRouter>
+        <WorkspaceProvider workspace={workspace(permissions)}>
+          <ConfirmProvider>
+            <MemoryRouter initialEntries={[path]}>
+              <Routes>
+                <Route
+                  path="*"
+                  element={
+                    <>
+                      {children}
+                      <Where />
+                    </>
+                  }
+                />
+              </Routes>
+            </MemoryRouter>
+          </ConfirmProvider>
         </WorkspaceProvider>
       </QueryClientProvider>
     </AppearanceProvider>
@@ -164,19 +171,78 @@ beforeEach(() => {
   } as unknown as IssuePage);
 });
 
-describe('회사 빌리지', () => {
+describe('오피스 빌리지 (일감 #1058 · #1073)', () => {
+  const creator = ['workspace.read', 'project.create'];
+
   it('팀마다 건물 — 쏠림 말풍선 · 빈 터, 누르면 그 팀 사무실 탭으로 간다', async () => {
     render(
-      <Providers path="/w/a/village">
-        <VillagePage />
+      <Providers path="/w/a" permissions={creator}>
+        <OfficeVillagePage />
       </Providers>,
     );
     expect(await screen.findByRole('heading', { name: '회사 A' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '빌리지', selected: true })).toBeInTheDocument();
     expect(screen.getByText('쏠림 66%')).toBeInTheDocument();
     expect(screen.getByText('+ 새 팀')).toBeInTheDocument();
     expect(screen.getByText('나에게 확인 대기')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /에코월드 사무실로 들어가기/ }));
     expect(screen.getByTestId('where').textContent).toBe('/w/a/projects/echo?view=office');
+  });
+
+  it('빈 터 「+ 새 팀」은 다른 화면으로 가지 않고 만들기 창 — 만들 수 없는 사람에게는 빈 터도 단추도 없다', async () => {
+    const { unmount } = render(
+      <Providers path="/w/a" permissions={creator}>
+        <OfficeVillagePage />
+      </Providers>,
+    );
+    fireEvent.click(await screen.findByText('+ 새 팀'));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByTestId('where').textContent).toBe('/w/a');
+    unmount();
+
+    render(
+      <Providers path="/w/a">
+        <OfficeVillagePage />
+      </Providers>,
+    );
+    expect(await screen.findByRole('heading', { name: '회사 A' })).toBeInTheDocument();
+    expect(screen.queryByText('+ 새 팀')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '새 프로젝트' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: '보관함' })).not.toBeInTheDocument();
+  });
+
+  it('보기는 주소에 — 빌리지 · 공수 집계 · 보관함(관리하는 사람에게만), 회사 카드는 회사 정보 · 내 역할 창', async () => {
+    render(
+      <Providers path="/w/a" permissions={['workspace.read', 'project.manage']}>
+        <OfficeVillagePage />
+      </Providers>,
+    );
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['빌리지', '공수 집계', '보관함']);
+    fireEvent.click(await screen.findByRole('button', { name: /회사 A — 회사 정보/ }));
+    const info = await screen.findByRole('dialog');
+    expect(within(info).getByRole('heading', { name: '내 역할과 할 수 있는 일' })).toBeInTheDocument();
+    fireEvent.click(within(info).getByRole('button', { name: '닫기' }));
+    fireEvent.click(await screen.findByRole('tab', { name: '보관함' }));
+    expect(screen.getByTestId('where').textContent).toBe('/w/a?view=archived');
+  });
+
+  it('예전 주소 — /projects · /village 는 빌리지(?tab=archived 면 보관함), /effort 는 공수 집계 탭', () => {
+    const cases: [string, string][] = [
+      ['/w/a/projects', '/w/a'],
+      ['/w/a/projects?tab=archived', '/w/a?view=archived'],
+      ['/w/a/projects?new=1', '/w/a?new=1'],
+      ['/w/a/village', '/w/a'],
+      ['/w/a/effort?range=lastMonth', '/w/a?range=lastMonth&view=effort'],
+    ];
+    for (const [from, to] of cases) {
+      const { unmount } = render(
+        <Providers path={from}>
+          <LegacyVillageRedirect />
+        </Providers>,
+      );
+      expect(screen.getByTestId('where').textContent).toBe(to);
+      unmount();
+    }
   });
 });
 

@@ -15,7 +15,13 @@
     "empty": "No teams yet. Create a project and a building appears in the village.",
     "swipe": "← Swipe to look around →",
     "enter": "Enter the {{name}} office — {{agents}} agents · {{open}} open issues",
-    "loadFailed": "Could not load the village."
+    "loadFailed": "Could not load the village.",
+    "members": "Members",
+    "pendingRequests": "Join requests",
+    "infoOpen": "{{name}} — company info · my roles and permissions",
+    "infoHint": "Company info · my roles ›",
+    "cardStats": "Agents {{agents}} · open issues {{open}}",
+    "cardEnter": "Click to enter the team office"
   },
   "office": {
     "tab": "Team office",
@@ -144,5 +150,12 @@
   "fullscreen": {
     "enter": "Full screen",
     "exit": "Exit full screen"
+  },
+  "hub": {
+    "label": "Office village views",
+    "village": "Village",
+    "effort": "Effort",
+    "archived": "Archive",
+    "create": "New project"
   }
 }

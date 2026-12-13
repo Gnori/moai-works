@@ -121,6 +121,11 @@ describe('사이드바 메뉴', () => {
     vi.mocked(workspaceApi.detail).mockResolvedValue(workspace(['workspace.read', 'mcp.key.issue.personal', 'mcp.key.manage', 'audit.read']));
     renderAt('/w/team-a');
     const nav = screen.getByRole('navigation', { name: '주 메뉴' });
+    // 관리 화면은 「관리」 묶음 아래 — 지금 화면이 그 아래가 아니면 접혀 있다(일감 #1074)
+    const group = await within(nav).findByRole('button', { name: '관리' });
+    expect(group).toHaveAttribute('aria-expanded', 'false');
+    expect(within(nav).queryByRole('link', { name: 'MCP 키' })).not.toBeInTheDocument();
+    fireEvent.click(group);
     expect(await within(nav).findByRole('link', { name: 'MCP 키' })).toHaveAttribute('href', '/w/team-a/mcp-keys');
     expect(within(nav).getByRole('link', { name: '감사 기록' })).toHaveAttribute('href', '/w/team-a/audit');
     expect(within(nav).queryByText('개인 설정')).not.toBeInTheDocument();
@@ -132,10 +137,26 @@ describe('사이드바 메뉴', () => {
   it('mcp.key.manage 가 없으면 워크스페이스 MCP 키 메뉴가 없다', async () => {
     session.me = me([]);
     vi.mocked(workspaceApi.detail).mockResolvedValue(workspace(['workspace.read', 'member.read', 'mcp.key.issue.personal']));
+    renderAt('/w/team-a/members');
+    const nav = screen.getByRole('navigation', { name: '주 메뉴' });
+    // 지금 화면(멤버)이 「관리」 아래라 펼친 채로 열린다
+    expect(await within(nav).findByRole('link', { name: '멤버' })).toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: '관리' })).toHaveAttribute('aria-expanded', 'true');
+    expect(within(nav).queryByRole('link', { name: 'MCP 키' })).not.toBeInTheDocument();
+  });
+
+  it('멤버 누구나 — 오피스 빌리지 · 일감, 「관리」 아래에는 내 권한으로 볼 수 있는 역할과 권한만', async () => {
+    session.me = me([]);
+    vi.mocked(workspaceApi.detail).mockResolvedValue(workspace(['workspace.read']));
     renderAt('/w/team-a');
     const nav = screen.getByRole('navigation', { name: '주 메뉴' });
-    expect(await within(nav).findByRole('link', { name: '멤버' })).toBeInTheDocument();
-    expect(within(nav).queryByRole('link', { name: 'MCP 키' })).not.toBeInTheDocument();
+    expect(await within(nav).findByRole('link', { name: '일감' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: '오피스 빌리지' })).toHaveAttribute('href', '/w/team-a');
+    fireEvent.click(within(nav).getByRole('button', { name: '관리' }));
+    expect(await within(nav).findByRole('link', { name: '역할과 권한' })).toBeInTheDocument();
+    for (const name of ['멤버', '가입 신청', '설정', 'MCP 키', '감사 기록', 'MCP 접근 기록']) {
+      expect(within(nav).queryByRole('link', { name })).not.toBeInTheDocument();
+    }
   });
 
   it('시스템 관리자 계정은 시스템 관리 메뉴만', () => {

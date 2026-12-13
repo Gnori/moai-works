@@ -1,8 +1,6 @@
 import AccountCircleRounded from '@mui/icons-material/AccountCircleRounded';
-import AssignmentRounded from '@mui/icons-material/AssignmentRounded';
 import AutoStoriesRounded from '@mui/icons-material/AutoStoriesRounded';
 import ChecklistRounded from '@mui/icons-material/ChecklistRounded';
-import DashboardRounded from '@mui/icons-material/DashboardRounded';
 import GroupsRounded from '@mui/icons-material/GroupsRounded';
 import HolidayVillageRounded from '@mui/icons-material/HolidayVillageRounded';
 import HowToRegRounded from '@mui/icons-material/HowToRegRounded';
@@ -15,7 +13,6 @@ import PolicyRounded from '@mui/icons-material/PolicyRounded';
 import ReceiptLongRounded from '@mui/icons-material/ReceiptLongRounded';
 import SettingsRounded from '@mui/icons-material/SettingsRounded';
 import ShieldRounded from '@mui/icons-material/ShieldRounded';
-import TimerRounded from '@mui/icons-material/TimerRounded';
 import TuneRounded from '@mui/icons-material/TuneRounded';
 import VpnKeyRounded from '@mui/icons-material/VpnKeyRounded';
 import WorkspacesRounded from '@mui/icons-material/WorkspacesRounded';
@@ -53,6 +50,8 @@ export interface NavMeta {
   icon: ReactNode;
   /** 정확히 이 주소일 때만 강조 (홈) */
   end?: boolean;
+  /** 사이드바에서 이 묶음 아래 하위 메뉴로 넣는다 — manage: 「관리」(일감 #1074) */
+  group?: 'manage';
 }
 
 /** /w/:slug 아래 화면 — path '' 는 워크스페이스 홈 */
@@ -116,24 +115,19 @@ export const guestRoutes: GuestRoute[] = [
 ];
 
 export const workspaceRoutes: WorkspaceRoute[] = [
-  { path: '', element: page(() => import('@/features/workspace/WorkspaceHomePage'), (m) => m.WorkspaceHomePage), nav: { label: 'home', icon: <DashboardRounded fontSize="small" />, end: true } },
   /**
-   * 회사 빌리지(일감 #1058) — 워크스페이스 = 회사, 프로젝트 = 팀 건물. 내가 읽을 수 있는 열린 프로젝트만 서버가 준다(멤버 누구나).
-   * 건물을 누르면 그 프로젝트 홈의 「팀 사무실」 탭(?view=office).
+   * 오피스 빌리지 — 워크스페이스 첫 화면(일감 #1073: 홈 · 빌리지 · 프로젝트 목록을 하나로). 워크스페이스 = 회사, 프로젝트 = 팀 건물(일감 #1058).
+   * 보기는 주소(?view=effort · archived · info)에 남는다 — 빌리지 그림(기본, 프로젝트 목록을 겸한다) · 공수 집계 · 보관함(관리하는 사람에게만 보인다) · 회사 정보(예전 홈).
+   * 건물을 누르면 그 프로젝트 홈의 「팀 사무실」 탭(?view=office). 어느 팀이 보이는지는 api 가 정한다.
    */
   {
-    path: 'village',
-    element: page(() => import('@/features/office/VillagePage'), (m) => m.VillagePage),
-    permission: 'workspace.read',
-    nav: { label: 'village', icon: <HolidayVillageRounded fontSize="small" /> },
+    path: '',
+    element: page(() => import('@/features/office/VillagePage'), (m) => m.OfficeVillagePage),
+    nav: { label: 'officeVillage', icon: <HolidayVillageRounded fontSize="small" />, end: true },
   },
-  {
-    path: 'projects',
-    element: page(() => import('@/features/project/ProjectsPage'), (m) => m.ProjectsPage),
-    permission: 'workspace.read',
-    // 프로젝트 하나(projects/:projectKey)를 볼 때는 사이드바의 그 프로젝트가 강조된다 — 목록 메뉴는 정확히 이 주소일 때만
-    nav: { label: 'projects', icon: <AssignmentRounded fontSize="small" />, end: true },
-  },
+  /** 예전 주소 — village(?…) · projects(?tab=archived · ?new=1)를 오피스 빌리지로 돌린다(즐겨찾기 · 글 속 링크) */
+  { path: 'village', element: page(() => import('@/features/office/VillagePage'), (m) => m.LegacyVillageRedirect) },
+  { path: 'projects', element: page(() => import('@/features/office/VillagePage'), (m) => m.LegacyVillageRedirect) },
   /**
    * 일감 — 워크스페이스의 일감 전부(내가 읽을 수 있는 프로젝트 모두, Redmine 의 /issues 자리 — 2026-11-24 사용자: "전체 워크스페이스에서 이슈를 검색할 수도 있어야해").
    * 프로젝트 칸 · 프로젝트 거르기(여럿)와 프로젝트 목록의 조건을 모두 주소에 남긴다(?project=web&project=api&status=…).
@@ -203,39 +197,31 @@ export const workspaceRoutes: WorkspaceRoute[] = [
       { path: 'effort', element: page(() => import('@/features/effort/ProjectEffortPage'), (m) => m.ProjectEffortPage) },
     ],
   },
-  /**
-   * 공수 집계(FR-ISS-017) — 멤버 누구나. 내가 읽을 수 있는 프로젝트의 작업 시간 기록만 서버가 모아 준다(읽을 수 없는 프로젝트는 빠진다).
-   * 조건(기간 · 기준 · 프로젝트 · 사람 · 유형)은 주소에 남는다(?range=lastMonth&groupBy=person).
-   */
-  {
-    path: 'effort',
-    element: page(() => import('@/features/effort/EffortPage'), (m) => m.EffortPage),
-    permission: 'workspace.read',
-    nav: { label: 'effort', icon: <TimerRounded fontSize="small" /> },
-  },
+  /** 공수 집계(FR-ISS-017)의 예전 주소 — 오피스 빌리지의 「공수 집계」 탭(?view=effort)으로 돌린다. 조건(?range= …)은 그대로(일감 #1073) */
+  { path: 'effort', element: page(() => import('@/features/office/VillagePage'), (m) => m.LegacyVillageRedirect) },
   {
     path: 'members',
     element: page(() => import('@/features/workspace/MembersPage'), (m) => m.MembersPage),
     permission: 'member.read',
-    nav: { label: 'members', icon: <GroupsRounded fontSize="small" /> },
+    nav: { label: 'members', icon: <GroupsRounded fontSize="small" />, group: 'manage' },
   },
   {
     path: 'requests',
     element: page(() => import('@/features/workspace/JoinRequestsPage'), (m) => m.JoinRequestsPage),
     permission: 'member.request.review',
-    nav: { label: 'requests', icon: <HowToRegRounded fontSize="small" /> },
+    nav: { label: 'requests', icon: <HowToRegRounded fontSize="small" />, group: 'manage' },
   },
   {
     path: 'roles',
     element: page(() => import('@/features/workspace/RolesPage'), (m) => m.RolesPage),
     permission: 'workspace.read',
-    nav: { label: 'roles', icon: <ShieldRounded fontSize="small" /> },
+    nav: { label: 'roles', icon: <ShieldRounded fontSize="small" />, group: 'manage' },
   },
   {
     path: 'settings',
     element: page(() => import('@/features/workspace/SettingsPage'), (m) => m.SettingsPage),
     permission: 'workspace.settings.manage',
-    nav: { label: 'settings', icon: <SettingsRounded fontSize="small" /> },
+    nav: { label: 'settings', icon: <SettingsRounded fontSize="small" />, group: 'manage' },
   },
   /**
    * MCP 키 — 이 워크스페이스 멤버들의 키(만료된 것까지 발급 이력)를 보기만 한다. 기본 역할로는 소유자 · 관리자.
@@ -245,13 +231,13 @@ export const workspaceRoutes: WorkspaceRoute[] = [
     path: 'mcp-keys',
     element: page(() => import('@/features/mcp-key/WorkspaceMcpKeysPage'), (m) => m.WorkspaceMcpKeysPage),
     permission: 'mcp.key.manage',
-    nav: { label: 'mcpKeys', icon: <KeyRounded fontSize="small" /> },
+    nav: { label: 'mcpKeys', icon: <KeyRounded fontSize="small" />, group: 'manage' },
   },
   {
     path: 'audit',
     element: page(() => import('@/features/workspace/AuditPage'), (m) => m.AuditPage),
     permission: 'audit.read',
-    nav: { label: 'audit', icon: <ReceiptLongRounded fontSize="small" /> },
+    nav: { label: 'audit', icon: <ReceiptLongRounded fontSize="small" />, group: 'manage' },
   },
   /**
    * MCP 접근 기록 — MCP 키로 들어와 이 워크스페이스에서 쓴 요청 전부(읽기까지, FR-MCP-010). 감사 기록과 같은 audit.read.
@@ -261,7 +247,7 @@ export const workspaceRoutes: WorkspaceRoute[] = [
     path: 'mcp-access',
     element: page(() => import('@/features/mcp-access/McpAccessLogPage'), (m) => m.McpAccessLogPage),
     permission: 'audit.read',
-    nav: { label: 'mcpAccess', icon: <ManageSearchRounded fontSize="small" /> },
+    nav: { label: 'mcpAccess', icon: <ManageSearchRounded fontSize="small" />, group: 'manage' },
   },
 ];
 
@@ -396,14 +382,12 @@ export function workspacePath(slug: string, route: Pick<WorkspaceRoute, 'path'>)
   return route.path ? `/w/${slug}/${route.path}` : `/w/${slug}`;
 }
 
-/** 회사 빌리지 (일감 #1058) */
-export function villagePath(slug: string): string {
-  return `/w/${slug}/village`;
-}
+/** 오피스 빌리지의 보기 — 빌리지 그림(기본) · 공수 집계 · 보관함 · 회사 정보 (일감 #1073) */
+export type VillageView = 'village' | 'effort' | 'archived' | 'info';
 
-/** 프로젝트 목록 */
-export function projectsPath(slug: string): string {
-  return `/w/${slug}/projects`;
+/** 오피스 빌리지 — 워크스페이스 첫 화면(일감 #1058 · #1073). view 를 주면 그 보기로 연다 */
+export function villagePath(slug: string, view: VillageView = 'village'): string {
+  return view === 'village' ? `/w/${slug}` : `/w/${slug}?view=${view}`;
 }
 
 /** 프로젝트 하나의 홈 (일감 목록). search 를 주면 그 목록 조건(?status=…)으로 연다 */

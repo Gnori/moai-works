@@ -15,7 +15,13 @@
     "empty": "아직 팀이 없습니다. 프로젝트를 만들면 빌리지에 건물이 생깁니다.",
     "swipe": "← 밀어서 둘러보기 →",
     "enter": "{{name}} 사무실로 들어가기 — 에이전트 {{agents}} · 열린 일감 {{open}}",
-    "loadFailed": "빌리지를 불러오지 못했습니다."
+    "loadFailed": "빌리지를 불러오지 못했습니다.",
+    "members": "멤버",
+    "pendingRequests": "가입 신청 대기",
+    "infoOpen": "{{name}} — 회사 정보 · 내 역할과 할 수 있는 일 보기",
+    "infoHint": "회사 정보 · 내 역할 ›",
+    "cardStats": "에이전트 {{agents}} · 열린 일감 {{open}}",
+    "cardEnter": "누르면 팀 사무실로 들어갑니다"
   },
   "office": {
     "tab": "팀 사무실",
@@ -144,5 +150,12 @@
   "fullscreen": {
     "enter": "전체 화면",
     "exit": "전체 화면 끝내기"
+  },
+  "hub": {
+    "label": "오피스 빌리지 보기",
+    "village": "빌리지",
+    "effort": "공수 집계",
+    "archived": "보관함",
+    "create": "새 프로젝트"
   }
 }

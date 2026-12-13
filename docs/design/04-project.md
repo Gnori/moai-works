@@ -399,8 +399,9 @@ record Holder(UUID userId, String username, String displayName, List<String> rol
 | MCP | 일감 입구 `get_project_office`(`OfficeMcpTools`) — 같은 서비스 · `issue.read`([MCP 설계 §8.35](06-mcp.md#mc-t-office)) |
 | 그림 | Codex 이미지 생성으로 그린 캐릭터(에이전트 8 × 상태 5 + 얼굴, 관리자 2 × 보통 · 바쁨 + 얼굴) · 사무실 배경 5(네온 · 서재 · 로프트 · 노르딕 · 온실) · 마을 땅 · 건물 5 + 빈 터를 `web-frontend/public/office/` 에 둔다(webp, 모두 2.2MB). 고르기는 화면(`features/office/office-art.ts`)이 이름 해시로 — 프로젝트 key → 테마(건물과 사무실 배경이 짝), 에이전트 이름 → 캐릭터(한 팀 안에서는 다음 빈 번호로 겹치지 않게, 이름순으로 정해 늘 같다), 관리자 id → 둘 가운데 하나. 사용자가 고르는 것은 나중 일감 |
 | 자리 | 사무실 한 방(3:2)에 에이전트 여덟 — 앞줄 넷(가장 바쁜 에이전트가 가운데) · 뒷줄 넷, 오른쪽 유리방에 관리자 둘(더 있으면 「관리자 +N」, 리포트에 모두). 여덟을 넘으면 방을 더한다(넓은 화면은 아래, 좁은 화면은 옆). 빌리지는 한 블록에 여덟 자리(빈 터 포함), 넘으면 블록을 더한다. 자리는 그림의 % 라 장면 크기와 상관없이 책상 · 길 위에 있다 |
-| 화면 | 사이드바 「빌리지」(`/w/:slug/village`, `VillagePage`) · 프로젝트 홈 탭 「팀 사무실」(`?view=office`, `TeamOffice`) · 옆 패널(`OfficeSheets` — 에이전트 자리 · 관리자 · 팀 리포트, 넓은 화면은 오른쪽 · 좁은 화면은 아래). 1분마다 다시 읽는다. 390px 에서는 장면을 높이 66vh 로 두고 옆으로 민다. 유리 패널은 테마의 종이 색(CSS 변수)을 비쳐 다크에서도 따라 바뀐다. 장면 위 색은 `theme/tokens.ts` 의 `officeScene` |
+| 화면 | 사이드바 「오피스 빌리지」(워크스페이스 첫 화면 `/w/:slug`, `OfficeVillagePage` — 2026-12-13 일감 #1073 전에는 「빌리지」 `/w/:slug/village`) · 프로젝트 홈 탭 「팀 사무실」(`?view=office`, `TeamOffice`) · 옆 패널(`OfficeSheets` — 에이전트 자리 · 관리자 · 팀 리포트, 넓은 화면은 오른쪽 · 좁은 화면은 아래). 1분마다 다시 읽는다. 390px 에서는 장면을 높이 66vh 로 두고 옆으로 민다. 유리 패널은 테마의 종이 색(CSS 변수)을 비쳐 다크에서도 따라 바뀐다. 장면 위 색은 `theme/tokens.ts` 의 `officeScene` |
 | 창 · 전체 화면 (2026-12-13 사용자: 「사무실 페이지에서 클릭하면 다른 페이지로 넘어가지 말고 팝업 페이지로 보여주고 전체 화면 전환기능도 넣어」) | 장면 · 패널 안에서 누른 일감은 일감 창(머리 · 사람 · 날짜 · 시간 · 모듈 · 설명), HUD 칩 · 「N건 모두 보기」 · 모듈 · 관리자의 목록은 일감 목록 창(20건씩, 줄을 누르면 그 위에 일감 창 — 닫으면 목록으로)으로 연다(`office-popups.tsx`, 기존 목록 API). 일감 화면 · 목록 화면으로는 창 머리의 단추로만 간다. 빌리지의 건물은 그 팀 사무실로 가고(장면을 고르는 것), 「← 회사 빌리지」도 그대로 간다. 전체 화면 단추는 장면을 창 전체 겹으로 띄우고(블록은 창 높이에 맞춤, 브라우저 전체 화면도 함께 청한다) 패널 · 창은 그 위에 열린다. Esc 나 브라우저가 전체 화면을 끝내면 같이 끝난다(창이 열려 있으면 창이 먼저 닫힌다). 좁은 화면에서 창은 화면을 채운다 |
+| 오피스 빌리지로 합침 (2026-12-13 일감 #1073 — 사용자: 「프로젝트 메뉴랑 빌리지 메뉴 통합이 필요해 보여」 → 「빌리지쪽으로 통합」 · 「오피스 빌리지 로 명칭 변경」 · 「홈도 오피스 빌리지랑 통합」 · 「공수 집계 오피스 빌리지 탭으로 넣어」 · 「목록은 빌리지 화면으로 커서 다 되는거 아니야?」) | 사이드바의 홈 · 빌리지 · 프로젝트 · 공수 집계가 「오피스 빌리지」(`/w/:slug`) 하나다. 탭 **빌리지**(기본) · **공수 집계**(`?view=effort` — [일감 설계 공수 집계](05-issue.md#is-effort)의 `EffortReport` 그대로, 조건을 바꿔도 `view` 는 남는다) · **보관함**(`?view=archived`, `project.manage` · `project.delete` 가 있을 때만 — 복원 · 지우기). 프로젝트 목록 보기는 두지 않는다 — 건물이 같은 프로젝트(읽을 수 있는 열린 것)를 모두 보이고, 목록 카드의 주소 이름 · 설명 · 공개 범위 · 수정일은 건물 카드(마우스를 올리면)에 싣는다(사이드바가 읽은 프로젝트 목록을 같이 쓴다). 지정 멤버만 읽는 프로젝트는 이름표에 자물쇠. 「새 프로젝트」 단추 · 빈 터 「+ 새 팀」은 그 자리에서 만들기 창(`project.create` 일 때만, 휴대폰은 + 단추). HUD 에 멤버 수(넓은 화면, `member.read` 면 멤버 화면으로) · 대기 중인 가입 신청(`member.request.review` 이고 있을 때 — 신청 화면으로). 예전 홈의 회사 정보(공개 범위 · 가입 방식 · 주소 · 만든 날)와 **내 역할과 할 수 있는 일**은 회사 카드를 누르면 창(`WorkspaceInfoDialog`). 예전 주소 `/village` · `/projects`(`?tab=archived` → 보관함, `?new=1` 그대로) · `/effort`(조건 그대로 → 공수 집계 탭)는 `LegacyVillageRedirect` 가 돌린다. 멤버는 워크스페이스의 것이라 넣지 않는다 — 사이드바 「관리」 묶음(일감 #1074, [WEB-DESIGN.md](../../WEB-DESIGN.md)) |
 
 ---
 
@@ -433,20 +434,20 @@ moai-wiki 의 위키 화면 구조를 그대로 쓴다(`features/wiki/*` → `fe
 
 | 주소 | 화면 (컴포넌트) | 내용 | moai-wiki |
 |---|---|---|---|
-| `/w/:slug/projects` | 프로젝트 목록 (`ProjectsPage`) | 탭 **진행 중** · **보관함**(관리 권한이 있을 때만). 카드(`ProjectCards`) — 이름 · key · 설명 · 공개 범위 칩 · 일감 수 · 고친 때. "새 프로젝트" 단추(`project.create`) | `WikisPage` · `WikiCards` |
+| `/w/:slug/projects` (2026-12-13 부터 오피스 빌리지로 돌림 — [§6-3](#pj-office)) | 프로젝트 목록 (`ProjectsPage` — 없앰. 보관함은 `ProjectLists.tsx` 의 `ArchivedProjects`) | 탭 **진행 중** · **보관함**(관리 권한이 있을 때만). 카드(`ProjectCards`) — 이름 · key · 설명 · 공개 범위 칩 · 일감 수 · 고친 때. "새 프로젝트" 단추(`project.create`) | `WikisPage` · `WikiCards` |
 | (대화상자) | 만들기 · 설정 (`ProjectDialog`) | key(만들 때 이름에서 제안 · 규칙을 입력 자리에서 알림, 설정에서는 읽기 전용) · 이름 · 설명 · 공개 범위. 설정 모드에서 `RESTRICTED` 로 바꾸면 "역할이 없는 멤버는 볼 수 없게 된다" 를 알린다 | `WikiDialog` |
 | (대화상자) | 삭제 (`RemoveProjectDialog`) | 영향(일감 수)을 보이고, key 를 그대로 쳐야 지우기 단추가 켜진다 | `RemoveWikiDialog` |
 | (훅) | 보관 · 복원 · 지우기 · 설정 (`use-project-actions`) | 동작을 한 곳에 두고, 뒤에 목록 · 상세 질의를 고친다 | `use-wiki-actions` |
 | `/w/:slug/projects/:projectKey` | 프로젝트 틀 (`ProjectLayout`) | 상세를 읽어(독자가 아니면 api 가 404 → "프로젝트를 찾을 수 없습니다") 문맥(`project-context`)으로 내려준다. 머리에 이름 · 공개 범위 칩 · 메뉴(일감 · 멤버 · 설정 · 보관 · 삭제 — 권한대로). 보관한 프로젝트면 "보관됨" 띠와 복원 단추 | `WikiLayout` · `wiki-context` |
 | `…/:projectKey` (`''`) | 프로젝트 홈 (`ProjectHomePage`) | **일감 목록**(필터 · 정렬 · 페이지) — [일감 설계 §16](05-issue.md#is-screens). 탭 목록 · WBS · 칸반 · 팀 사무실(2026-12-13, [§6-3](#pj-office)) | `WikiHomePage` |
-| `/w/:slug/village` (2026-12-13) | 회사 빌리지 (`VillagePage`) | [§6-3](#pj-office) — 팀(프로젝트)마다 건물, 누르면 그 팀 사무실 탭 | (없음 — moai-works 에만) |
+| `/w/:slug` (2026-12-13, 일감 #1073) | 오피스 빌리지 (`OfficeVillagePage`) | [§6-3](#pj-office) — 팀(프로젝트)마다 건물, 누르면 그 팀 사무실 탭. 탭 빌리지 · 공수 집계 · 보관함. 예전 `/village` · `/projects` · `/effort` 는 돌린다 | (없음 — moai-works 에만) |
 | `…/:projectKey/issues/new` · `issues/:number` · `issues/:number/edit` | 일감 만들기 · 보기 · 고치기 | [일감 설계 §16](05-issue.md#is-screens) | `new` · `p/:pageSlug` · `p/:pageSlug/edit` |
 | `…/:projectKey/modules` (2026-11-23) | 프로젝트 모듈 (`ProjectModulesPage` · `ModuleDialog`) | [§6-1](#pj-modules) — 목록 · 더하기 · 수정 · 순서 · 쓰지 않음. 메뉴는 `project.manage` 가 있는 사람에게만, 보기는 독자 누구나 | (없음 — moai-works 에만) |
 | `…/:projectKey/members` | 프로젝트 멤버 (`ProjectMembersPage`) | 탭 둘(2026-11-25) — **사람**: 역할을 가진 사람 표(이름 · 역할 칩들) · "사람 더하기"(워크스페이스 멤버 고르기 + 역할) · 역할 바꾸기 · 빼기, 줄 수 없는 역할은 꺼 두고 이유를 보인다. **에이전트**(`?tab=agents`): [§6-2](#pj-agents). `project.manage` 가 없으면 보기만 | (위키 역할 화면 — moai-wiki 도 같은 자리에 둔다) |
 
-- 사이드바: "프로젝트" 메뉴(`/w/:slug/projects`, `workspace.read`) 아래에 내가 볼 수 있는 프로젝트를 늘어놓고, 프로젝트 안에 있으면 그 프로젝트를 강조한다(moai-wiki 사이드바의 위키 목록과 같다). 개인 워크스페이스에서는 "내 프로젝트" 로 바로 간다.
+- 사이드바: 워크스페이스 칸 아래 「프로젝트」 칸에 내가 볼 수 있는 프로젝트를 늘어놓고(더 있으면 「모두 보기」 → 오피스 빌리지. 2026-12-13 부터 "프로젝트" 메뉴는 오피스 빌리지로 합침), 프로젝트 안에 있으면 그 프로젝트를 강조한다(moai-wiki 사이드바의 위키 목록과 같다). 개인 워크스페이스에서는 "내 프로젝트" 로 바로 간다.
 - 없거나 볼 수 없는 프로젝트는 같은 "프로젝트를 찾을 수 없습니다" 화면이다. 390px · 데스크톱에서 가로 스크롤 없이 쓴다. ko/en, 다크 모드.
-- 주소 도우미: `app/routes.tsx` 에 `projectsPath` · `projectPath` · `projectMembersPath` · `projectModulesPath` · `issuePath` · `issueEditPath` · `newIssuePath` (moai-wiki 의 `wikisPath` · `wikiPath` · `pagePath` … 자리).
+- 주소 도우미: `app/routes.tsx` 에 `villagePath`(오피스 빌리지 · 보기 — 예전 `projectsPath`) · `projectPath` · `projectMembersPath` · `projectModulesPath` · `issuePath` · `issueEditPath` · `newIssuePath` (moai-wiki 의 `wikisPath` · `wikiPath` · `pagePath` … 자리).
 - 단추 숨기기는 상세의 `myPermissions` · `myActions` 로 한다(`projectCan(detail, code)`). 판정은 api 가 한다.
 - 다국어 리소스는 `workspace` 이름공간의 `projects.*`(목록 · 대화상자)와 새 `issue` 이름공간(일감 화면).
 

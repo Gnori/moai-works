@@ -23,8 +23,8 @@ import {
   projectMembersPath,
   projectModulesPath,
   projectPath,
-  projectsPath,
   projectTemplatesPath,
+  villagePath,
 } from '@/app/routes';
 import { useWorkspace } from '@/features/workspace/workspace-context';
 import { isApiError } from '@/shared/api/http';
@@ -76,7 +76,7 @@ export function ProjectFrame({ projectKey }: { projectKey: string | undefined })
           title={t('projects.home.notFoundTitle')}
           description={t('projects.home.notFoundBody')}
           action={
-            <Button component={RouterLink} to={projectsPath(workspace.slug)} variant="outlined" startIcon={<ArrowBackRounded />}>
+            <Button component={RouterLink} to={villagePath(workspace.slug)} variant="outlined" startIcon={<ArrowBackRounded />}>
               {t('projects.home.backToList')}
             </Button>
           }

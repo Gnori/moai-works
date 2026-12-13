@@ -1,16 +1,38 @@
+import AddRounded from '@mui/icons-material/AddRounded';
+import GroupsRounded from '@mui/icons-material/GroupsRounded';
+import LockRounded from '@mui/icons-material/LockRounded';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
+import Card from '@mui/material/Card';
+import IconButton from '@mui/material/IconButton';
 import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
 import { keyframes } from '@mui/material/styles';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import type { ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link as RouterLink, useNavigate } from 'react-router';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 
-import { projectPath, projectsPath } from '@/app/routes';
+import { projectPath, villagePath, workspacePath, type VillageView } from '@/app/routes';
+import { useCan } from '@/features/auth/access';
+import { EffortReport } from '@/features/effort/EffortReport';
+import { ArchivedProjects } from '@/features/project/ProjectLists';
+import { useProjectsQuery } from '@/features/project/queries';
+import { ProjectDialog } from '@/features/project/ProjectDialog';
+import { RemoveProjectDialog } from '@/features/project/RemoveProjectDialog';
+import { workspaceKeys } from '@/features/workspace/queries';
+import { WorkspaceInfoDialog } from '@/features/workspace/WorkspaceInfo';
 import { useWorkspace } from '@/features/workspace/workspace-context';
-import type { VillageTeam } from '@/shared/api/types';
+import { workspaceApi } from '@/shared/api/endpoints';
+import type { ProjectSummary, VillageTeam } from '@/shared/api/types';
+import { date } from '@/shared/lib/format';
+import { useLabels } from '@/shared/lib/labels';
 import { HoverTip } from '@/shared/ui/HoverTip';
 import { officeScene } from '@/theme/tokens';
 
@@ -34,26 +56,150 @@ const LOTS: [number, number, number][] = [
 const bob = keyframes`0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-4px)}`;
 
 /**
- * 회사 빌리지 (일감 #1058) — 워크스페이스 = 회사, 프로젝트 = 팀 건물(사용자: 「워크 스페이스는 회사인거야」 · 「회사 빌리지를 만들가? 그 빌리지에
- * 팀별로 사무실 건물이 각자 따로 있어」). 건물을 누르면 그 팀 사무실(프로젝트 홈의 「팀 사무실」 탭). 일감이 많은 팀부터 앞자리.
- * 빈 터 「+ 새 팀」은 서버가 프로젝트를 만들 수 있다고 할 때만(표시만 — 판정은 만들기 API).
+ * 오피스 빌리지 — 워크스페이스 첫 화면(일감 #1073: 사용자 「프로젝트 메뉴랑 빌리지 메뉴 통합이 필요해 보여」 → 「빌리지쪽으로 통합」 · 「홈도 오피스 빌리지랑
+ * 통합 하느건 어때?」 · 「공수 집계 오피스 빌리지 탭으로 넣어」). 보기 셋 — 빌리지 그림(기본) · 공수 집계 · 보관함. 고른 보기는 주소(?view=)에 남는다.
+ * 예전 홈의 회사 정보 · 내 역할과 할 수 있는 일은 빌리지의 회사 카드를 누르면 창으로 뜬다.
+ * 프로젝트 목록 보기는 두지 않는다 — 빌리지 건물이 같은 프로젝트를 모두 보이고, 목록 카드의 내용(주소 이름 · 설명 · 공개 범위 · 수정일)은 건물 카드에 싣는다(사용자 「목록은 빌리지 화면으로 커서 다 되는거 아니야?」).
+ * 「새 프로젝트」와 빈 터 「+ 새 팀」은 이 자리에서 만들기 창을 연다(?new=1 로 와도). 보관함 · 만들기는 서버가 준 내 권한으로 가리기만 한다(판정은 api).
  */
-export function VillagePage() {
+export function OfficeVillagePage() {
+  const { t } = useTranslation('office');
   const { workspace } = useWorkspace();
+  const can = useCan();
+  const navigate = useNavigate();
+  const canCreate = can('project.create');
+  const canManage = can('project.manage') || can('project.delete');
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('view');
+  const view: VillageView = asked === 'effort' ? asked : asked === 'archived' && canManage ? 'archived' : 'village';
+  const [creating, setCreating] = useState(() => canCreate && params.get('new') === '1');
+  const [removing, setRemoving] = useState<ProjectSummary | null>(null);
+  const create = canCreate ? () => setCreating(true) : undefined;
+
+  const changeView = (next: VillageView) =>
+    setParams(
+      (p) => {
+        if (next === 'village') {
+          p.delete('view');
+        } else {
+          p.set('view', next);
+        }
+        return p;
+      },
+      { replace: true },
+    );
+
+  const closeCreate = () => {
+    setCreating(false);
+    if (params.has('new')) {
+      setParams(
+        (p) => {
+          p.delete('new');
+          return p;
+        },
+        { replace: true },
+      );
+    }
+  };
+
   return (
-    <OfficePopupProvider slug={workspace.slug}>
-      <Village />
-    </OfficePopupProvider>
+    <>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2, borderBottom: 1, borderColor: 'divider' }}>
+        <Tabs
+          value={view}
+          onChange={(_, next: VillageView) => changeView(next)}
+          variant="scrollable"
+          scrollButtons={false}
+          aria-label={t('hub.label')}
+          sx={{ flex: 1, minWidth: 0 }}
+        >
+          <Tab value="village" label={t('hub.village')} />
+          <Tab value="effort" label={t('hub.effort')} />
+          {canManage && <Tab value="archived" label={t('hub.archived')} />}
+        </Tabs>
+        {create && (
+          <>
+            <Button
+              variant="contained"
+              size="small"
+              startIcon={<AddRounded />}
+              onClick={create}
+              sx={{ display: { xs: 'none', sm: 'inline-flex' }, flexShrink: 0 }}
+            >
+              {t('hub.create')}
+            </Button>
+            <HoverTip title={t('hub.create')}>
+              <IconButton
+                color="primary"
+                onClick={create}
+                aria-label={t('hub.create')}
+                sx={{ display: { xs: 'inline-flex', sm: 'none' }, flexShrink: 0 }}
+              >
+                <AddRounded />
+              </IconButton>
+            </HoverTip>
+          </>
+        )}
+      </Stack>
+      {view === 'village' ? (
+        <OfficePopupProvider slug={workspace.slug}>
+          <Village onCreate={create} />
+        </OfficePopupProvider>
+      ) : view === 'effort' ? (
+        <EffortReport />
+      ) : view === 'archived' ? (
+        <Card>
+          <ArchivedProjects slug={workspace.slug} onRemove={setRemoving} />
+        </Card>
+      ) : null}
+      {creating && (
+        <ProjectDialog slug={workspace.slug} onClose={closeCreate} onSaved={(project) => void navigate(projectPath(workspace.slug, project.key))} />
+      )}
+      {removing && <RemoveProjectDialog slug={workspace.slug} project={removing} onClose={() => setRemoving(null)} />}
+    </>
   );
 }
 
-function Village() {
+/**
+ * 예전 주소(/village · /projects · /effort)를 오피스 빌리지로 돌린다(일감 #1073) — projects 는 빌리지(?tab=archived 면 보관함), effort 는 공수 집계 탭.
+ * ?new=1(새 프로젝트 창)과 그 밖의 값은 그대로 가져간다.
+ */
+export function LegacyVillageRedirect() {
+  const { workspace } = useWorkspace();
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const next = new URLSearchParams(params);
+  if (pathname.endsWith('/projects')) {
+    if (next.get('tab') === 'archived') {
+      next.set('view', 'archived');
+    }
+    next.delete('tab');
+  } else if (pathname.endsWith('/effort')) {
+    next.set('view', 'effort');
+  }
+  const search = next.toString();
+  return <Navigate to={`${villagePath(workspace.slug)}${search ? `?${search}` : ''}`} replace />;
+}
+
+/** 빌리지 그림 — 일감이 많은 팀부터 앞자리. 빈 터 「+ 새 팀」은 onCreate 가 있을 때만(만들 수 있을 때) */
+function Village({ onCreate }: { onCreate?: () => void }) {
   const { t } = useTranslation('office');
   const { workspace } = useWorkspace();
   const query = useVillageQuery(workspace.slug);
   const themeFor = useOfficeThemes(workspace.slug);
   const { openList } = useOfficePopups();
   const [full, toggleFull] = useSceneFullscreen();
+  const can = useCan();
+  const [info, setInfo] = useState(false);
+  // 대기 중인 가입 신청 — 신청을 볼 수 있는 사람에게만 묻는다(판정은 api)
+  const pending = useQuery({
+    queryKey: workspaceKeys.joinRequests(workspace.slug),
+    queryFn: () => workspaceApi.pendingRequests(workspace.slug),
+    enabled: can('member.request.review'),
+  });
+  // 건물 카드에 실을 프로젝트 정보(주소 이름 · 설명 · 공개 범위 · 수정일) — 사이드바가 이미 읽은 목록을 같이 쓴다
+  const projects = useProjectsQuery(workspace.slug);
+  const projectOf = new Map((projects.data ?? []).map((p) => [p.key, p]));
 
   if (query.isPending) {
     return <Skeleton variant="rounded" sx={{ width: '100%', aspectRatio: '3 / 2', borderRadius: '22px' }} />;
@@ -63,7 +209,7 @@ function Village() {
   }
   const village = query.data;
   const teams = village.teams ?? [];
-  const lots = teams.length + (village.canCreateProject ? 1 : 0);
+  const lots = teams.length + (village.canCreateProject && onCreate ? 1 : 0);
   const blockCount = Math.max(1, Math.ceil(lots / LOTS.length));
   const agents = teams.reduce((n, team) => n + team.agentCount, 0);
   const working = teams.reduce((n, team) => n + team.workingAgents, 0);
@@ -79,9 +225,9 @@ function Village() {
       const index = b * LOTS.length + i;
       const team = teams[index];
       if (team) {
-        items.push(<Building key={team.key} team={team} lot={lot} theme={themeFor(team.key)} />);
-      } else if (index === teams.length && village.canCreateProject) {
-        items.push(<EmptyLot key="new" lot={lot} />);
+        items.push(<Building key={team.key} team={team} project={projectOf.get(team.key)} lot={lot} theme={themeFor(team.key)} />);
+      } else if (index === teams.length && village.canCreateProject && onCreate) {
+        items.push(<EmptyLot key="new" lot={lot} onClick={onCreate} />);
       }
     });
     blocks.push(
@@ -93,111 +239,137 @@ function Village() {
   }
 
   return (
-    <World
-      fullscreen={full}
-      reserve={120}
-      blocks={blocks}
-      overlay={
-        <>
-          <Hud
-            corner="tl"
-            sx={[
-              glass,
-              {
-                flexDirection: 'column',
-                alignItems: 'flex-start',
-                gap: 0.25,
-                px: { xs: 1.5, sm: 2 },
-                py: { xs: 1, sm: 1.5 },
-              },
-            ]}
-          >
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              {t('village.company')}
-            </Typography>
-            <Typography
-              component="h1"
-              sx={{
-                fontSize: { xs: 16, sm: 20 },
-                fontWeight: 800,
-                lineHeight: 1.25,
-              }}
-            >
-              {village.name}
-            </Typography>
-            <Typography
-              variant="caption"
-              sx={{
-                color: 'text.secondary',
-                display: { xs: 'none', sm: 'block' },
-              }}
-            >
-              {t('village.summary', {
-                teams: teams.length,
-                agents,
-                working,
-                people,
-              })}
-            </Typography>
-          </Hud>
-          <Hud corner="tr">
-            <HudChip
-              label={t('village.openIssues')}
-              value={open}
-              onClick={() => openList({ title: t('popup.allOpen'), project: null, params: openOnly({ sort: 'priority' }) })}
-            />
-            {overloaded > 0 && <HudChip label={t('village.overloadedTeams')} value={overloaded} color={officeScene.mood.OVERLOADED} />}
-            {forMe > 0 && (
+    <>
+      <World
+        fullscreen={full}
+        reserve={184}
+        blocks={blocks}
+        overlay={
+          <>
+            <Hud corner="tl">
+              <ButtonBase
+                onClick={() => setInfo(true)}
+                aria-label={t('village.infoOpen', { name: village.name })}
+                sx={[
+                  glass,
+                  {
+                    flexDirection: 'column',
+                    alignItems: 'flex-start',
+                    textAlign: 'left',
+                    gap: 0.25,
+                    px: { xs: 1.5, sm: 2 },
+                    py: { xs: 1, sm: 1.5 },
+                    '&:hover': { transform: 'translateY(-1px)' },
+                    transition: 'transform .15s',
+                  },
+                ]}
+              >
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                  {t('village.company')}
+                </Typography>
+                <Typography
+                  component="h1"
+                  sx={{
+                    fontSize: { xs: 16, sm: 20 },
+                    fontWeight: 800,
+                    lineHeight: 1.25,
+                  }}
+                >
+                  {village.name}
+                </Typography>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: 'text.secondary',
+                    display: { xs: 'none', sm: 'block' },
+                  }}
+                >
+                  {t('village.summary', {
+                    teams: teams.length,
+                    agents,
+                    working,
+                    people,
+                  })}
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 700 }}>
+                  {t('village.infoHint')}
+                </Typography>
+              </ButtonBase>
+            </Hud>
+            <Hud corner="tr">
               <HudChip
-                label={t('village.waitingForMe')}
-                value={forMe}
-                color={officeScene.review}
-                onClick={() =>
-                  openList({ title: t('popup.forMe'), project: null, params: { manager: 'me', status: ['REQUIREMENT_REVIEW', 'REVIEW'] } })
-                }
+                label={t('village.members')}
+                wideOnly
+                value={workspace.memberCount}
+                to={can('member.read') ? workspacePath(workspace.slug, { path: 'members' }) : undefined}
               />
-            )}
-            <FullscreenButton on={full} onToggle={toggleFull} />
-          </Hud>
-          <Hud
-            corner="bl"
-            sx={[
-              glass,
-              {
-                px: 1.5,
-                py: 1,
-                gap: 1.5,
-                fontSize: 12,
-                color: 'text.secondary',
-              },
-            ]}
-          >
-            <Legend color={moodColor.WORKING} label={t('village.legendLit')} />
-            <Legend color={moodColor.IDLE} label={t('village.legendQuiet')} />
-            <Legend color={moodColor.OVERLOADED} label={t('village.legendBubble')} />
-          </Hud>
-          {teams.length === 0 && (
-            <Box
+              {(pending.data?.length ?? 0) > 0 && (
+                <HudChip
+                  label={t('village.pendingRequests')}
+                  value={pending.data?.length}
+                  color={officeScene.review}
+                  to={workspacePath(workspace.slug, { path: 'requests' })}
+                />
+              )}
+              <HudChip
+                label={t('village.openIssues')}
+                value={open}
+                onClick={() => openList({ title: t('popup.allOpen'), project: null, params: openOnly({ sort: 'priority' }) })}
+              />
+              {overloaded > 0 && <HudChip label={t('village.overloadedTeams')} value={overloaded} color={officeScene.mood.OVERLOADED} />}
+              {forMe > 0 && (
+                <HudChip
+                  label={t('village.waitingForMe')}
+                  value={forMe}
+                  color={officeScene.review}
+                  onClick={() =>
+                    openList({ title: t('popup.forMe'), project: null, params: { manager: 'me', status: ['REQUIREMENT_REVIEW', 'REVIEW'] } })
+                  }
+                />
+              )}
+              <FullscreenButton on={full} onToggle={toggleFull} />
+            </Hud>
+            <Hud
+              corner="bl"
               sx={[
                 glass,
                 {
-                  position: 'absolute',
-                  left: '50%',
-                  top: '50%',
-                  transform: 'translate(-50%,-50%)',
-                  zIndex: 20,
-                  p: 2,
-                  maxWidth: 360,
-                  textAlign: 'center',
+                  px: 1.5,
+                  py: 1,
+                  gap: 1.5,
+                  fontSize: 12,
+                  color: 'text.secondary',
                 },
               ]}
             >
-              <Typography variant="body2">{t('village.empty')}</Typography>
-            </Box>
-          )}
-        </>
-      }
-    />
+              <Legend color={moodColor.WORKING} label={t('village.legendLit')} />
+              <Legend color={moodColor.IDLE} label={t('village.legendQuiet')} />
+              <Legend color={moodColor.OVERLOADED} label={t('village.legendBubble')} />
+            </Hud>
+            {teams.length === 0 && (
+              <Box
+                sx={[
+                  glass,
+                  {
+                    position: 'absolute',
+                    left: '50%',
+                    top: '50%',
+                    transform: 'translate(-50%,-50%)',
+                    zIndex: 20,
+                    p: 2,
+                    maxWidth: 360,
+                    textAlign: 'center',
+                  },
+                ]}
+              >
+                <Typography variant="body2">{t('village.empty')}</Typography>
+              </Box>
+            )}
+          </>
+        }
+      />
+      {info && <WorkspaceInfoDialog onClose={() => setInfo(false)} />}
+    </>
   );
 }
 
@@ -210,8 +382,14 @@ function Legend({ color, label }: { color: string; label: string }) {
   );
 }
 
-function Building({ team, lot, theme }: { team: VillageTeam; lot: [number, number, number]; theme: OfficeTheme }) {
+/**
+ * 팀 건물 — 누르면 그 팀 사무실. 마우스를 올리면 건물 카드: 예전 프로젝트 목록 카드의 내용(주소 이름 · 설명 · 공개 범위 · 수정일)과
+ * 에이전트 · 열린 일감(일감 #1073 — 목록 보기를 빌리지로 합쳤다). 지정 멤버만 읽는 프로젝트는 이름표에 자물쇠.
+ */
+function Building({ team, project, lot, theme }: { team: VillageTeam; project?: ProjectSummary; lot: [number, number, number]; theme: OfficeTheme }) {
   const { t } = useTranslation('office');
+  const { t: tw } = useTranslation('workspace');
+  const labels = useLabels();
   const { workspace } = useWorkspace();
   const navigate = useNavigate();
   const [left, top, width] = lot;
@@ -239,7 +417,29 @@ function Building({ team, lot, theme }: { team: VillageTeam; lot: [number, numbe
     open: team.openIssues,
   });
   return (
-    <HoverTip title={tip} placement="top">
+    <Tooltip
+      placement="top"
+      describeChild
+      title={
+        <Box sx={{ py: 0.5, maxWidth: 280 }}>
+          <Box sx={{ fontWeight: 800, fontSize: 14, overflowWrap: 'anywhere' }}>{team.name}</Box>
+          <Box sx={{ fontFamily: 'monospace', fontSize: 11, opacity: 0.8 }}>{team.key}</Box>
+          {project?.description && (
+            <Box sx={{ mt: 0.75, fontSize: 12, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+              {project.description}
+            </Box>
+          )}
+          {project && (
+            <Box sx={{ mt: 0.75, fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
+              {project.visibility === 'RESTRICTED' ? <LockRounded sx={{ fontSize: 14 }} /> : <GroupsRounded sx={{ fontSize: 14 }} />}
+              {labels.projectVisibility(project.visibility)} · {tw('projects.updated', { date: date(project.updatedAt) })}
+            </Box>
+          )}
+          <Box sx={{ mt: 0.25, fontSize: 11.5 }}>{t('village.cardStats', { agents: team.agentCount, open: team.openIssues })}</Box>
+          <Box sx={{ mt: 0.5, fontSize: 11, opacity: 0.8 }}>{t('village.cardEnter')}</Box>
+        </Box>
+      }
+    >
       <ButtonBase
         aria-label={tip}
         onClick={() => void navigate(projectPath(workspace.slug, team.key, 'view=office'))}
@@ -350,6 +550,7 @@ function Building({ team, lot, theme }: { team: VillageTeam; lot: [number, numbe
             fontSize: { xs: 10, sm: 13 },
           })}
         >
+          {project?.visibility === 'RESTRICTED' && <LockRounded aria-hidden sx={{ fontSize: { xs: 12, sm: 15 }, color: 'text.secondary' }} />}
           <b>{team.name}</b>
           <Box component="span" sx={{ display: { xs: 'none', sm: 'flex' } }}>
             {agents.slice(0, 4).map((a, i) => (
@@ -386,18 +587,16 @@ function Building({ team, lot, theme }: { team: VillageTeam; lot: [number, numbe
           <Dot color={working ? moodColor.WORKING : moodColor.IDLE} size={9} />
         </Box>
       </ButtonBase>
-    </HoverTip>
+    </Tooltip>
   );
 }
 
-function EmptyLot({ lot }: { lot: [number, number, number] }) {
+function EmptyLot({ lot, onClick }: { lot: [number, number, number]; onClick: () => void }) {
   const { t } = useTranslation('office');
-  const { workspace } = useWorkspace();
   const [left, top, width] = lot;
   return (
     <ButtonBase
-      component={RouterLink}
-      to={`${projectsPath(workspace.slug)}?new=1`}
+      onClick={onClick}
       sx={{
         position: 'absolute',
         left: `${left}%`,

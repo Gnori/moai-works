@@ -1,11 +1,14 @@
 import AdminPanelSettingsRounded from '@mui/icons-material/AdminPanelSettingsRounded';
 import AssignmentRounded from '@mui/icons-material/AssignmentRounded';
+import ExpandLessRounded from '@mui/icons-material/ExpandLessRounded';
+import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
 import LockRounded from '@mui/icons-material/LockRounded';
 import KeyboardDoubleArrowLeftRounded from '@mui/icons-material/KeyboardDoubleArrowLeftRounded';
 import KeyboardDoubleArrowRightRounded from '@mui/icons-material/KeyboardDoubleArrowRightRounded';
 import MenuRounded from '@mui/icons-material/MenuRounded';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
+import Collapse from '@mui/material/Collapse';
 import Divider from '@mui/material/Divider';
 import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
@@ -14,6 +17,8 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import ListSubheader from '@mui/material/ListSubheader';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
@@ -21,12 +26,12 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import { Suspense, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, Outlet, useMatch } from 'react-router';
+import { Link as RouterLink, NavLink, Outlet, useLocation, useMatch } from 'react-router';
 
 import {
   platformRoutes,
   projectPath,
-  projectsPath,
+  villagePath,
   routeAllowed,
   workspacePath,
   workspaceRoutes,
@@ -85,31 +90,126 @@ function CompactTip({ compact, title, children }: { compact: boolean; title: str
   );
 }
 
+/** 메뉴 한 줄 — 지금 주소면 강조(NavLink). 묶음 아래 하위 메뉴면 들여 쓴다 */
+function NavRow({ item, onNavigate, compact, nested = false }: { item: NavItem; onNavigate?: () => void; compact: boolean; nested?: boolean }) {
+  const { t } = useTranslation();
+  const label = t(`nav.${item.meta.label}`);
+  return (
+    <CompactTip compact={compact} title={label}>
+      <ListItemButton
+        component={NavLink}
+        to={item.to}
+        end={item.meta.end}
+        onClick={onNavigate}
+        aria-label={compact ? label : undefined}
+        sx={[navItemSx(compact), nested && !compact && { pl: 3.5 }]}
+      >
+        <ListItemIcon sx={{ minWidth: compact ? 0 : 34, color: 'inherit' }}>{item.meta.icon}</ListItemIcon>
+        {!compact && <ListItemText primary={label} slotProps={{ primary: { sx: { fontWeight: 600, fontSize: 14 } } }} />}
+      </ListItemButton>
+    </CompactTip>
+  );
+}
+
+/** 묶음의 하위 메뉴 가운데 지금 주소인 것이 있는가 — 묶음을 펼친 채로 열고 강조한다 */
+function inGroup(pathname: string, items: NavItem[]): boolean {
+  return items.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
+}
+
+/**
+ * 메뉴 묶음 — 「관리」(일감 #1074, 사용자: 「멤버, 가입신청, 역할과 권한, 설정, MCP 키, 감사 기록, 접근 기록은 관리 메뉴 만들고 그 하위 메뉴로 넣자」).
+ * 펼친 사이드바는 접고 펴는 목록, 아이콘만 남긴 사이드바는 누르면 옆에 하위 메뉴가 뜬다. 지금 화면이 그 아래면 펼친 채로 열린다.
+ */
+function NavGroup({ label, icon, items, onNavigate, compact }: { label: string; icon: ReactElement; items: NavItem[]; onNavigate?: () => void; compact: boolean }) {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const active = inGroup(pathname, items);
+  // 고른 적이 없으면 지금 화면이 그 아래일 때 펼친다
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const expanded = chosen ?? active;
+  const id = 'nav-group-manage';
+
+  if (compact) {
+    return (
+      <>
+        <CompactTip compact title={label}>
+          <ListItemButton
+            onClick={(e) => setAnchor(e.currentTarget)}
+            aria-label={label}
+            aria-haspopup="menu"
+            aria-expanded={anchor ? true : undefined}
+            aria-controls={anchor ? id : undefined}
+            className={active ? 'active' : undefined}
+            sx={navItemSx(true)}
+          >
+            <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>{icon}</ListItemIcon>
+          </ListItemButton>
+        </CompactTip>
+        <Menu
+          id={id}
+          anchorEl={anchor}
+          open={Boolean(anchor)}
+          onClose={() => setAnchor(null)}
+          anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+        >
+          <ListSubheader sx={{ lineHeight: '32px', fontSize: 12, fontWeight: 700 }}>{label}</ListSubheader>
+          {items.map((item) => (
+            <MenuItem
+              key={item.to}
+              component={NavLink}
+              to={item.to}
+              selected={inGroup(pathname, [item])}
+              onClick={() => {
+                setAnchor(null);
+                onNavigate?.();
+              }}
+            >
+              <ListItemIcon>{item.meta.icon}</ListItemIcon>
+              {t(`nav.${item.meta.label}`)}
+            </MenuItem>
+          ))}
+        </Menu>
+      </>
+    );
+  }
+  return (
+    <>
+      <ListItemButton onClick={() => setChosen(!expanded)} aria-expanded={expanded} aria-controls={id} sx={navItemSx(false)}>
+        <ListItemIcon sx={{ minWidth: 34, color: active ? 'primary.main' : 'inherit' }}>{icon}</ListItemIcon>
+        <ListItemText
+          primary={label}
+          slotProps={{ primary: { sx: { fontWeight: 600, fontSize: 14, color: active ? 'primary.main' : undefined } } }}
+        />
+        {expanded ? <ExpandLessRounded fontSize="small" /> : <ExpandMoreRounded fontSize="small" />}
+      </ListItemButton>
+      <Collapse in={expanded} timeout="auto" unmountOnExit>
+        <List id={id} dense disablePadding>
+          {items.map((item) => (
+            <NavRow key={item.to} item={item} onNavigate={onNavigate} compact={false} nested />
+          ))}
+        </List>
+      </Collapse>
+    </>
+  );
+}
+
 function NavSection({ title, items, onNavigate, compact = false }: { title: string; items: NavItem[]; onNavigate?: () => void; compact?: boolean }) {
   const { t } = useTranslation();
   if (items.length === 0) {
     return null;
   }
+  const plain = items.filter((item) => !item.meta.group);
+  const manage = items.filter((item) => item.meta.group === 'manage');
   return (
     <List dense subheader={<SectionHeader title={title} compact={compact} />} sx={{ px: 1 }}>
-      {items.map((item) => {
-        const label = t(`nav.${item.meta.label}`);
-        return (
-          <CompactTip key={item.to} compact={compact} title={label}>
-            <ListItemButton
-              component={NavLink}
-              to={item.to}
-              end={item.meta.end}
-              onClick={onNavigate}
-              aria-label={compact ? label : undefined}
-              sx={navItemSx(compact)}
-            >
-              <ListItemIcon sx={{ minWidth: compact ? 0 : 34, color: 'inherit' }}>{item.meta.icon}</ListItemIcon>
-              {!compact && <ListItemText primary={label} slotProps={{ primary: { sx: { fontWeight: 600, fontSize: 14 } } }} />}
-            </ListItemButton>
-          </CompactTip>
-        );
-      })}
+      {plain.map((item) => (
+        <NavRow key={item.to} item={item} onNavigate={onNavigate} compact={compact} />
+      ))}
+      {manage.length > 0 && (
+        <NavGroup label={t('nav.manage')} icon={<AdminPanelSettingsRounded fontSize="small" />} items={manage} onNavigate={onNavigate} compact={compact} />
+      )}
     </List>
   );
 }
@@ -164,7 +264,7 @@ function ProjectNavSection({ slug, onNavigate, compact = false }: { slug: string
         </CompactTip>
       ))}
       {!compact && projects.data.length > SIDEBAR_PROJECTS && (
-        <ListItemButton component={NavLink} to={projectsPath(slug)} end onClick={onNavigate} sx={itemSx}>
+        <ListItemButton component={RouterLink} to={villagePath(slug)} onClick={onNavigate} sx={itemSx}>
           <ListItemText
             primary={t('workspace:projects.sidebarAll')}
             slotProps={{ primary: { sx: { fontSize: 13, pl: '34px' } } }}

@@ -90,7 +90,15 @@ export function EffortReport({ projectKey }: { projectKey?: string }) {
   const [downloading, setDownloading] = useState(false);
   const data = report.data;
 
-  const change = (next: Partial<EffortFilters>) => setParams(writeEffortFilters({ ...filters, ...next }, scope), { replace: true });
+  // 조건만 바꾸고 이 집계를 품은 화면의 보기(?view= — 오피스 빌리지의 「공수 집계」 탭, 일감 #1073)는 그대로 둔다
+  const withView = (next: URLSearchParams) => {
+    const view = params.get('view');
+    if (view) {
+      next.set('view', view);
+    }
+    return next;
+  };
+  const change = (next: Partial<EffortFilters>) => setParams(withView(writeEffortFilters({ ...filters, ...next }, scope)), { replace: true });
   const changeRange = (range: EffortRange) =>
     change(range === 'custom' ? { range, from: dates.from, to: dates.to } : { range, from: null, to: null });
 
@@ -237,7 +245,7 @@ export function EffortReport({ projectKey }: { projectKey?: string }) {
             )}
         </TextField>
         {hasEffortFilters(filters, scope) && (
-          <Button color="inherit" startIcon={<FilterAltOffRounded />} onClick={() => setParams(new URLSearchParams(), { replace: true })} sx={{ minHeight: 40 }}>
+          <Button color="inherit" startIcon={<FilterAltOffRounded />} onClick={() => setParams(withView(new URLSearchParams()), { replace: true })} sx={{ minHeight: 40 }}>
             {t('clear')}
           </Button>
         )}

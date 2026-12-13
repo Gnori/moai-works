@@ -44,7 +44,7 @@ src/
     ui/       PageHeader · States(Loading · Empty · Error · Forbidden) · ConfirmDialog · RoleChips · Brand · VisuallyHidden · HoverTip(앱 툴팁 — HTML title 대신)
     lib/      labels(코드값 → 말 · 권한 코드 묶음) · format(날짜 · 파일 크기 · 머리글자) · storage(localStorage try/catch)
               · post-login-path(+test: 안전한 returnTo · withReturnTo) · use-debounced(치는 동안 서버를 부르지 않게)
-  layouts/    AuthLayout(좌우 분할 · 화면 설정 단추) · AppShell(routes 로 만든 사이드바 — 넓은 화면은 아이콘 막대로 접기 · 모바일 서랍)
+  layouts/    AuthLayout(좌우 분할 · 화면 설정 단추) · AppShell(routes 로 만든 사이드바 — 넓은 화면은 아이콘 막대로 접기 · 모바일 서랍 · 「관리」 묶음은 접고 펴기, 접은 막대에서는 옆 메뉴)
               WorkspaceSwitcher(받은 초대 수 표시) · AccountMenu(개인 설정 · 비밀번호 변경 · 내 MCP 키 · 로그아웃 — 내 MCP 키는 ?settings=mcp-keys, 시스템 관리자도 2026-11-29) · PreferencesDialog(밝기 · 색 · 언어)
   features/
     auth/        session(세션 · 탭 간 동기화 · signedOutByUser) · guards(RequireAuth · GuestOnly · RequirePlatformRole)
@@ -76,7 +76,7 @@ src/
                  (+access-screen.test)
     workspace/   (더함) audit-log(+test: 거르기 ↔ 주소 · 날짜 → 순간 · 시각 + id 커서) · PersonFilter · AuditPage 거르기
     effort/      공수 집계(2026-11-23) — effort(+test: 조건 ↔ 주소 · 기간(한국 시간) · 요청 값 · 막대 · 차이 기호) · queries · EffortReport(조건 · 합계 · 표 · CSV —
-                 워크스페이스 · 프로젝트 화면이 같이 씀) · EffortPage(/w/:slug/effort) · ProjectEffortPage(…/projects/:projectKey/effort) · effort-screen.test
+                 워크스페이스 · 프로젝트 화면이 같이 씀) · EffortPage(예전 /w/:slug/effort — 지금은 오피스 빌리지의 공수 집계 탭이 EffortReport 를 바로 쓴다) · ProjectEffortPage(…/projects/:projectKey/effort) · effort-screen.test
   pages/      StatusPages — / 이동 · 404 · 403
 ```
 
@@ -85,7 +85,7 @@ src/
 ```
 features/                 (계획)
   project/   queries(쿼리 키 · projectCan) · project-key(+test: key 규칙 · 제안 — api 와 같은 규칙)
-             ProjectsPage(카드 목록 · 보관 탭) · ProjectCards
+             ProjectLists(ArchivedProjects — 오피스 빌리지의 보관함 탭) · ProjectCards
              ProjectLayout(/w/:slug/projects/:projectKey 의 틀 — 프로젝트를 읽어 내려주고, 프로젝트 메뉴를 본문 위 한 줄로) · project-context(useProject)
              ProjectHomePage(프로젝트 홈 = 일감 목록) · ProjectDialog(만들기 · 설정) · RemoveProjectDialog(key 를 입력해 확인)
              use-project-actions(보관 · 복원) · 프로젝트 역할 화면(members)
@@ -111,9 +111,9 @@ features/                 (계획)
 |---|---|---|
 | `/sign-in` · `/sign-up` · `/sign-up/verify` · `/password-reset` · `/password-reset/confirm?email=`(비밀번호 찾기, 2026-11-24) | `guestRoutes` | 로그인하지 않았을 때 (`GuestOnly`). 비밀번호 찾기 화면은 돌아갈 주소(`returnTo`)로 받지 않는다 |
 | `/workspaces/discover` · `/workspaces/new` · `/invitations/:token` | `accountRoutes` | 로그인만 하면 |
-| `/w/:slug`(홈) · `…/members`(`member.read`) · `…/requests`(`member.request.review`) · `…/roles`(`workspace.read`) · `…/settings`(`workspace.settings.manage`) · `…/audit`(`audit.read`) · `…/effort`(`workspace.read` — 공수 집계, 2026-11-23) · `…/mcp-access`(`audit.read` — MCP 접근 기록, 2026-11-23) | `workspaceRoutes` | 줄마다 필요한 권한(`RequireWorkspacePermission`). 멤버가 아니면 api 가 404 로 답하고 화면(`WorkspaceLayout`)은 "워크스페이스를 찾을 수 없습니다"와 찾기 단추를 보인다. 시스템 관리자가 사용 중지한 워크스페이스면 api 가 멤버에게 403 `WORKSPACE_SUSPENDED` 를 주고, 화면은 그 아래 어느 주소든 "사용 중지된 워크스페이스입니다"와 "다른 워크스페이스로"(들어갈 곳)를 보이며 내 정보를 다시 받는다(전환 메뉴에 "사용 중지" 표시) |
+| `/w/:slug`(오피스 빌리지 — 2026-12-13 홈 · 빌리지 · 프로젝트 목록 · 공수 집계를 합침, `?view=effort` · `archived`) · 예전 `…/village` · `…/projects` · `…/effort`(돌리기만) · `…/members`(`member.read`) · `…/requests`(`member.request.review`) · `…/roles`(`workspace.read`) · `…/settings`(`workspace.settings.manage`) · `…/audit`(`audit.read`) · `…/mcp-access`(`audit.read` — MCP 접근 기록, 2026-11-23) | `workspaceRoutes` | 줄마다 필요한 권한(`RequireWorkspacePermission`). 멤버가 아니면 api 가 404 로 답하고 화면(`WorkspaceLayout`)은 "워크스페이스를 찾을 수 없습니다"와 찾기 단추를 보인다. 시스템 관리자가 사용 중지한 워크스페이스면 api 가 멤버에게 403 `WORKSPACE_SUSPENDED` 를 주고, 화면은 그 아래 어느 주소든 "사용 중지된 워크스페이스입니다"와 "다른 워크스페이스로"(들어갈 곳)를 보이며 내 정보를 다시 받는다(전환 메뉴에 "사용 중지" 표시) |
 | `/admin/signup-policy` · `/admin/accounts` · `/admin/workspaces`(탭 `?tab=SUSPENDED` · `PERSONAL` · `ALL`, 기본은 사용 중인 팀) · `/admin/skills`(`?deleted=1`) · `/admin/skills/new` · `/admin/skills/view/:name`(`?tab=revisions&rev=&from=&view=snapshot`) · `/admin/skills/edit/:name`(2026-11-24 — 메뉴에는 목록 하나, `nav` 가 없는 줄은 메뉴에 두지 않는다) | `platformRoutes` | 렐름 역할 system-admin (`RequirePlatformRole`) |
-| `/w/:slug/projects`(목록 · 보관 탭) · `…/projects/:projectKey`(프로젝트 홈 = 일감 목록) · `…/:projectKey/issues/new` · `…/:projectKey/members` · `…/:projectKey/effort`(프로젝트 공수, 2026-11-23) · **일감 하나의 정식 주소(2026-11-24)** `/w/:slug/issues/:number`(탭 `?tab=comments` · `attachments` · `revisions`, 리비전 탭은 `&rev=&from=&view=snapshot`) · `…/issues/:number/edit` · `…/issues/:number/history`(리비전 탭으로 돌림) · **워크스페이스 일감 목록** `/w/:slug/issues`(사이드바 "일감") · **옛 주소** `…/projects/:projectKey/issues/:number`(· `/edit` · `/history`) | `workspaceRoutes` (프로젝트 하나는 `ProjectLayout` 의 `children`, 일감 하나는 `IssueLayout` 의 `children`, 옛 주소는 `LegacyIssueRedirect`) | 프로젝트 독자가 아니면 api 가 404 로 답하고 화면은 "프로젝트를 찾을 수 없습니다"를, 일감을 읽을 수 없으면 "일감을 찾을 수 없습니다"를 보인다. `IssueLayout` 은 일감을 읽어 그 일감의 지금 프로젝트로 `ProjectFrame`(프로젝트 메뉴 한 줄 · 내 권한)을 그리고, 사이드바는 그 프로젝트를 강조한다. `LegacyIssueRedirect` 는 `issue-refs` 로 옛 번호의 지금 번호를 받아 정식 주소로 돌린다. 단추는 서버가 준 `myPermissions` · `myActions` 로만 보인다 |
+| `…/projects/:projectKey`(프로젝트 홈 = 일감 목록) · `…/:projectKey/issues/new` · `…/:projectKey/members` · `…/:projectKey/effort`(프로젝트 공수, 2026-11-23) · **일감 하나의 정식 주소(2026-11-24)** `/w/:slug/issues/:number`(탭 `?tab=comments` · `attachments` · `revisions`, 리비전 탭은 `&rev=&from=&view=snapshot`) · `…/issues/:number/edit` · `…/issues/:number/history`(리비전 탭으로 돌림) · **워크스페이스 일감 목록** `/w/:slug/issues`(사이드바 "일감") · **옛 주소** `…/projects/:projectKey/issues/:number`(· `/edit` · `/history`) | `workspaceRoutes` (프로젝트 하나는 `ProjectLayout` 의 `children`, 일감 하나는 `IssueLayout` 의 `children`, 옛 주소는 `LegacyIssueRedirect`) | 프로젝트 독자가 아니면 api 가 404 로 답하고 화면은 "프로젝트를 찾을 수 없습니다"를, 일감을 읽을 수 없으면 "일감을 찾을 수 없습니다"를 보인다. `IssueLayout` 은 일감을 읽어 그 일감의 지금 프로젝트로 `ProjectFrame`(프로젝트 메뉴 한 줄 · 내 권한)을 그리고, 사이드바는 그 프로젝트를 강조한다. `LegacyIssueRedirect` 는 `issue-refs` 로 옛 번호의 지금 번호를 받아 정식 주소로 돌린다. 단추는 서버가 준 `myPermissions` · `myActions` 로만 보인다 |
 
 - 서버 응답 모양은 `shared/api/types.ts` 한 곳에, 부르는 함수는 `shared/api/endpoints.ts` 에 둔다. 화면은 경로를 직접 적지 않는다.
 - 상태를 바꾸는 요청에는 web-backend 가 준 `XSRF-TOKEN` 쿠키를 `X-XSRF-TOKEN` 헤더로 싣는다(`shared/api/http.ts`).
@@ -176,7 +176,7 @@ npm run lint && npm run typecheck && npm test
 
 > **2026-11-25 더함(관리자 확인 — 일감 #272, [일감 설계 §5](../design/05-issue.md#is-status)):** `issueStatuses` 열하나(등록 · 요구사항 확인요청 · 요구사항 확인완료 · 진행 · 테스트 · 확인요청 · 확인완료 · 보류 · 완료 · 종료 · 취소) · `reviewStatuses` · `confirmStatuses` · `reasonStatuses`(보류 · 취소 · 확인요청 둘), `issue-form.ts` 의 `confirmationOf` · `rejectTargetOf` · `returnsReview` · `canConfirmIssue`(관리자 = 나 또는 `project.manage` — 가리기만) · `needsStatusReason`(확인요청을 되돌릴 때도), `StatusReasonDialog` 의 글 묶음(보류 · 취소 · 확인요청 둘 · 되돌리기 `RETURN`), `IssueReviewBanner`(확인요청에 있을 때 일감 보기 머리 아래 — 관리자에게 확인 완료 · 반려, 그 밖에는 누구를 기다리는지), 상태 바꾸기 메뉴와 `IssueForm` 의 `statusDisabledReason`(관리자가 아니면 확인완료 둘을 꺼 두고 까닭을 적음), 칩 모양 `review`(정보색 테두리 · 모래시계) · `confirmed`(성공색 테두리 · 확인 표시), 알림 셋(`issue.review_requested` · `review_confirmed` · `review_returned`). 시험 `issue-status-screens` · `workspace-issues-screens` · `issue-form` · `describe` · `contrast`.
 
-> **2026-12-13 더함(회사 빌리지 · 팀 사무실 — 일감 #1058, [프로젝트 설계 §6-3](../design/04-project.md#pj-office)):** `features/office/` — `VillagePage`(사이드바 「빌리지」 `/w/:slug/village`) · `TeamOffice`(프로젝트 홈 탭 `view=office`) · `OfficeSheets`(에이전트 · 관리자 · 팀 리포트 옆 패널, 막힘 · 대기의 까닭) · `office-popups.tsx`(장면 안에서 누른 일감 · 일감 목록은 다른 화면으로 가지 않고 창으로 — 창 안의 단추로만 일감 · 목록 화면, 장면 전체 화면) · `scene.tsx`(장면 틀 · HUD · 캐릭터) · `office-art.ts`(이름 해시로 캐릭터 · 건물 · 배경 고르기). 그림은 `public/office/`(webp), 장면 색은 `theme/tokens.ts` 의 `officeScene`. `projectApi.office` · `workspaceApi.village`, 이름공간 `office`. 시험 `office-art.test.ts` · `office-screens.test.tsx`.
+> **2026-12-13 더함(회사 빌리지 · 팀 사무실 — 일감 #1058, [프로젝트 설계 §6-3](../design/04-project.md#pj-office)):** `features/office/` — `VillagePage`(2026-12-13 일감 #1073 부터 `OfficeVillagePage` — 워크스페이스 첫 화면 「오피스 빌리지」 `/w/:slug`: 탭 빌리지 · 공수 집계 · 보관함, 건물 카드, 회사 카드 → `workspace/WorkspaceInfo.tsx` 의 회사 정보 · 내 역할 창, 예전 주소는 `LegacyVillageRedirect`) · `TeamOffice`(프로젝트 홈 탭 `view=office`) · `OfficeSheets`(에이전트 · 관리자 · 팀 리포트 옆 패널, 막힘 · 대기의 까닭) · `office-popups.tsx`(장면 안에서 누른 일감 · 일감 목록은 다른 화면으로 가지 않고 창으로 — 창 안의 단추로만 일감 · 목록 화면, 장면 전체 화면) · `scene.tsx`(장면 틀 · HUD · 캐릭터) · `office-art.ts`(이름 해시로 캐릭터 · 건물 · 배경 고르기). 그림은 `public/office/`(webp), 장면 색은 `theme/tokens.ts` 의 `officeScene`. `projectApi.office` · `workspaceApi.village`, 이름공간 `office`. 시험 `office-art.test.ts` · `office-screens.test.tsx`.
 
 > **2026-12-11 더함(WBS · 칸반 — 일감 #1019 · #1020, [일감 설계 §13.2](../design/05-issue.md#is-plan)):** `features/issue/plan/` — `WbsView`(간트 · 끌어서 날짜 · 연결 · 하위) · `BoardView`(칸반 · 끌어서 상태 · 카드 간단/상세) · `wbs-model.ts` · `board-model.ts`(계산 — 화면 없이 시험) · `pointer-drag.ts`(라이브러리 없는 포인터 끌기 — 손가락은 길게 누르기, Esc, 놓은 뒤 click 먹기, 기본 끌기 막기 · `useEdgeScroll` 가장자리 자동 밀기) · `plan-colors.ts`(다크에서도 맞는 sx 밖 색) · `use-plan-actions.ts`(고치기 · 연결 걸기 · 풀기 뒤 다시 읽기). `ProjectHomePage` 의 탭(주소 `view=wbs|board`), `issueApi.plan` · `useIssuePlanQuery` · `IssuePlan`, localStorage `moai-works.board-card`. 시험 `plan-model.test.ts`.
 

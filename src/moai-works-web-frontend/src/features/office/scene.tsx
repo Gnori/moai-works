@@ -201,12 +201,15 @@ export function HudChip({
   color,
   onClick,
   to,
+  wideOnly = false,
 }: {
   label: string;
   value: ReactNode;
   color?: string;
   onClick?: () => void;
   to?: string;
+  /** 휴대폰에서는 숨긴다 — 아래 칩이 두 줄로 넘쳐 「밀어서 둘러보기」를 가리지 않게 */
+  wideOnly?: boolean;
 }) {
   const content = (
     <>
@@ -232,6 +235,7 @@ export function HudChip({
       '&:hover': { transform: 'translateY(-1px)' },
       transition: 'transform .15s',
     },
+    wideOnly && { display: { xs: 'none', sm: 'inline-flex' } },
   ] as const;
   if (to) {
     return (

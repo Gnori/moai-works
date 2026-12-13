@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 
-import { newIssuePath, projectsPath } from '@/app/routes';
+import { newIssuePath, villagePath } from '@/app/routes';
 import { IssueList } from '@/features/issue/IssueList';
 import { BoardView } from '@/features/issue/plan/BoardView';
 import { WbsView } from '@/features/issue/plan/WbsView';
@@ -119,7 +119,7 @@ export function ProjectHomePage() {
           slug={workspace.slug}
           project={project}
           onClose={() => setRemoving(false)}
-          onRemoved={() => void navigate(`${projectsPath(workspace.slug)}?tab=archived`, { replace: true })}
+          onRemoved={() => void navigate(villagePath(workspace.slug, 'archived'), { replace: true })}
         />
       )}
     </>
