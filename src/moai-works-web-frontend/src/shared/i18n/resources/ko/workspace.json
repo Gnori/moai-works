@@ -482,7 +482,8 @@
       "emptyTitle": "아직 모듈이 없습니다",
       "emptyBody": "모듈(예: api · web-backend · web-frontend · infra · docs)을 더하면 일감마다 무엇을 고치는지 고를 수 있습니다.",
       "emptyBodyReader": "이 프로젝트에는 아직 모듈이 없습니다."
-    }
+    },
+    "crumbs": "위치"
   },
   "joinPolicy": {
     "APPROVAL": "관리자 승인 후 가입",

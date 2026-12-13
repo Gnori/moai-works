@@ -32,6 +32,7 @@ import { useWorkspace } from '@/features/workspace/workspace-context';
 import { useLabels } from '@/shared/lib/labels';
 import { PageHeader } from '@/shared/ui/PageHeader';
 
+import { ProjectCrumbs } from './ProjectCrumbs';
 import { ProjectDialog } from './ProjectDialog';
 import { useProject } from './project-context';
 import { projectViewOf, type ProjectView } from './project-views';
@@ -68,7 +69,7 @@ export function ProjectHomePage() {
   return (
     <>
       <PageHeader
-        eyebrow={`${workspace.name} · ${t('projects.title')}`}
+        eyebrow={<ProjectCrumbs project={project} here />}
         title={project.name}
         description={project.description ?? undefined}
         actions={

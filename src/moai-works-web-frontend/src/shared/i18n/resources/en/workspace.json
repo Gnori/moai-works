@@ -482,7 +482,8 @@
       "emptyTitle": "No modules yet",
       "emptyBody": "Add modules (e.g. api · web-backend · web-frontend · infra · docs) so each issue can say what it changes.",
       "emptyBodyReader": "This project has no modules yet."
-    }
+    },
+    "crumbs": "Location"
   },
   "joinPolicy": {
     "APPROVAL": "Join after admin approval",

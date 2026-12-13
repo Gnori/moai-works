@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 interface Props {
   title: string;
   description?: ReactNode;
-  /** 제목 위 작은 글씨 (예: 워크스페이스 이름) */
+  /** 제목 위 작은 글씨 (예: 워크스페이스 이름). 글이 아니면(위치 줄 등) 감싸지 않고 그대로 둔다 */
   eyebrow?: ReactNode;
   actions?: ReactNode;
 }
@@ -20,10 +20,12 @@ export function PageHeader({ title, description, eyebrow, actions }: Props) {
       sx={{ alignItems: { xs: 'flex-start', sm: 'flex-end' }, justifyContent: 'space-between', mb: 3 }}
     >
       <Box sx={{ minWidth: 0 }}>
-        {eyebrow && (
+        {typeof eyebrow === 'string' ? (
           <Typography variant="overline" sx={{ color: 'text.secondary', display: 'block', mb: 0.5 }}>
             {eyebrow}
           </Typography>
+        ) : (
+          eyebrow && <Box sx={{ mb: 0.5 }}>{eyebrow}</Box>
         )}
         <Typography variant="h4" component="h1" sx={{ textWrap: 'balance' }}>
           {title}

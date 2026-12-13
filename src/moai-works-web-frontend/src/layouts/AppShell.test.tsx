@@ -160,6 +160,30 @@ describe('사이드바 메뉴', () => {
     }
   });
 
+  it('접은 막대 — 따로 펼치기 단추 없이 로고를 누르면 펼친다, 「관리」는 마우스를 올리면 옆에 하위 메뉴 (일감 #1077)', async () => {
+    window.localStorage.setItem('moai-works.sidebar-collapsed', '1');
+    try {
+      session.me = me([]);
+      vi.mocked(workspaceApi.detail).mockResolvedValue(workspace(['workspace.read', 'member.read']));
+      renderAt('/w/team-a');
+      const nav = screen.getByRole('navigation', { name: '주 메뉴' });
+      const manage = await within(nav).findByRole('button', { name: '관리' });
+      expect(screen.getAllByRole('button', { name: '메뉴 펼치기' })).toHaveLength(1);
+      fireEvent.mouseEnter(manage);
+      const menu = await screen.findByRole('menu', { name: '관리' });
+      expect(manage).toHaveAttribute('aria-expanded', 'true');
+      expect(within(menu).getByRole('menuitem', { name: '멤버' })).toHaveAttribute('href', '/w/team-a/members');
+      fireEvent.keyDown(menu, { key: 'Escape' });
+      await waitFor(() => expect(screen.queryByRole('menu', { name: '관리' })).not.toBeInTheDocument());
+      expect(manage).toHaveFocus();
+      fireEvent.click(screen.getByRole('button', { name: '메뉴 펼치기' }));
+      expect(await screen.findByRole('button', { name: '메뉴 접기' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: '메뉴 펼치기' })).not.toBeInTheDocument();
+    } finally {
+      window.localStorage.removeItem('moai-works.sidebar-collapsed');
+    }
+  });
+
   it('시스템 관리자 계정은 시스템 관리 메뉴만', () => {
     session.me = me(['system-admin']);
     renderAt('/admin/accounts');

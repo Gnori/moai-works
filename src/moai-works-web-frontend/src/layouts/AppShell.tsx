@@ -2,9 +2,10 @@ import AdminPanelSettingsRounded from '@mui/icons-material/AdminPanelSettingsRou
 import ExpandLessRounded from '@mui/icons-material/ExpandLessRounded';
 import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
 import KeyboardDoubleArrowLeftRounded from '@mui/icons-material/KeyboardDoubleArrowLeftRounded';
-import KeyboardDoubleArrowRightRounded from '@mui/icons-material/KeyboardDoubleArrowRightRounded';
 import MenuRounded from '@mui/icons-material/MenuRounded';
 import Box from '@mui/material/Box';
+import ButtonBase from '@mui/material/ButtonBase';
+import ClickAwayListener from '@mui/material/ClickAwayListener';
 import Collapse from '@mui/material/Collapse';
 import Divider from '@mui/material/Divider';
 import Drawer from '@mui/material/Drawer';
@@ -14,14 +15,16 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import ListSubheader from '@mui/material/ListSubheader';
-import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
+import MenuList from '@mui/material/MenuList';
+import Paper from '@mui/material/Paper';
+import Popper from '@mui/material/Popper';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
-import { Suspense, useState, type ReactElement } from 'react';
+import { Suspense, useEffect, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matchPath, NavLink, Outlet, useLocation, useMatch } from 'react-router';
 
@@ -114,7 +117,8 @@ function inGroup(pathname: string, items: NavItem[]): boolean {
 
 /**
  * 메뉴 묶음 — 「관리」(일감 #1074, 사용자: 「멤버, 가입신청, 역할과 권한, 설정, MCP 키, 감사 기록, 접근 기록은 관리 메뉴 만들고 그 하위 메뉴로 넣자」).
- * 펼친 사이드바는 접고 펴는 목록, 아이콘만 남긴 사이드바는 누르면 옆에 하위 메뉴가 뜬다. 지금 화면이 그 아래면 펼친 채로 열린다.
+ * 펼친 사이드바는 접고 펴는 목록, 아이콘만 남긴 사이드바는 마우스를 올리면(또는 누르거나 → · Enter) 옆에 하위 메뉴가 뜬다(2026-12-13 일감 #1077 —
+ * 사용자 「관리 아이콘 마우스 올리면 서브 메뉴들 나와야지」). 마우스가 아이콘 · 메뉴 밖으로 나가면 잠깐 뒤 닫는다. 지금 화면이 그 아래면 펼친 채로 열린다.
  */
 function NavGroup({ label, icon, items, onNavigate, compact }: { label: string; icon: ReactElement; items: NavItem[]; onNavigate?: () => void; compact: boolean }) {
   const { t } = useTranslation();
@@ -123,50 +127,95 @@ function NavGroup({ label, icon, items, onNavigate, compact }: { label: string; 
   // 고른 적이 없으면 지금 화면이 그 아래일 때 펼친다
   const [chosen, setChosen] = useState<boolean | null>(null);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  // 키보드로 열었으면 첫 항목에 초점을 준다(마우스로 열었으면 초점을 옮기지 않는다)
+  const [byKey, setByKey] = useState(false);
+  const closeTimer = useRef<number | undefined>(undefined);
+  const buttonRef = useRef<HTMLDivElement>(null);
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
   const expanded = chosen ?? active;
   const id = 'nav-group-manage';
 
   if (compact) {
+    const show = (el: HTMLElement, key: boolean) => {
+      window.clearTimeout(closeTimer.current);
+      setByKey(key);
+      setAnchor(el);
+    };
+    const hideSoon = () => {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = window.setTimeout(() => setAnchor(null), 200);
+    };
+    const hide = (refocus: boolean) => {
+      window.clearTimeout(closeTimer.current);
+      setAnchor(null);
+      if (refocus) {
+        buttonRef.current?.focus();
+      }
+    };
     return (
       <>
-        <CompactTip compact title={label}>
-          <ListItemButton
-            onClick={(e) => setAnchor(e.currentTarget)}
-            aria-label={label}
-            aria-haspopup="menu"
-            aria-expanded={anchor ? true : undefined}
-            aria-controls={anchor ? id : undefined}
-            className={active ? 'active' : undefined}
-            sx={navItemSx(true)}
-          >
-            <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>{icon}</ListItemIcon>
-          </ListItemButton>
-        </CompactTip>
-        <Menu
-          id={id}
-          anchorEl={anchor}
-          open={Boolean(anchor)}
-          onClose={() => setAnchor(null)}
-          anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-          transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+        <ListItemButton
+          ref={buttonRef}
+          onMouseEnter={(e) => show(e.currentTarget, false)}
+          onMouseLeave={hideSoon}
+          onClick={(e) => (anchor ? hide(false) : show(e.currentTarget, e.detail === 0))}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') {
+              e.preventDefault();
+              show(e.currentTarget, true);
+            }
+          }}
+          aria-label={label}
+          aria-haspopup="menu"
+          aria-expanded={anchor ? true : undefined}
+          aria-controls={anchor ? id : undefined}
+          className={active ? 'active' : undefined}
+          sx={navItemSx(true)}
         >
-          <ListSubheader sx={{ lineHeight: '32px', fontSize: 12, fontWeight: 700 }}>{label}</ListSubheader>
-          {items.map((item) => (
-            <MenuItem
-              key={item.to}
-              component={NavLink}
-              to={item.to}
-              selected={inGroup(pathname, [item])}
-              onClick={() => {
-                setAnchor(null);
-                onNavigate?.();
-              }}
-            >
-              <ListItemIcon>{item.meta.icon}</ListItemIcon>
-              {t(`nav.${item.meta.label}`)}
-            </MenuItem>
-          ))}
-        </Menu>
+          <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>{icon}</ListItemIcon>
+        </ListItemButton>
+        <Popper
+          open={Boolean(anchor)}
+          anchorEl={anchor}
+          placement="right-start"
+          modifiers={[{ name: 'offset', options: { offset: [-4, 6] } }]}
+          sx={{ zIndex: (theme) => theme.zIndex.modal }}
+        >
+          <ClickAwayListener onClickAway={(e) => !buttonRef.current?.contains(e.target as Node) && hide(false)}>
+            <Paper elevation={8} onMouseEnter={() => window.clearTimeout(closeTimer.current)} onMouseLeave={hideSoon} sx={{ minWidth: 200, py: 0.5 }}>
+              <MenuList
+                id={id}
+                autoFocusItem={byKey}
+                aria-label={label}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape' || e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    hide(true);
+                  } else if (e.key === 'Tab') {
+                    hide(false);
+                  }
+                }}
+                subheader={<ListSubheader sx={{ lineHeight: '32px', fontSize: 12, fontWeight: 700 }}>{label}</ListSubheader>}
+              >
+                {items.map((item) => (
+                  <MenuItem
+                    key={item.to}
+                    component={NavLink}
+                    to={item.to}
+                    selected={inGroup(pathname, [item])}
+                    onClick={() => {
+                      hide(false);
+                      onNavigate?.();
+                    }}
+                  >
+                    <ListItemIcon>{item.meta.icon}</ListItemIcon>
+                    {t(`nav.${item.meta.label}`)}
+                  </MenuItem>
+                ))}
+              </MenuList>
+            </Paper>
+          </ClickAwayListener>
+        </Popper>
       </>
     );
   }
@@ -272,11 +321,11 @@ function SidebarContent({ onNavigate, compact = false, onToggle }: { onNavigate?
     <Stack sx={{ height: '100%' }}>
       {compact ? (
         <Stack spacing={1} sx={{ alignItems: 'center', pt: 2, pb: 1 }}>
-          <BrandMark size={30} />
+          {/* 접은 막대에서는 로고가 펼치기 단추다 — 따로 » 단추를 두지 않는다(일감 #1077, 사용자 「메뉴 펼치기는 이 상태에선 없어야지? A 아이콘 클릭하면 열리개헤」) */}
           <Tooltip title={t('nav.expandMenu')} placement="right">
-            <IconButton size="small" onClick={onToggle} aria-label={t('nav.expandMenu')} aria-expanded={false}>
-              <KeyboardDoubleArrowRightRounded fontSize="small" />
-            </IconButton>
+            <ButtonBase onClick={onToggle} aria-label={t('nav.expandMenu')} aria-expanded={false} sx={{ borderRadius: 1.5 }}>
+              <BrandMark size={30} />
+            </ButtonBase>
           </Tooltip>
         </Stack>
       ) : (

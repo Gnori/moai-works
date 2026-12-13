@@ -86,7 +86,7 @@ src/
 features/                 (계획)
   project/   queries(쿼리 키 · projectCan) · project-key(+test: key 규칙 · 제안 — api 와 같은 규칙)
              ProjectLists(ArchivedProjects — 오피스 빌리지의 보관함 탭) · ProjectCards
-             ProjectLayout(/w/:slug/projects/:projectKey 의 틀 — 프로젝트를 읽어 내려주고, 첫 화면이 아니면 「← 프로젝트 이름」 한 줄) · ProjectHomePage(탭 팀 사무실 · 일감 · WBS · 칸반 보드 · 공수 + 「관리 ▾」, project-views.ts — 일감 #1076) · project-context(useProject)
+             ProjectLayout(/w/:slug/projects/:projectKey 의 틀 — 프로젝트를 읽어 내려주고, 첫 화면이 아니면 위치 줄 「워크스페이스 › 프로젝트」 — ProjectCrumbs, 일감 #1077) · ProjectHomePage(탭 팀 사무실 · 일감 · WBS · 칸반 보드 · 공수 + 「관리 ▾」, project-views.ts — 일감 #1076) · project-context(useProject)
              ProjectHomePage(프로젝트 홈 = 일감 목록) · ProjectDialog(만들기 · 설정) · RemoveProjectDialog(key 를 입력해 확인)
              use-project-actions(보관 · 복원) · 프로젝트 역할 화면(members)
   issue/     queries · issue-labels(유형 · 상태 이름) · 일감 목록(필터 · 정렬 · 쪽)

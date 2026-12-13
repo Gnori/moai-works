@@ -208,8 +208,11 @@ describe('정본 주소 /w/:slug/issues/:number', () => {
     expect(await screen.findByText('일감 보기 자리')).toBeInTheDocument();
     expect(issueApi.detail).toHaveBeenCalledWith('a', 57);
     expect(projectApi.detail).toHaveBeenCalledWith('a', 'moai-works');
-    const nav = screen.getByRole('navigation', { name: '프로젝트 메뉴' });
-    expect(within(nav).getByRole('link', { name: '모아이 웍스' })).toHaveAttribute('href', '/w/a/projects/moai-works');
+    // 위치 줄 「워크스페이스 › 프로젝트」 — 워크스페이스는 오피스 빌리지로, 프로젝트는 그 홈으로 (일감 #1077)
+    const crumbs = screen.getByRole('navigation', { name: '위치' });
+    expect(within(crumbs).getByRole('link', { name: 'A' })).toHaveAttribute('href', '/w/a');
+    expect(within(crumbs).getByRole('link', { name: '모아이 웍스' })).toHaveAttribute('href', '/w/a/projects/moai-works');
+    expect(within(crumbs).getByRole('link', { name: '모아이 웍스' })).not.toHaveAttribute('aria-current');
   });
 
   it('없거나 읽을 수 없는 일감(404)은 "찾을 수 없습니다"와 워크스페이스 일감 목록으로 가는 단추', async () => {
