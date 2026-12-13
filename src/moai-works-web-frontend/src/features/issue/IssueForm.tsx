@@ -70,6 +70,8 @@ interface Props {
    * 다른 프로젝트를 고르면 상위 일감 · 관련 모듈 칸을 꺼 둔다 — 옮기면서 서버가 정한다(상위가 남으면 끊고, 모듈은 같은 key 만 남긴다)
    */
   projectOptions?: ProjectRef[];
+  /** 새 일감 — 속성 칸 맨 위에 둘 프로젝트 고르기(바꾸면 그 프로젝트의 새 일감 화면으로, 일감 #1084). projectOptions 와 함께 주지 않는다 */
+  projectSlot?: ReactNode;
   /** 고를 수 있는 상태 — 새 일감은 보류 · 취소 · 확인요청 · 확인완료를 뺀다(만든 뒤 바꾼다). 주지 않으면 모두 */
   statusOptions?: readonly IssueStatus[];
   /**
@@ -162,7 +164,7 @@ function AgentSessionField({ value, onChange, options, error }: {
  * 새 일감 · 고치기 화면이 같이 쓴다. 넓은 화면에서는 설명 오른쪽에 속성을, 좁은 화면에서는 제목 바로 아래에 속성을 둔다.
  * 관리자는 issue.manager.assign 이 없으면 꺼 둔다(서버도 같은 규칙으로 막는다).
  */
-export function IssueForm({ slug, project, value, onChange, initialLabels, types, errors, selfNumber, managerHelp, extra, upload, prefillOnMount = false, projectOptions, statusOptions = issueStatuses, statusDisabledReason, statusNote }: Props) {
+export function IssueForm({ slug, project, value, onChange, initialLabels, types, errors, selfNumber, managerHelp, extra, upload, prefillOnMount = false, projectOptions, projectSlot, statusOptions = issueStatuses, statusDisabledReason, statusNote }: Props) {
   const { t } = useTranslation('issue');
   const labels = useLabels();
   const typeName = useIssueTypeName();
@@ -292,6 +294,7 @@ export function IssueForm({ slug, project, value, onChange, initialLabels, types
           <CardHeader title={t('form.fieldsTitle')} />
           <CardContent>
             <Stack spacing={2.25}>
+              {projectSlot}
               {projectOptions && (
                 <TextField
                   select

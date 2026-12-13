@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import ListItemText from '@mui/material/ListItemText';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -21,7 +22,15 @@ import type { IssueType } from '@/shared/api/types';
 import { PathTitle } from '@/shared/ui/PathTitle';
 import { ForbiddenState, LoadingState } from '@/shared/ui/States';
 
-import { buildIssueCreate, creatableStatuses, dateProblems, emptyIssueForm, estimateProblem, issueErrorField, type IssueFormValues } from './issue-form';
+import {
+  buildIssueCreate,
+  creatableStatuses,
+  dateProblems,
+  emptyIssueForm,
+  estimateProblem,
+  issueErrorField,
+  type IssueFormValues,
+} from './issue-form';
 import { IssueForm, type IssueFormErrors } from './IssueForm';
 import { parseIssueNumber, storeIssue, useIssueQuery, useIssueTypesQuery } from './queries';
 import { useEditorUpload } from './use-attachment-upload';
@@ -67,7 +76,11 @@ export function NewIssuePage() {
   );
 }
 
-function NewIssueForm({ types, initial, parent }: {
+function NewIssueForm({
+  types,
+  initial,
+  parent,
+}: {
   types: IssueType[] | undefined;
   initial: IssueFormValues;
   parent: { number: number; title: string } | null;
@@ -176,25 +189,31 @@ function NewIssueForm({ types, initial, parent }: {
           </Button>
         </Stack>
       </Stack>
-      <TextField
-        select
-        label={t('create.project')}
-        value={project.key}
-        onChange={(event) => switchProject(event.target.value)}
-        helperText={t('create.projectHelp')}
-        size="small"
-        sx={{ mb: 2, width: '100%', maxWidth: 420 }}
-      >
-        {choices.map((p) => (
-          <MenuItem key={p.key} value={p.key}>
-            {p.name}
-          </MenuItem>
-        ))}
-      </TextField>
       <IssueForm
         slug={workspace.slug}
         project={project}
         value={form}
+        projectSlot={
+          <TextField
+            select
+            label={t('create.project')}
+            value={project.key}
+            onChange={(event) => switchProject(event.target.value)}
+            helperText={t('create.projectHelp')}
+            // 칸에는 이름만(목록 줄은 이름 + 주소 이름 두 줄이라 그대로 그리면 칸이 높아진다)
+            slotProps={{ select: { renderValue: (key) => choices.find((p) => p.key === key)?.name ?? String(key) } }}
+          >
+            {choices.map((p) => (
+              <MenuItem key={p.key} value={p.key}>
+                <ListItemText
+                  primary={p.name}
+                  secondary={p.key !== p.name ? p.key : undefined}
+                  slotProps={{ secondary: { sx: { fontFamily: 'monospace' } } }}
+                />
+              </MenuItem>
+            ))}
+          </TextField>
+        }
         onChange={change}
         initialLabels={{ manager: null, assignee: null, parent }}
         types={types}
