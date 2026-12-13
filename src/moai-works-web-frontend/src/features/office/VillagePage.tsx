@@ -1,4 +1,5 @@
 import AddRounded from '@mui/icons-material/AddRounded';
+import DomainAddRounded from '@mui/icons-material/DomainAddRounded';
 import GroupsRounded from '@mui/icons-material/GroupsRounded';
 import LockRounded from '@mui/icons-material/LockRounded';
 import Alert from '@mui/material/Alert';
@@ -17,9 +18,9 @@ import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Navigate, Link as RouterLink, useLocation, useNavigate, useSearchParams } from 'react-router';
 
-import { projectPath, villagePath, workspacePath, type VillageView } from '@/app/routes';
+import { newIssuePath, projectPath, villagePath, workspacePath, type VillageView } from '@/app/routes';
 import { useCan } from '@/features/auth/access';
 import { EffortReport } from '@/features/effort/EffortReport';
 import { IssueList } from '@/features/issue/IssueList';
@@ -75,7 +76,13 @@ export function OfficeVillagePage() {
   const view: VillageView = asked === 'issues' || asked === 'effort' ? asked : asked === 'archived' && canManage ? 'archived' : 'village';
   const [creating, setCreating] = useState(() => canCreate && params.get('new') === '1');
   const [removing, setRemoving] = useState<ProjectSummary | null>(null);
-  const create = canCreate ? () => setCreating(true) : undefined;
+  const create = canCreate && view === 'village' ? () => setCreating(true) : undefined;
+  // 새 일감 — 모든 탭에(사용자 「빌리지 페이지에 새일감 등록 버튼이 없다」, 일감 #1083). 일감 탭에서 프로젝트 하나로 걸러 두었으면 그 프로젝트, 아니면 만들 수 있는 첫 프로젝트로 연다
+  // (새 일감 화면에서 프로젝트를 바꿀 수 있다). 만들 수 있는 프로젝트가 없으면 단추도 없다 — 판정은 서버가 준 myActions
+  const projects = useProjectsQuery(workspace.slug);
+  const creatable = (projects.data ?? []).filter((project) => project.myActions.includes('createIssue'));
+  const filteredProjects = view === 'issues' ? params.getAll('project') : [];
+  const issueTarget = (filteredProjects.length === 1 ? creatable.find((project) => project.key === filteredProjects[0]) : undefined) ?? creatable[0];
 
   const changeView = (next: VillageView) =>
     setParams(
@@ -119,10 +126,35 @@ export function OfficeVillagePage() {
           <Tab value="effort" label={t('hub.effort')} />
           {canManage && <Tab value="archived" label={t('hub.archived')} />}
         </Tabs>
+        {issueTarget && (
+          <>
+            <Button
+              component={RouterLink}
+              to={newIssuePath(workspace.slug, issueTarget.key)}
+              variant="contained"
+              size="small"
+              startIcon={<AddRounded />}
+              sx={{ display: { xs: 'none', sm: 'inline-flex' }, flexShrink: 0 }}
+            >
+              {t('hub.newIssue')}
+            </Button>
+            <HoverTip title={t('hub.newIssue')}>
+              <IconButton
+                component={RouterLink}
+                to={newIssuePath(workspace.slug, issueTarget.key)}
+                color="primary"
+                aria-label={t('hub.newIssue')}
+                sx={{ display: { xs: 'inline-flex', sm: 'none' }, flexShrink: 0 }}
+              >
+                <AddRounded />
+              </IconButton>
+            </HoverTip>
+          </>
+        )}
         {create && (
           <>
             <Button
-              variant="contained"
+              variant="outlined"
               size="small"
               startIcon={<AddRounded />}
               onClick={create}
@@ -137,7 +169,7 @@ export function OfficeVillagePage() {
                 aria-label={t('hub.create')}
                 sx={{ display: { xs: 'inline-flex', sm: 'none' }, flexShrink: 0 }}
               >
-                <AddRounded />
+                <DomainAddRounded />
               </IconButton>
             </HoverTip>
           </>

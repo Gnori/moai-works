@@ -8,7 +8,7 @@ import '@/shared/i18n/i18n';
 import { WorkspaceProvider } from '@/features/workspace/workspace-context';
 import { issueApi, projectApi, workspaceApi } from '@/shared/api/endpoints';
 import type * as Endpoints from '@/shared/api/endpoints';
-import type { IssuePage, OfficeAgent, ProjectDetail, ProjectOffice, Village, WorkspaceDetail } from '@/shared/api/types';
+import type { IssuePage, OfficeAgent, ProjectDetail, ProjectOffice, ProjectSummary, Village, WorkspaceDetail } from '@/shared/api/types';
 import { ConfirmProvider } from '@/shared/ui/ConfirmDialog';
 import { AppearanceProvider } from '@/theme/AppearanceProvider';
 
@@ -224,6 +224,35 @@ describe('오피스 빌리지 (일감 #1058 · #1073)', () => {
     fireEvent.click(within(info).getByRole('button', { name: '닫기' }));
     fireEvent.click(await screen.findByRole('tab', { name: '보관함' }));
     expect(screen.getByTestId('where').textContent).toBe('/w/a?view=archived');
+  });
+
+  it('새 일감 단추 — 만들 수 있는 첫 프로젝트로, 일감 탭에서 프로젝트 하나로 걸렀으면 그 프로젝트로. 만들 수 있는 곳이 없으면 단추도 없다 (일감 #1083)', async () => {
+    const p = (key: string, actions: string[]) => ({ key, name: key, myActions: actions }) as unknown as ProjectSummary;
+    vi.mocked(projectApi.list).mockResolvedValue([p('ro', []), p('echo', ['createIssue']), p('web', ['createIssue'])]);
+    const { unmount } = render(
+      <Providers path="/w/a">
+        <OfficeVillagePage />
+      </Providers>,
+    );
+    expect((await screen.findAllByRole('link', { name: '새 일감' }))[0]).toHaveAttribute('href', '/w/a/projects/echo/issues/new');
+    unmount();
+
+    const second = render(
+      <Providers path="/w/a?view=issues&project=web">
+        <OfficeVillagePage />
+      </Providers>,
+    );
+    expect((await screen.findAllByRole('link', { name: '새 일감' }))[0]).toHaveAttribute('href', '/w/a/projects/web/issues/new');
+    second.unmount();
+
+    vi.mocked(projectApi.list).mockResolvedValue([p('ro', [])]);
+    render(
+      <Providers path="/w/a">
+        <OfficeVillagePage />
+      </Providers>,
+    );
+    expect(await screen.findByRole('heading', { name: '회사 A' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '새 일감' })).not.toBeInTheDocument();
   });
 
   it('예전 주소 — /projects · /village 는 빌리지(?tab=archived 면 보관함), /effort 는 공수 집계 탭', () => {

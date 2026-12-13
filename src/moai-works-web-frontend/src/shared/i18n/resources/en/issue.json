@@ -312,7 +312,10 @@
     "title": "New issue",
     "description": "Choose a type and a title to create an issue. If you leave the manager empty, you become the manager.",
     "submit": "Create",
-    "created": "Created issue #{{number}}."
+    "created": "Created issue #{{number}}.",
+    "project": "Project",
+    "projectHelp": "Switching keeps the title and description; type, people and modules reset.",
+    "parentNote": "Created under parent issue #{{number}} {{title}}."
   },
   "form": {
     "fieldsTitle": "Properties",

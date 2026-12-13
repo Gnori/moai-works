@@ -312,7 +312,10 @@
     "title": "새 일감",
     "description": "유형과 제목을 정해 일감을 만듭니다. 관리자를 비워 두면 내가 관리자가 됩니다.",
     "submit": "만들기",
-    "created": "#{{number}} 일감을 만들었습니다."
+    "created": "#{{number}} 일감을 만들었습니다.",
+    "project": "프로젝트",
+    "projectHelp": "바꾸면 제목 · 설명은 그대로, 유형 · 사람 · 모듈은 다시 고릅니다.",
+    "parentNote": "상위 일감 #{{number}} {{title}} 아래에 만듭니다."
   },
   "form": {
     "fieldsTitle": "속성",

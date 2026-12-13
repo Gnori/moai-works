@@ -157,6 +157,7 @@
     "issues": "Issues",
     "effort": "Effort",
     "archived": "Archive",
-    "create": "New project"
+    "create": "New project",
+    "newIssue": "New issue"
   }
 }

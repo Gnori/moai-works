@@ -1,19 +1,24 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
+import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 
-import { issuePath, projectIssuesPath } from '@/app/routes';
+import { issuePath, newIssuePath, projectIssuesPath } from '@/app/routes';
+import { useProjectPath } from '@/features/project/ProjectCrumbs';
 import { useProject } from '@/features/project/project-context';
+import { useProjectsQuery } from '@/features/project/queries';
 import { useWorkspace } from '@/features/workspace/workspace-context';
 import { issueApi } from '@/shared/api/endpoints';
 import { errorMessage, isApiError } from '@/shared/api/http';
 import type { IssueType } from '@/shared/api/types';
+import { PathTitle } from '@/shared/ui/PathTitle';
 import { ForbiddenState, LoadingState } from '@/shared/ui/States';
 
 import { buildIssueCreate, creatableStatuses, dateProblems, emptyIssueForm, estimateProblem, issueErrorField, type IssueFormValues } from './issue-form';
@@ -30,6 +35,7 @@ function defaultType(types: IssueType[]): string {
 /**
  * 새 일감 — 유형 · 제목 · 설명 · 상태 · 관리자 · 담당자 · 상위 일감 · 날짜를 정해 만든다(moai-wiki 의 새 페이지 자리).
  * ?parent=12 로 들어오면 그 일감 아래에 만든다. 만들 수 있는지는 서버가 준 이 프로젝트의 "할 수 있는 일"(createIssue)로만 가린다.
+ * 맨 위에서 프로젝트를 바꿀 수 있다(일감 #1083 — 사용자 「새일감 등록화면에 프로젝트 선택하는 부분이 없는데?」) — 그 프로젝트의 새 일감 화면으로 가며 쓰던 제목 · 설명을 가져간다.
  */
 export function NewIssuePage() {
   const { workspace } = useWorkspace();
@@ -38,6 +44,8 @@ export function NewIssuePage() {
   const parentNumber = parseIssueNumber(params.get('parent') ?? undefined);
   const parent = useIssueQuery(workspace.slug, parentNumber);
   const types = useIssueTypesQuery(workspace.slug, project.key);
+  // 다른 프로젝트에서 바꿔 들어왔으면 쓰던 제목 · 설명
+  const draft = (useLocation().state as { draft?: Pick<IssueFormValues, 'title' | 'description'> } | null)?.draft;
 
   if (!project.myActions.includes('createIssue')) {
     return <ForbiddenState />;
@@ -48,7 +56,15 @@ export function NewIssuePage() {
   }
   // 상위 일감은 같은 프로젝트여야 한다(서버가 막는다) — 다른 프로젝트의 번호로 들어오면 상위 없이 연다
   const parentRef = parent.data && parent.data.project.key === project.key ? { number: parent.data.number, title: parent.data.title } : null;
-  return <NewIssueForm types={types.data} initial={emptyIssueForm(defaultType(types.data ?? []), parentRef?.number ?? null)} parent={parentRef} />;
+  return (
+    <NewIssueForm
+      // 프로젝트를 바꾸면 양식을 새로 연다(유형 · 사람 · 모듈은 프로젝트마다 다르다)
+      key={project.key}
+      types={types.data}
+      initial={{ ...emptyIssueForm(defaultType(types.data ?? []), parentRef?.number ?? null), ...draft }}
+      parent={parentRef}
+    />
+  );
 }
 
 function NewIssueForm({ types, initial, parent }: {
@@ -79,6 +95,21 @@ function NewIssueForm({ types, initial, parent }: {
   };
 
   const backTo = parent ? issuePath(workspace.slug, parent.number) : projectIssuesPath(workspace.slug, project.key);
+  const path = useProjectPath(t('create.title'));
+  // 고를 수 있는 프로젝트 — 내가 일감을 만들 수 있는 열린 프로젝트(서버가 준 myActions). 지금 프로젝트는 늘 있다
+  const projects = useProjectsQuery(workspace.slug);
+  const choices = (projects.data ?? []).filter((p) => p.myActions.includes('createIssue'));
+  if (!choices.some((p) => p.key === project.key)) {
+    choices.unshift({ ...project });
+  }
+  const switchProject = (key: string) => {
+    if (key === project.key) {
+      return;
+    }
+    // 상위 일감은 같은 프로젝트여야 해서 두고 간다
+    const description = upload.flush() ?? form.description;
+    void navigate(newIssuePath(workspace.slug, key), { replace: true, state: { draft: { title: form.title, description } } });
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -122,18 +153,19 @@ function NewIssueForm({ types, initial, parent }: {
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         spacing={1.5}
-        sx={{ alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', mb: 2 }}
+        sx={{ alignItems: { xs: 'stretch', sm: 'flex-start' }, justifyContent: 'space-between', mb: 2 }}
       >
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="overline" sx={{ color: 'text.secondary', display: 'block' }} noWrap>
-            {[project.name, parent && `#${parent.number} ${parent.title}`].filter(Boolean).join(' › ')}
-          </Typography>
-          <Typography variant="h5" component="h1">
-            {t('create.title')}
-          </Typography>
+        <Box sx={{ minWidth: 0, maxWidth: '100%' }}>
+          {/* 머리는 다른 화면과 같은 위치 줄 「워크스페이스 › 프로젝트 › 새 일감」 */}
+          <PathTitle items={path} heading />
           <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5, maxWidth: 680 }}>
             {t('create.description')}
           </Typography>
+          {parent && (
+            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25 }} noWrap>
+              {t('create.parentNote', { number: parent.number, title: parent.title })}
+            </Typography>
+          )}
         </Box>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end', flexShrink: 0 }}>
           <Button component={RouterLink} to={backTo} color="inherit">
@@ -144,6 +176,21 @@ function NewIssueForm({ types, initial, parent }: {
           </Button>
         </Stack>
       </Stack>
+      <TextField
+        select
+        label={t('create.project')}
+        value={project.key}
+        onChange={(event) => switchProject(event.target.value)}
+        helperText={t('create.projectHelp')}
+        size="small"
+        sx={{ mb: 2, width: '100%', maxWidth: 420 }}
+      >
+        {choices.map((p) => (
+          <MenuItem key={p.key} value={p.key}>
+            {p.name}
+          </MenuItem>
+        ))}
+      </TextField>
       <IssueForm
         slug={workspace.slug}
         project={project}

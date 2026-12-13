@@ -157,6 +157,7 @@
     "issues": "일감",
     "effort": "공수 집계",
     "archived": "보관함",
-    "create": "새 프로젝트"
+    "create": "새 프로젝트",
+    "newIssue": "새 일감"
   }
 }
