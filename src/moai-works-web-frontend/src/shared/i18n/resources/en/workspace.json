@@ -705,5 +705,11 @@
   "visibilityHelp": {
     "PUBLIC": "Listed in workspace discovery, and other people can join.",
     "PRIVATE": "Not visible to others. Only invited people can enter."
+  },
+  "projectSwitch": {
+    "open": "Switch project — now {{name}}",
+    "search": "Find a project by name or key",
+    "empty": "No matching projects",
+    "loading": "Loading…"
   }
 }

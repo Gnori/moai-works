@@ -2,6 +2,7 @@ import NavigateNextRounded from '@mui/icons-material/NavigateNextRounded';
 import Box from '@mui/material/Box';
 import Breadcrumbs from '@mui/material/Breadcrumbs';
 import Link from '@mui/material/Link';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router';
 
@@ -9,6 +10,8 @@ import { Link as RouterLink } from 'react-router';
 export interface PathItem {
   label: string;
   to?: string;
+  /** 글 · 링크 대신 그릴 것(예: 프로젝트 홈의 프로젝트 고르기, 일감 #1097) — 머리의 마지막 칸이면 h1 안에 */
+  node?: ReactNode;
 }
 
 /**
@@ -50,12 +53,19 @@ export function PathTitle({
         const here = current && i === last;
         const label =
           heading && i === last ? (
-            <Box component="h1" sx={{ m: 0, font: 'inherit', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {item.label}
+            <Box component="h1" sx={{ m: 0, font: 'inherit', overflow: 'hidden', textOverflow: 'ellipsis', display: item.node ? 'flex' : undefined }}>
+              {item.node ?? item.label}
             </Box>
           ) : (
-            item.label
+            (item.node ?? item.label)
           );
+        if (item.node) {
+          return (
+            <Box key={i} component="span" aria-current={here ? 'page' : undefined} sx={{ ...text, display: 'flex', minWidth: 0 }}>
+              {label}
+            </Box>
+          );
+        }
         return item.to ? (
           <Link
             key={i}
@@ -69,7 +79,12 @@ export function PathTitle({
             {label}
           </Link>
         ) : (
-          <Box key={i} component="span" aria-current={here ? 'page' : undefined} sx={{ ...text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <Box
+            key={i}
+            component="span"
+            aria-current={here ? 'page' : undefined}
+            sx={{ ...text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+          >
             {label}
           </Box>
         );
