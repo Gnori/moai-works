@@ -101,7 +101,10 @@
     "idleModules": "열린 일감이 없는 모듈 {{count}}개는 접어 둠",
     "noModules": "모듈이 붙은 열린 일감이 없습니다.",
     "agents": "에이전트",
-    "humans": "관리자"
+    "humans": "관리자",
+    "cellStatus": "상태",
+    "cellType": "유형",
+    "cellTotal": "열린 일감"
   },
   "close": "닫기",
   "wait": {

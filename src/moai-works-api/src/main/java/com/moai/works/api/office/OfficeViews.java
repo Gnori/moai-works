@@ -83,8 +83,15 @@ public final class OfficeViews {
       Instant waitingSince, long agentsOwned) {
   }
 
-  /** 모듈 × 에이전트 표의 한 줄 — 열린 일감이 있는 모듈만. byAgent 는 에이전트 이름 → 그 모듈의 열린 일감 수 */
-  public record ModuleRow(String key, String name, long open, Map<String, Long> byAgent) {
+  /**
+   * 모듈 × 에이전트 표의 한 줄 — 열린 일감이 있는 모듈만.
+   *
+   * @param byAgent       에이전트 이름 → 그 모듈의 열린 일감 수
+   * @param byAgentStatus 에이전트 이름 → 그 칸의 상태별 수(상태 코드 → 수, 상태 차례대로 — 에이전트의 openByStatus 와 같은 꼴, 2026-12-16 일감 #1132)
+   * @param byAgentType   에이전트 이름 → 그 칸의 유형별 수(유형 key → 수, 많은 유형부터)
+   */
+  public record ModuleRow(String key, String name, long open, Map<String, Long> byAgent, Map<String, Map<String, Long>> byAgentStatus,
+      Map<String, Map<String, Long>> byAgentType) {
   }
 
   /**

@@ -24,7 +24,14 @@ vi.mock('@/shared/api/endpoints', async (importOriginal) => {
     ...actual,
     projectApi: { ...actual.projectApi, office: vi.fn(), list: vi.fn() },
     workspaceApi: { ...actual.workspaceApi, village: vi.fn() },
-    issueApi: { ...actual.issueApi, list: vi.fn() },
+    issueApi: {
+      ...actual.issueApi,
+      list: vi.fn(),
+      types: vi.fn().mockResolvedValue([
+        { key: 'feature', name: '새기능', description: null, active: true },
+        { key: 'research', name: '기술조사', description: null, active: true },
+      ]),
+    },
   };
 });
 
@@ -100,7 +107,16 @@ const office: ProjectOffice = {
       agentsOwned: 3,
     },
   ],
-  modules: [{ key: 'world', name: 'world', open: 6, byAgent: { 'echomind-world': 5, 'echomind-web': 1 } }],
+  modules: [
+    {
+      key: 'world',
+      name: 'world',
+      open: 6,
+      byAgent: { 'echomind-world': 5, 'echomind-web': 1 },
+      byAgentStatus: { 'echomind-world': { NEW: 3, IN_PROGRESS: 2 }, 'echomind-web': { NEW: 1 } },
+      byAgentType: { 'echomind-world': { feature: 4, research: 1 }, 'echomind-web': { bug: 1 } },
+    },
+  ],
   idleModules: 2,
 };
 
@@ -329,5 +345,16 @@ describe('팀 사무실', () => {
     const head = within(sheet).getByRole('columnheader', { name: 'echomind-web' });
     fireEvent.mouseOver(head);
     expect(await screen.findByRole('tooltip')).toHaveTextContent('echomind-web');
+    fireEvent.mouseLeave(head);
+
+    // 숫자 칸 — 상태별 · 유형별 수와 합계 (일감 #1132)
+    fireEvent.mouseOver(within(sheet).getByText('5'));
+    const tip = await screen.findByRole('tooltip', { name: /echomind-world/ });
+    expect(tip).toHaveTextContent('world');
+    expect(tip).toHaveTextContent(/등록\s*3/);
+    expect(tip).toHaveTextContent(/진행\s*2/);
+    expect(tip).toHaveTextContent(/새기능\s*4/);
+    expect(tip).toHaveTextContent(/기술조사\s*1/);
+    expect(tip).toHaveTextContent(/열린 일감\s*5/);
   });
 });

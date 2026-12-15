@@ -101,7 +101,10 @@
     "idleModules": "{{count}} modules with no open issues are folded",
     "noModules": "No open issues have modules.",
     "agents": "Agents",
-    "humans": "Managers"
+    "humans": "Managers",
+    "cellStatus": "Status",
+    "cellType": "Type",
+    "cellTotal": "Open issues"
   },
   "close": "Close",
   "wait": {

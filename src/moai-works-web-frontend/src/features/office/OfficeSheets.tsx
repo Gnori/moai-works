@@ -11,7 +11,9 @@ import dayjs from 'dayjs';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useIssueTypesQuery } from '@/features/issue/queries';
 import { IssueStatusChip } from '@/features/issue/IssueStatusChip';
+import { useWorkspace } from '@/features/workspace/workspace-context';
 import {
   issueStatuses,
   type IssueStatus,
@@ -22,6 +24,7 @@ import {
   type ProjectOffice,
 } from '@/shared/api/types';
 import { fromNow } from '@/shared/lib/format';
+import { useLabels } from '@/shared/lib/labels';
 import { HoverTip } from '@/shared/ui/HoverTip';
 import { officeScene } from '@/theme/tokens';
 
@@ -150,6 +153,72 @@ function Stats({ items }: { items: { label: string; value: ReactNode; color?: st
           <Typography sx={{ fontSize: 17, fontWeight: 800, color: it.color }}>{it.value}</Typography>
         </Box>
       ))}
+    </Box>
+  );
+}
+
+/**
+ * 모듈 × 에이전트 칸의 툴팁 — 「모듈 · 에이전트」 아래 상태별 · 유형별 수(수는 오른쪽 맞춤), 끝에 합계(일감 #1132 — 사용자:
+ * 「숫자들에 마우스오버하면 … 가독성 좋게 상태별로 몇개인지」 · 「일감 유형까지 보여야 겠다. 새기능, 버그, 기술조사 등등」)
+ */
+function CellTip({
+  module,
+  agent,
+  total,
+  statuses,
+  types,
+  typeName,
+}: {
+  module: string;
+  agent: string;
+  total: number;
+  statuses?: Partial<Record<IssueStatus, number>>;
+  types?: Record<string, number>;
+  typeName: (key: string) => string;
+}) {
+  const { t } = useTranslation('office');
+  const labels = useLabels();
+  const rows = (items: { key: string; label: string; n: number; color?: string }[]) =>
+    items.map((it) => (
+      <Box key={it.key} sx={{ display: 'flex', alignItems: 'center', gap: 0.75, py: 0.125 }}>
+        {it.color && <Dot color={it.color} />}
+        <Box component="span" sx={{ flex: 1, whiteSpace: 'nowrap' }}>
+          {it.label}
+        </Box>
+        <Box component="span" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', pl: 2 }}>
+          {it.n}
+        </Box>
+      </Box>
+    ));
+  const statusRows = issueStatuses
+    .filter((s) => (statuses?.[s] ?? 0) > 0)
+    .map((s) => ({ key: s, label: labels.issueStatus(s), n: statuses?.[s] ?? 0, color: statusFill[s] ?? officeScene.status.NEW }));
+  const typeRows = Object.entries(types ?? {}).map(([key, n]) => ({ key, label: typeName(key), n }));
+  const head = { fontSize: 11, color: 'text.secondary', fontWeight: 600, mt: 0.75, mb: 0.25 } as const;
+  return (
+    <Box sx={{ minWidth: 180, fontSize: 12.5, py: 0.25 }}>
+      <Box sx={{ fontWeight: 700 }}>{agent}</Box>
+      <Box sx={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 11.5, color: 'text.secondary' }}>{module}</Box>
+      {statusRows.length > 0 && (
+        <>
+          <Box sx={head}>{t('report.cellStatus')}</Box>
+          {rows(statusRows)}
+        </>
+      )}
+      {typeRows.length > 0 && (
+        <>
+          <Box sx={head}>{t('report.cellType')}</Box>
+          {rows(typeRows)}
+        </>
+      )}
+      <Box sx={{ display: 'flex', borderTop: 1, borderColor: 'divider', mt: 0.75, pt: 0.5, fontWeight: 700 }}>
+        <Box component="span" sx={{ flex: 1 }}>
+          {t('report.cellTotal')}
+        </Box>
+        <Box component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+          {total}
+        </Box>
+      </Box>
     </Box>
   );
 }
@@ -794,6 +863,10 @@ export function ReportSheet({
   const mate = top ? matesOf(top, agents)[0] : undefined;
   const modules = office.modules ?? [];
   const cellMax = Math.max(1, ...modules.flatMap((m) => Object.values(m.byAgent ?? {})));
+  // 칸 툴팁의 유형 이름 — 프로젝트의 유형 목록(없으면 key 그대로)
+  const { workspace } = useWorkspace();
+  const types = useIssueTypesQuery(workspace.slug, office.project);
+  const typeName = (key: string) => types.data?.find((x) => x.key === key)?.name ?? key;
   return (
     <Sheet open={open} onClose={onClose} width={660} label={t('report.title')}>
       <Typography component="h2" sx={{ fontSize: 18, fontWeight: 800 }}>
@@ -933,23 +1006,46 @@ export function ReportSheet({
                       {busy.map((a) => {
                         const c = m.byAgent?.[a.name] ?? 0;
                         const strength = c ? Math.min(0.9, 0.15 + (c / cellMax) * 0.75) : 0;
+                        const cell = (
+                          <Box
+                            sx={{
+                              minWidth: 34,
+                              height: 28,
+                              borderRadius: 1.5,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontWeight: 700,
+                              bgcolor: c ? `rgba(${officeScene.heatRgb},${strength.toFixed(2)})` : 'action.hover',
+                              color: strength > 0.5 ? officeScene.onColor : 'text.primary',
+                            }}
+                          >
+                            {c || ''}
+                          </Box>
+                        );
+                        // 빈 칸은 툴팁 없음
                         return (
                           <td key={a.name}>
-                            <Box
-                              sx={{
-                                minWidth: 34,
-                                height: 28,
-                                borderRadius: 1.5,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                fontWeight: 700,
-                                bgcolor: c ? `rgba(${officeScene.heatRgb},${strength.toFixed(2)})` : 'action.hover',
-                                color: strength > 0.5 ? officeScene.onColor : 'text.primary',
-                              }}
-                            >
-                              {c || ''}
-                            </Box>
+                            {c ? (
+                              <HoverTip
+                                card
+                                placement="top"
+                                title={
+                                  <CellTip
+                                    module={m.key}
+                                    agent={a.name}
+                                    total={c}
+                                    statuses={m.byAgentStatus?.[a.name]}
+                                    types={m.byAgentType?.[a.name]}
+                                    typeName={typeName}
+                                  />
+                                }
+                              >
+                                <Box sx={{ cursor: 'default' }}>{cell}</Box>
+                              </HoverTip>
+                            ) : (
+                              cell
+                            )}
                           </td>
                         );
                       })}

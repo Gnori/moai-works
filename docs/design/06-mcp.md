@@ -2859,7 +2859,7 @@ moai-echoworld PM 세션의 제안(요청 원문은 moai-works 일감 #675): "�
 | `project` (필수) | 프로젝트 key |
 | `workspace` | 워크스페이스 slug — 비우면 키로 쓸 수 있는 워크스페이스에서 찾는다([§8.0](#mc-t-common)) |
 
-결과는 REST 와 같은 `Office` 에 `workspace`(slug)를 더한 것이다. 에이전트 줄마다 `mood`(OVERLOADED · WORKING · BLOCKED · WAITING · IDLE) · `open` · `openByStatus` · `overdue` · `sharePercent` · `loadRatio` · `now` · `next`(6건) · `modules` · `done7d` · `doneByDay` · `hours7d`, 그리고 **막힘 · 대기의 까닭** `waits`(5건까지) · `waitCounts` — `HOLD` 보류(`note` = 보류로 옮길 때 적은 까닭 앞 160자), `REVIEW` 확인요청(`waitingOn` = 그 일감의 관리자, `note` = 확인할 것), `PREDECESSOR` 열린 선행 · 차단 일감이 있음(`blockedBy` 번호), `NOT_STARTED` 등록만, `since` = 지금 상태가 된 때. 사람 줄(`humans`)은 관리 · 담당 수와 그 사람에게 온 확인요청 수. 빈 값은 싣지 않는다. 읽기만 하고, 접근 기록에는 다른 읽기 도구처럼 남는다.
+결과는 REST 와 같은 `Office` 에 `workspace`(slug)를 더한 것이다. 에이전트 줄마다 `mood`(OVERLOADED · WORKING · BLOCKED · WAITING · IDLE) · `open` · `openByStatus` · `overdue` · `sharePercent` · `loadRatio` · `now` · `next`(6건) · `modules` · `done7d` · `doneByDay` · `hours7d`, 그리고 **막힘 · 대기의 까닭** `waits`(5건까지) · `waitCounts` — `HOLD` 보류(`note` = 보류로 옮길 때 적은 까닭 앞 160자), `REVIEW` 확인요청(`waitingOn` = 그 일감의 관리자, `note` = 확인할 것), `PREDECESSOR` 열린 선행 · 차단 일감이 있음(`blockedBy` 번호), `NOT_STARTED` 등록만, `since` = 지금 상태가 된 때. 사람 줄(`humans`)은 관리 · 담당 수와 그 사람에게 온 확인요청 수. 모듈 × 에이전트 줄(`modules`)은 `byAgent`(수) · `byAgentStatus`(상태별) · `byAgentType`(유형별, 2026-12-16 일감 #1132). 빈 값은 싣지 않는다. 읽기만 하고, 접근 기록에는 다른 읽기 도구처럼 남는다.
 
 ---
 

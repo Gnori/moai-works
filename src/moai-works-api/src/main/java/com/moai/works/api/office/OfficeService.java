@@ -9,6 +9,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -117,8 +118,32 @@ public class OfficeService {
     return Mood.WAITING;
   }
 
+  /** 에이전트 → 상태별 수를 상태 코드로(상태 차례대로) — 칸 툴팁용 */
+  private static Map<String, Map<String, Long>> statusCodes(Map<String, EnumMap<Issue.Status, Long>> byAgent) {
+    Map<String, Map<String, Long>> out = new LinkedHashMap<>();
+    byAgent.forEach((agent, counts) -> {
+      Map<String, Long> codes = new LinkedHashMap<>();
+      counts.forEach((status, n) -> codes.put(status.name(), n));
+      out.put(agent, codes);
+    });
+    return out;
+  }
+
+  /** 에이전트 → 유형 key 별 수(많은 유형부터, 같으면 key 순) — 칸 툴팁용 */
+  private static Map<String, Map<String, Long>> typeCounts(Map<String, Map<String, Long>> byAgent) {
+    Map<String, Map<String, Long>> out = new LinkedHashMap<>();
+    byAgent.forEach((agent, counts) -> {
+      Map<String, Long> sorted = new LinkedHashMap<>();
+      counts.entrySet().stream()
+          .sorted(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+          .forEach(e -> sorted.put(e.getKey(), e.getValue()));
+      out.put(agent, sorted);
+    });
+    return out;
+  }
+
   private record OpenIssue(UUID id, int number, String title, Issue.Status status, Issue.Priority priority, LocalDate dueDate,
-      UUID managerId, UUID assigneeId, String agentKey, String agentName) {
+      UUID managerId, UUID assigneeId, String agentKey, String agentName, String type) {
 
     /** 긴급 0 · 높음 1 · 보통 2 · 낮음 3 — 급한 것부터 */
     int priorityRank() {
@@ -132,14 +157,14 @@ public class OfficeService {
     List<String> openCodes = Issue.Status.open().stream().map(Enum::name).toList();
 
     List<OpenIssue> open = jdbc.query("SELECT id, number, title, status, priority, due_date, manager_id, assignee_id,"
-        + " agent_session FROM issue WHERE project_id = :p AND deleted_at IS NULL AND status IN (:open)",
+        + " agent_session, issue_type FROM issue WHERE project_id = :p AND deleted_at IS NULL AND status IN (:open)",
         new MapSqlParameterSource("p", projectId).addValue("open", openCodes),
         (rs, i) -> {
           String session = rs.getString("agent_session");
           return new OpenIssue(rs.getObject("id", UUID.class), rs.getInt("number"), rs.getString("title"),
               Issue.Status.valueOf(rs.getString("status")), Issue.Priority.valueOf(rs.getString("priority")),
               rs.getObject("due_date", LocalDate.class), rs.getObject("manager_id", UUID.class), rs.getObject("assignee_id", UUID.class),
-              session == null ? null : session.toLowerCase(Locale.ROOT), session);
+              session == null ? null : session.toLowerCase(Locale.ROOT), session, rs.getString("issue_type"));
         });
 
     // 열린 일감의 모듈 — [일감 id → (모듈 key, 이름)]
@@ -280,6 +305,10 @@ public class OfficeService {
 
     // 모듈 × 에이전트
     Map<String, Map<String, Long>> grid = new LinkedHashMap<>();
+    // 칸마다 상태별 수 — 표의 숫자에 올리면 상태별로(일감 #1132)
+    Map<String, Map<String, EnumMap<Issue.Status, Long>>> gridStatus = new HashMap<>();
+    // 칸마다 유형별 수 — 새기능 · 버그 · 기술조사 …(일감 #1132, 사용자 「일감 유형까지 보여야 겠다」)
+    Map<String, Map<String, Map<String, Long>>> gridType = new HashMap<>();
     moduleNames.keySet().forEach(k -> grid.put(k, new LinkedHashMap<>()));
     for (OpenIssue i : open) {
       for (String[] m : modulesOf.getOrDefault(i.id(), List.of())) {
@@ -287,13 +316,17 @@ public class OfficeService {
           String name = agentViews.stream().filter(a -> a.name().equalsIgnoreCase(i.agentName())).map(OfficeViews.Agent::name).findFirst()
               .orElse(i.agentName());
           grid.get(m[0]).merge(name, 1L, Long::sum);
+          gridStatus.computeIfAbsent(m[0], k -> new HashMap<>()).computeIfAbsent(name, k -> new EnumMap<>(Issue.Status.class))
+              .merge(i.status(), 1L, Long::sum);
+          gridType.computeIfAbsent(m[0], k -> new HashMap<>()).computeIfAbsent(name, k -> new HashMap<>()).merge(i.type(), 1L, Long::sum);
         }
       }
     }
     Map<String, Long> moduleOpen = new HashMap<>();
     open.forEach(i -> modulesOf.getOrDefault(i.id(), List.of()).forEach(m -> moduleOpen.merge(m[0], 1L, Long::sum)));
     List<OfficeViews.ModuleRow> moduleRows = grid.entrySet().stream()
-        .map(e -> new OfficeViews.ModuleRow(e.getKey(), moduleNames.get(e.getKey()), moduleOpen.getOrDefault(e.getKey(), 0L), e.getValue()))
+        .map(e -> new OfficeViews.ModuleRow(e.getKey(), moduleNames.get(e.getKey()), moduleOpen.getOrDefault(e.getKey(), 0L), e.getValue(),
+            statusCodes(gridStatus.getOrDefault(e.getKey(), Map.of())), typeCounts(gridType.getOrDefault(e.getKey(), Map.of()))))
         .sorted(Comparator.comparingLong(OfficeViews.ModuleRow::open).reversed()).toList();
 
     List<OfficeViews.Human> humans = humans(ctx, open, agentViews);

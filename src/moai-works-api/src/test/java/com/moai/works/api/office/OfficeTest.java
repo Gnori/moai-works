@@ -69,9 +69,10 @@ class OfficeTest {
     Space s = space();
     // big — 열린 일감 6(진행 1 · 등록 5, api 4 · web 1) → 쏠림
     move(s, issue(s, P, Map.of("agentSession", "big", "modules", List.of("api"))), Map.of("status", "IN_PROGRESS"));
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 2; i++) {
       issue(s, P, Map.of("agentSession", "big", "modules", List.of("api")));
     }
+    issue(s, P, Map.of("agentSession", "big", "modules", List.of("api"), "type", "bug"));
     issue(s, P, Map.of("agentSession", "BIG", "modules", List.of("web")));
     issue(s, P, Map.of("agentSession", "big"));
     // small — 진행 1 → 일하는 중
@@ -115,6 +116,15 @@ class OfficeTest {
     assertThat(apiBig).containsExactly(4);
     List<Integer> webSmall = read(o, "$.modules[?(@.key == 'web')].byAgent.small");
     assertThat(webSmall).containsExactly(1);
+    // 칸마다 상태별 수(일감 #1132) — big 의 api 칸은 진행 1 · 등록 3, 상태 차례대로
+    List<Map<String, Integer>> apiBigStatus = read(o, "$.modules[?(@.key == 'api')].byAgentStatus.big");
+    assertThat(apiBigStatus).hasSize(1);
+    assertThat(apiBigStatus.get(0)).containsExactly(Map.entry("NEW", 3), Map.entry("IN_PROGRESS", 1));
+    List<Map<String, Integer>> webSmallStatus = read(o, "$.modules[?(@.key == 'web')].byAgentStatus.small");
+    assertThat(webSmallStatus.get(0)).containsExactly(Map.entry("IN_PROGRESS", 1));
+    // 유형별 수 — 많은 유형부터(새기능 3 · 버그 1)
+    List<Map<String, Integer>> apiBigType = read(o, "$.modules[?(@.key == 'api')].byAgentType.big");
+    assertThat(apiBigType.get(0)).containsExactly(Map.entry("feature", 3), Map.entry("bug", 1));
 
     // 사람 — 관리자(owner)가 열린 일감 11 을 관리하고 요구사항 확인요청 1 을 기다린다, 에이전트 다섯의 주인
     assertThat((String) read(o, "$.humans[0].person.username")).isEqualTo(s.owner().username());

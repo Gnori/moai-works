@@ -1,5 +1,5 @@
 import Tooltip, { type TooltipProps } from '@mui/material/Tooltip';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 /**
  * 마우스를 올리면 곧(0.1초) 뜨는 앱 툴팁 — 줄인 글의 전체 · 짧은 도움말에 쓴다. HTML `title` 속성은 쓰지 않는다:
@@ -12,16 +12,35 @@ export function HoverTip({
   title,
   placement,
   followCursor = false,
+  card = false,
   children,
 }: {
-  title: string | null | undefined;
+  /** 글 · 짧은 표(예: 팀 리포트 칸의 상태별 수) */
+  title: ReactNode;
   placement?: TooltipProps['placement'];
   /** 긴 선 · 큰 영역 — 툴팁이 요소 가운데가 아니라 마우스 곁에 뜬다 */
   followCursor?: boolean;
+  /** 짧은 표를 담는 툴팁 — 반투명 회색 대신 불투명한 종이 바탕 · 테두리 · 그림자(뒤 글자가 비치지 않게, 일감 #1132) */
+  card?: boolean;
   children: ReactElement;
 }) {
   return (
-    <Tooltip title={title ?? ''} placement={placement} followCursor={followCursor} describeChild>
+    <Tooltip
+      title={title ?? ''}
+      placement={placement}
+      followCursor={followCursor}
+      describeChild
+      slotProps={
+        card
+          ? {
+              tooltip: {
+                sx: { bgcolor: 'background.paper', color: 'text.primary', border: 1, borderColor: 'divider', boxShadow: 6, p: 1.25, maxWidth: 320 },
+              },
+              arrow: { sx: { color: 'background.paper', '&::before': { border: 1, borderColor: 'divider' } } },
+            }
+          : undefined
+      }
+    >
       {children}
     </Tooltip>
   );

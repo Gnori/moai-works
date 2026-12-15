@@ -1372,7 +1372,16 @@ export interface ProjectOffice {
   overloadedShare: number;
   agents?: OfficeAgent[];
   humans?: OfficeHuman[];
-  modules?: { key: string; name: string; open: number; byAgent?: Record<string, number> }[];
+  modules?: {
+    key: string;
+    name: string;
+    open: number;
+    byAgent?: Record<string, number>;
+    /** 에이전트 → 그 칸의 상태별 수(상태 차례) — 표의 숫자 툴팁(일감 #1132) */
+    byAgentStatus?: Record<string, Partial<Record<IssueStatus, number>>>;
+    /** 에이전트 → 그 칸의 유형 key 별 수(많은 유형부터) */
+    byAgentType?: Record<string, Record<string, number>>;
+  }[];
   idleModules: number;
 }
 
