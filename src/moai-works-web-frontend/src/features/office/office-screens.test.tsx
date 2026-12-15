@@ -324,5 +324,10 @@ describe('팀 사무실', () => {
     const sheet = await screen.findByRole('dialog');
     expect(within(sheet).getByText('echomind-world 에 66% (8건).')).toBeInTheDocument();
     expect(within(sheet).getByText('열린 일감이 없는 모듈 2개는 접어 둠')).toBeInTheDocument();
+
+    // 표 머리는 짧은 이름 — 캐릭터에 올리면 에이전트 세션 전체 이름 툴팁 (일감 #1131)
+    const head = within(sheet).getByRole('columnheader', { name: 'echomind-web' });
+    fireEvent.mouseOver(head);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('echomind-web');
   });
 });

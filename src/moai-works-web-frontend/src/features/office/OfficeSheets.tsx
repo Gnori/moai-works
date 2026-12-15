@@ -828,24 +828,26 @@ export function ReportSheet({
           >
             {busy.map((a) => {
               const hot = a.mood === 'OVERLOADED';
+              // 칸 글은 짧은 이름 · 좁으면 비운다 — 올리면 세션 전체 이름 · 몫(일감 #1131)
               return (
-                <Box
-                  key={a.name}
-                  sx={{
-                    flex: a.open,
-                    bgcolor: hot ? officeScene.mood.OVERLOADED : 'action.selected',
-                    color: hot ? officeScene.onColor : 'text.secondary',
-                    fontSize: 11.5,
-                    fontWeight: 700,
-                    display: 'flex',
-                    alignItems: 'center',
-                    px: 1,
-                    overflow: 'hidden',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {a.open / total > 0.12 ? `${labels.get(a.name) ?? a.name} ${a.sharePercent}%` : ''}
-                </Box>
+                <HoverTip key={a.name} title={`${a.name} · ${a.sharePercent}% (${a.open})`}>
+                  <Box
+                    sx={{
+                      flex: a.open,
+                      bgcolor: hot ? officeScene.mood.OVERLOADED : 'action.selected',
+                      color: hot ? officeScene.onColor : 'text.secondary',
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      display: 'flex',
+                      alignItems: 'center',
+                      px: 1,
+                      overflow: 'hidden',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {a.open / total > 0.12 ? `${labels.get(a.name) ?? a.name} ${a.sharePercent}%` : ''}
+                  </Box>
+                </HoverTip>
               );
             })}
           </Box>
@@ -874,29 +876,34 @@ export function ReportSheet({
                 <tr>
                   <th />
                   {busy.map((a) => (
-                    <Box
-                      key={a.name}
-                      component="th"
-                      sx={{
-                        fontWeight: 600,
-                        verticalAlign: 'bottom',
-                        px: 0.25,
-                      }}
-                    >
-                      <Face src={agentAvatar(castOf(a.name))} size={28} ring={moodColor[a.mood]} />
+                    // 머리 이름은 공통 앞부분을 뺀 짧은 이름 — 캐릭터 · 이름에 올리면 에이전트 세션 전체 이름(일감 #1131 — 사용자 「툴팁으로 빠르게」)
+                    <HoverTip key={a.name} title={a.name} placement="top">
                       <Box
+                        component="th"
+                        scope="col"
+                        aria-label={a.name}
                         sx={{
-                          fontSize: 10.5,
-                          color: 'text.secondary',
-                          maxWidth: 64,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
+                          fontWeight: 600,
+                          verticalAlign: 'bottom',
+                          px: 0.25,
+                          cursor: 'default',
                         }}
                       >
-                        {labels.get(a.name) ?? a.name}
+                        <Face src={agentAvatar(castOf(a.name))} size={28} ring={moodColor[a.mood]} />
+                        <Box
+                          sx={{
+                            fontSize: 10.5,
+                            color: 'text.secondary',
+                            maxWidth: 64,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {labels.get(a.name) ?? a.name}
+                        </Box>
                       </Box>
-                    </Box>
+                    </HoverTip>
                   ))}
                   <Box component="th" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                     {t('report.all')}

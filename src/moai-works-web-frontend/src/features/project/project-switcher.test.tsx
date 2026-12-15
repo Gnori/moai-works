@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -69,16 +69,17 @@ describe('프로젝트 고르기', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
-  it('팀 사무실(기본 탭)에서는 view 없이, 지금 프로젝트를 고르면 그대로', async () => {
+  it('팀 사무실(기본 탭)에서는 view 없이', async () => {
     renderAt('/w/a/projects/echo');
-    fireEvent.click(screen.getByRole('button', { name: /에코월드/ }));
-    fireEvent.click(await screen.findByRole('option', { name: /에코월드/ }));
-    expect(screen.getByTestId('where')).toHaveTextContent(/^\/w\/a\/projects\/echo$/);
-    // 창이 닫히는 움직임이 끝난 뒤 다시 연다
-    await waitFor(() => expect(screen.queryByRole('presentation')).not.toBeInTheDocument());
-
     fireEvent.click(screen.getByRole('button', { name: /에코월드/ }));
     fireEvent.click(await screen.findByRole('option', { name: /웹 서비스/ }));
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/w\/a\/projects\/web$/);
+  });
+
+  it('지금 프로젝트를 고르면 그대로', async () => {
+    renderAt('/w/a/projects/echo?view=wbs');
+    fireEvent.click(screen.getByRole('button', { name: /에코월드/ }));
+    fireEvent.click(await screen.findByRole('option', { name: /에코월드/ }));
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/w\/a\/projects\/echo\?view=wbs$/);
   });
 });
