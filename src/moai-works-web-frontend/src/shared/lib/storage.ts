@@ -7,7 +7,7 @@ export const storageKeys = {
   skin: 'moai-works.skin',
   /** 다른 탭에 로그인 · 로그아웃을 알리는 신호 (BroadcastChannel 이 없을 때). 값은 사건 종류와 시각뿐 */
   sessionSignal: 'moai-works.session-signal',
-  /** 넓은 화면에서 왼쪽 주 메뉴를 아이콘만 보이게 접었는가 ('1' · '0') */
+  /** 넓은 창(lg 이상)에서 왼쪽 주 메뉴를 아이콘만 보이게 접어 두었는가 ('1' · '0') — 중간 창은 늘 아이콘 막대라 쓰지 않는다(일감 #1152) */
   sidebarCollapsed: 'moai-works.sidebar-collapsed',
   /** 일감 목록 표에 보일 칸 — 칸 key 의 JSON 배열(일감 #779). 없으면 기본 칸 */
   issueColumns: 'moai-works.issue-columns',

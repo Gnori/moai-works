@@ -4,6 +4,7 @@ import FilterAltOffRounded from '@mui/icons-material/FilterAltOffRounded';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 import SettingsRounded from '@mui/icons-material/SettingsRounded';
 import TaskAltRounded from '@mui/icons-material/TaskAltRounded';
+import TuneRounded from '@mui/icons-material/TuneRounded';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -286,6 +287,21 @@ function FilterBar({ slug, projectKey, filters, onChange, onClear }: {
     }
   }, [settled, search, filters.q, onChange]);
 
+  const narrow = useMediaQuery((theme) => theme.breakpoints.down('sm'));
+  const [showMore, setShowMore] = useState(false);
+  // 찾는 글 · 정렬을 뺀 걸린 조건 수 — 접어 두어도 무엇이 걸렸는지 단추에 보인다
+  const activeCount = [
+    filters.project.length > 0,
+    filters.status.length > 0,
+    filters.priority.length > 0,
+    filters.type.length > 0,
+    filters.assignee !== null,
+    filters.manager !== null,
+    filters.agentSession !== null,
+    filters.module.length > 0,
+    filters.top,
+  ].filter(Boolean).length;
+
   const assignee = filters.assignee === 'me' || filters.assignee === 'none' ? filters.assignee : '';
   const manager = filters.manager === 'me' ? 'me' : '';
 
@@ -301,24 +317,42 @@ function FilterBar({ slug, projectKey, filters, onChange, onClear }: {
         alignItems: 'center',
       }}
     >
-      <TextField
-        size="small"
-        type="search"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder={t('list.searchPlaceholder')}
-        sx={{ gridColumn: { xs: '1 / -1', sm: 'span 2' } }}
-        slotProps={{
-          htmlInput: { 'aria-label': t('list.searchLabel'), maxLength: 200 },
-          input: {
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchRounded fontSize="small" />
-              </InputAdornment>
-            ),
-          },
-        }}
-      />
+      {/* 휴대폰에서는 찾기 칸만 두고 나머지 조건은 「거르기」 단추 뒤로 접는다 — 첫 화면에 일감이 보이게(일감 #1152) */}
+      <Stack direction="row" spacing={1} sx={{ gridColumn: { xs: '1 / -1', sm: 'span 2' }, alignItems: 'center', minWidth: 0 }}>
+        <TextField
+          size="small"
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('list.searchPlaceholder')}
+          sx={{ flex: 1, minWidth: 0 }}
+          slotProps={{
+            htmlInput: { 'aria-label': t('list.searchLabel'), maxLength: 200 },
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchRounded fontSize="small" />
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
+        {narrow && (
+          <Button
+            variant={activeCount > 0 ? 'contained' : 'outlined'}
+            size="small"
+            startIcon={<TuneRounded />}
+            onClick={() => setShowMore((v) => !v)}
+            aria-expanded={showMore}
+            aria-controls="issue-filter-more"
+            sx={{ flexShrink: 0, minHeight: 40 }}
+          >
+            {activeCount > 0 ? t('list.filterButtonCount', { count: activeCount }) : t('list.filterButton')}
+          </Button>
+        )}
+      </Stack>
+      {(!narrow || showMore) && (
+        <Box id="issue-filter-more" sx={{ display: 'contents' }}>
       {workspaceScope && (
         <TextField
           select
@@ -535,6 +569,8 @@ function FilterBar({ slug, projectKey, filters, onChange, onClear }: {
           </Button>
         )}
       </Stack>
+        </Box>
+      )}
     </Box>
   );
 }

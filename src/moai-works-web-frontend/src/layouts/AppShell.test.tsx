@@ -184,6 +184,32 @@ describe('사이드바 메뉴', () => {
     }
   });
 
+  it('중간 창(900~1200px)은 펼쳐 둔 값과 상관없이 아이콘 막대 — 펼치면 떠서 열리고 Esc · 메뉴 고르기면 다시 접힌다 (일감 #1152)', async () => {
+    const wideMatch = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ ...wideMatch(query), matches: query.includes('min-width') && !query.includes('1200') })) as typeof window.matchMedia;
+    window.localStorage.setItem('moai-works.sidebar-collapsed', '0');
+    try {
+      session.me = me([]);
+      vi.mocked(workspaceApi.detail).mockResolvedValue(workspace(['workspace.read', 'member.read']));
+      renderAt('/w/team-a/members');
+      const expand = await screen.findByRole('button', { name: '메뉴 펼치기' });
+      expect(screen.queryByRole('button', { name: '메뉴 접기' })).not.toBeInTheDocument();
+      fireEvent.click(expand);
+      expect(await screen.findByRole('button', { name: '메뉴 접기' })).toBeInTheDocument();
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(await screen.findByRole('button', { name: '메뉴 펼치기' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '메뉴 펼치기' }));
+      const nav = screen.getByRole('navigation', { name: '주 메뉴' });
+      fireEvent.click(await within(nav).findByRole('link', { name: '오피스 빌리지' }));
+      expect(await screen.findByRole('button', { name: '메뉴 펼치기' })).toBeInTheDocument();
+      // 잠깐 펼친 것은 기억하지 않는다
+      expect(window.localStorage.getItem('moai-works.sidebar-collapsed')).toBe('0');
+    } finally {
+      window.matchMedia = wideMatch;
+      window.localStorage.removeItem('moai-works.sidebar-collapsed');
+    }
+  });
+
   it('시스템 관리자 계정은 시스템 관리 메뉴만', () => {
     session.me = me(['system-admin']);
     renderAt('/admin/accounts');

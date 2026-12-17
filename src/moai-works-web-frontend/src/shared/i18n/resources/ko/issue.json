@@ -233,6 +233,8 @@
     "me": "나",
     "unassigned": "담당자 없음",
     "topOnly": "맨 위 일감만",
+    "filterButton": "거르기",
+    "filterButtonCount": "거르기 {{count}}",
     "sortLabel": "정렬",
     "sort": {
       "-number": "최근 번호순",

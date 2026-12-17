@@ -233,6 +233,8 @@
     "me": "Me",
     "unassigned": "Unassigned",
     "topOnly": "Top-level only",
+    "filterButton": "Filters",
+    "filterButtonCount": "Filters ({{count}})",
     "sortLabel": "Sort",
     "sort": {
       "-number": "Newest number",

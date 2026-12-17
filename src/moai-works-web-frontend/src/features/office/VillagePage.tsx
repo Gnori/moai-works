@@ -117,7 +117,6 @@ export function OfficeVillagePage() {
           value={view}
           onChange={(_, next: VillageView) => changeView(next)}
           variant="scrollable"
-          scrollButtons={false}
           aria-label={t('hub.label')}
           sx={{ flex: 1, minWidth: 0 }}
         >

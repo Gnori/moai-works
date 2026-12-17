@@ -393,50 +393,96 @@ function SidebarContent({ onNavigate, compact = false, onToggle }: { onNavigate?
   );
 }
 
-/** 로그인 뒤 모든 화면의 틀 — 넓은 화면은 고정 사이드바, 좁은 화면은 위 막대 + 서랍. 본문은 창 너비를 모두 쓴다. */
+/**
+ * 로그인 뒤 모든 화면의 틀 — 주 메뉴는 창 너비를 따라 그 자리에서 바뀐다(2026-12-17 일감 #1152, 사용자: "왼쪽 메뉴도 반응형으로 들어갔다 나왔다 해야지").
+ * - `lg`(1200px) 이상: 펼친 사이드바. 사람이 접어 두었으면 아이콘 막대(브라우저에 기억 — 넓은 창에서만 쓰는 값).
+ * - `md`(900px) ~ `lg`: 아이콘 막대로 저절로 접힌다. 로고를 누르면 본문을 밀지 않고 그 위에 떠서 펼쳐지고,
+ *   메뉴를 고르거나 · 바깥을 누르거나 · Esc 면 다시 접힌다(기억하지 않는다).
+ * - `md` 아래: 메뉴는 숨고 위 막대의 ☰ 로 서랍을 연다.
+ * 본문은 창 너비를 모두 쓴다.
+ */
 export function AppShell() {
   const { t } = useTranslation();
   const me = useMe();
   const theme = useTheme();
-  const desktop = useMediaQuery(theme.breakpoints.up('md'));
+  // noSsr — 첫 그림부터 지금 너비로 그린다(아니면 잠깐 휴대폰 틀로 그렸다가 바뀐다)
+  const desktop = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true });
+  const wide = useMediaQuery(theme.breakpoints.up('lg'), { noSsr: true });
   const [open, setOpen] = useState(false);
-  /**
-   * 넓은 화면에서 주 메뉴를 아이콘만 보이게 접었는가 — 브라우저에 기억한다(2026-11-23 사용자: "왼쪽 메인 메뉴도 닫았다 열었다 하고").
-   * 정한 적이 없으면 lg(1200px) 아래에서 접은 모양으로 시작한다(moai-wiki 와 같다). md(900px) 아래는 서랍이다.
-   */
-  const [collapsed, setCollapsed] = useState(() => {
-    const saved = readSetting(storageKeys.sidebarCollapsed);
-    if (saved !== null) {
-      return saved === '1';
+  /** 넓은 창에서 사람이 접어 두었는가 — 브라우저에 기억한다(2026-11-23 사용자: "왼쪽 메인 메뉴도 닫았다 열었다 하고") */
+  const [pinnedCollapsed, setPinnedCollapsed] = useState(() => readSetting(storageKeys.sidebarCollapsed) === '1');
+  /** 중간 창에서 아이콘 막대를 잠깐 펼쳤는가(본문 위에 뜬다) */
+  const [peek, setPeek] = useState(false);
+
+  // 너비 단계가 바뀌면 잠깐 연 것(떠 있는 메뉴 · 서랍)은 닫는다 — 넓힌 창에 서랍이 남거나 좁힌 창에 떠 있는 메뉴가 남지 않게
+  const stage = wide ? 'wide' : desktop ? 'medium' : 'narrow';
+  const [shownStage, setShownStage] = useState(stage);
+  if (stage !== shownStage) {
+    setShownStage(stage);
+    setPeek(false);
+    setOpen(false);
+  }
+
+  useEffect(() => {
+    if (!peek) {
+      return undefined;
     }
-    const query = theme.breakpoints.up('lg').replace(/^@media\s*/, '');
-    return typeof window.matchMedia === 'function' ? !window.matchMedia(query).matches : false;
-  });
-  const toggle = () =>
-    setCollapsed((before) => {
-      writeSetting(storageKeys.sidebarCollapsed, before ? '0' : '1');
-      return !before;
-    });
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPeek(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [peek]);
+
+  const collapsed = wide ? pinnedCollapsed : !peek;
+  const toggle = () => {
+    if (wide) {
+      setPinnedCollapsed((before) => {
+        writeSetting(storageKeys.sidebarCollapsed, before ? '0' : '1');
+        return !before;
+      });
+    } else {
+      setPeek((before) => !before);
+    }
+  };
+  const transition = theme.transitions.create(['width', 'box-shadow'], { duration: theme.transitions.duration.shorter });
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100dvh', bgcolor: 'background.default' }}>
       {desktop ? (
+        // 바깥 틀은 본문이 비켜 줄 자리(넓은 창은 메뉴 너비, 중간 창은 늘 아이콘 막대 너비)만 잡고, 메뉴는 그 안에서 펼쳐진다
         <Box
           component="aside"
           sx={{
-            width: collapsed ? layout.sidebarCompactWidth : layout.sidebarWidth,
+            width: wide && !pinnedCollapsed ? layout.sidebarWidth : layout.sidebarCompactWidth,
             flexShrink: 0,
             position: 'sticky',
             top: 0,
             height: '100dvh',
-            borderRight: 1,
-            borderColor: 'divider',
-            bgcolor: 'background.sidebar',
-            transition: theme.transitions.create('width', { duration: theme.transitions.duration.shorter }),
-            overflow: 'hidden',
+            zIndex: peek ? theme.zIndex.drawer : 'auto',
+            transition,
           }}
         >
-          <SidebarContent compact={collapsed} onToggle={toggle} />
+          {peek && (
+            <Box
+              aria-hidden
+              onClick={() => setPeek(false)}
+              sx={{ position: 'fixed', inset: 0, bgcolor: 'rgba(0,0,0,0.24)' }}
+            />
+          )}
+          <Box
+            sx={{
+              position: 'relative',
+              width: collapsed ? layout.sidebarCompactWidth : layout.sidebarWidth,
+              height: '100%',
+              borderRight: 1,
+              borderColor: 'divider',
+              bgcolor: 'background.sidebar',
+              boxShadow: peek ? 8 : 'none',
+              transition,
+              overflow: 'hidden',
+            }}
+          >
+            <SidebarContent compact={collapsed} onToggle={toggle} onNavigate={peek ? () => setPeek(false) : undefined} />
+          </Box>
         </Box>
       ) : (
         <>

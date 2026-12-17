@@ -134,7 +134,6 @@ function RevisionPanel({ slug, issue, latest, selection, active, onChange }: {
           onChange={(_: SyntheticEvent, next: RevisionView) => onChange({ ...selection, view: next })}
           aria-label={t('revisions.viewLabel')}
           variant="scrollable"
-          scrollButtons={false}
           sx={{ minHeight: 40 }}
         >
           <Tab value="diff" label={t('revisions.tabDiff')} sx={{ minHeight: 40 }} />

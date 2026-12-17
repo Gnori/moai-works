@@ -377,7 +377,6 @@ function IssueView({ slug, issue, onReload }: { slug: string; issue: IssueDetail
             onChange={(_, next: IssueViewTab) => changeTab(next)}
             aria-label={t('view.tabsLabel')}
             variant="scrollable"
-            scrollButtons={false}
             sx={{
               mb: 2.5,
               borderBottom: 1,

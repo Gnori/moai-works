@@ -32,6 +32,8 @@ export const components: Components<Theme> = {
   },
   MuiCardContent: { styleOverrides: { root: { padding: 20, '&:last-child': { paddingBottom: 20 } } } },
   MuiTextField: { defaultProps: { fullWidth: true } },
+  // 탭 줄은 좁은 창에서 잘리지 않게 그 줄 안에서만 밀리고, 넘칠 때만 양쪽에 넘기기 단추(휴대폰에도) — 일감 #1152
+  MuiTabs: { defaultProps: { variant: 'scrollable', scrollButtons: 'auto', allowScrollButtonsMobile: true } },
   MuiOutlinedInput: { styleOverrides: { root: { borderRadius: radius.md } } },
   MuiChip: { styleOverrides: { root: { borderRadius: radius.sm, fontWeight: 600 }, sizeSmall: { height: 22 } } },
   MuiTableCell: {
